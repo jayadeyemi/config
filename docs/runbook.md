@@ -1,9 +1,6 @@
-# SOC260005 Staging Runbook
+# SOC260005 Hub Runbook
 
-## Cluster Creation
-
-Create a CPU-first cluster and disable optional addons that can delay Magnum
-completion:
+## 1) Create Cluster
 
 ```bash
 openstack coe cluster create \
@@ -15,11 +12,7 @@ openstack coe cluster create \
   --node-count 1 \
   --labels auto_scaling_enabled=true,min_node_count=1,max_node_count=3,kube_dashboard_enabled=false,monitoring_enabled=false \
   soc260005-jhub
-```
 
-Then add a worker nodegroup for user workloads:
-
-```bash
 openstack coe nodegroup create soc260005-jhub user-cpu \
   --node-count 1 --min-nodes 1 --max-nodes 5 \
   --flavor m3.quad --role worker \
@@ -27,7 +20,7 @@ openstack coe nodegroup create soc260005-jhub user-cpu \
   --merge-labels
 ```
 
-## Kubeconfig
+## 2) Get Kubeconfig
 
 ```bash
 tmpdir=$(mktemp -d)
@@ -38,12 +31,20 @@ rm -rf "$tmpdir"
 export KUBECONFIG="$PWD/kubeconfigs/soc260005-jhub.kubeconfig"
 ```
 
-## CephFS Home Storage
+## 3) Apply CephFS Home Storage
 
-Create Manila share, grant cephx RW, then apply static PV/PVC + secret manifests
-in `projects/soc260005/storage/ceph/`.
+Apply manifests under `projects/soc260005/storage/ceph/`:
 
-## Helm Deploy
+```bash
+kubectl apply -f projects/soc260005/storage/ceph/ceph-config.yaml
+kubectl apply -f projects/soc260005/storage/ceph/ceph-home-rw-secret.yaml
+kubectl apply -f projects/soc260005/storage/ceph/ceph-home-rw-pv.yaml
+kubectl apply -f projects/soc260005/storage/ceph/ceph-home-rw-pvc.yaml
+```
+
+## 4) Helm Bootstrap (one-time)
+
+Use Helm once to bootstrap and validate quickly before handing ownership to ArgoCD.
 
 ```bash
 helm repo add jupyterhub https://hub.jupyter.org/helm-chart/
@@ -61,7 +62,188 @@ helm upgrade --install jhub-staging jupyterhub/jupyterhub \
 shred -u "$tmp_secrets"
 ```
 
-## DNS and TLS
+## 5) Install ArgoCD
 
-Point `staging.soc260005.projects.jetstream-cloud.org` to
-`proxy-public` external IP, then restart autohttps once DNS resolves.
+```bash
+kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f -
+kubectl create -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/crds/applicationset-crd.yaml || true
+kubectl apply -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
+kubectl -n argocd rollout status deploy/argocd-server --timeout=600s
+kubectl -n argocd rollout status deploy/argocd-repo-server --timeout=600s
+```
+
+## 6) Enable SOPS + Helm CMP Plugin
+
+Create AGE secret from local key:
+
+```bash
+kubectl -n argocd create secret generic sops-age-key \
+  --from-file=keys.txt=~/.config/sops/age/keys.txt \
+  --dry-run=client -o yaml | kubectl apply -f -
+```
+
+Patch repo-server to install `sops`, mount AGE key, and add a CMP sidecar:
+
+```bash
+kubectl -n argocd patch deployment argocd-repo-server --type='json' -p='[
+  {"op":"add","path":"/spec/template/spec/volumes/-","value":{"name":"custom-tools","emptyDir":{}}},
+  {"op":"add","path":"/spec/template/spec/volumes/-","value":{"name":"sops-age","secret":{"secretName":"sops-age-key"}}},
+  {"op":"add","path":"/spec/template/spec/initContainers/-","value":{
+    "name":"install-sops",
+    "image":"quay.io/argoproj/argocd:v3.3.0",
+    "securityContext":{"runAsUser":0,"runAsGroup":0},
+    "command":["/bin/sh","-c"],
+    "args":["set -e; apt-get update; apt-get install -y curl ca-certificates; mkdir -p /home/argocd/.local/bin; curl -L -o /home/argocd/.local/bin/sops https://github.com/getsops/sops/releases/download/v3.9.4/sops-v3.9.4.linux.amd64; chmod +x /home/argocd/.local/bin/sops;"],
+    "volumeMounts":[{"name":"custom-tools","mountPath":"/home/argocd/.local"}]
+  }},
+  {"op":"add","path":"/spec/template/spec/containers/0/volumeMounts/-","value":{"name":"custom-tools","mountPath":"/home/argocd/.local"}},
+  {"op":"add","path":"/spec/template/spec/containers/0/volumeMounts/-","value":{"name":"sops-age","mountPath":"/home/argocd/.config/sops/age","readOnly":true}},
+  {"op":"add","path":"/spec/template/spec/containers/0/env/-","value":{"name":"PATH","value":"/home/argocd/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"}}
+]'
+```
+
+Create CMP plugin config:
+
+```bash
+cat <<'EOF' | kubectl apply -n argocd -f -
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: argocd-cmp-cm
+data:
+  plugin.yaml: |
+    apiVersion: argoproj.io/v1alpha1
+    kind: ConfigManagementPlugin
+    metadata:
+      name: helm-secrets
+    spec:
+      generate:
+        command: ["bash", "-lc"]
+        args:
+          - |
+            set -euo pipefail
+            export HOME=/tmp
+            export HELM_CONFIG_HOME=/tmp/helm
+            export HELM_CACHE_HOME=/tmp/helm/cache
+            export HELM_DATA_HOME=/tmp/helm/data
+            export PATH=/home/argocd/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+            export SOPS_AGE_KEY_FILE=/home/argocd/.config/sops/age/keys.txt
+            HELM_CHART="${ARGOCD_ENV_HELM_CHART:-${HELM_CHART:-}}"
+            HELM_VERSION="${ARGOCD_ENV_HELM_VERSION:-${HELM_VERSION:-}}"
+            VALUES_1="${ARGOCD_ENV_VALUES_1:-${VALUES_1:-}}"
+            VALUES_2="${ARGOCD_ENV_VALUES_2:-${VALUES_2:-}}"
+            VALUES_3="${ARGOCD_ENV_VALUES_3:-${VALUES_3:-}}"
+            tmp_values=$(mktemp)
+            sops -d "$VALUES_3" > "$tmp_values"
+            helm repo add jupyterhub https://hub.jupyter.org/helm-chart/ >/dev/null
+            helm repo update >/dev/null
+            helm template "$ARGOCD_APP_NAME" "$HELM_CHART" \
+              --version "$HELM_VERSION" \
+              --namespace "$ARGOCD_APP_NAMESPACE" \
+              --values "$VALUES_1" \
+              --values "$VALUES_2" \
+              --values "$tmp_values"
+            rm -f "$tmp_values"
+EOF
+```
+
+Add `argocd-cmp-server` sidecar and rollout:
+
+```bash
+kubectl -n argocd patch deployment argocd-repo-server --type='json' -p='[
+  {"op":"add","path":"/spec/template/spec/volumes/-","value":{"name":"cmp-config","configMap":{"name":"argocd-cmp-cm"}}},
+  {"op":"add","path":"/spec/template/spec/volumes/-","value":{"name":"cmp-tmp","emptyDir":{}}},
+  {"op":"add","path":"/spec/template/spec/containers/-","value":{
+    "name":"argocd-cmp-server",
+    "image":"quay.io/argoproj/argocd:v3.3.0",
+    "command":["/usr/local/bin/argocd-cmp-server"],
+    "securityContext":{"runAsNonRoot":true,"runAsUser":999},
+    "volumeMounts":[
+      {"name":"cmp-config","mountPath":"/home/argocd/cmp-server/config"},
+      {"name":"cmp-tmp","mountPath":"/tmp"},
+      {"name":"custom-tools","mountPath":"/home/argocd/.local"},
+      {"name":"sops-age","mountPath":"/home/argocd/.config/sops/age","readOnly":true},
+      {"name":"plugins","mountPath":"/home/argocd/cmp-server/plugins"}
+    ]
+  }}
+]'
+
+kubectl -n argocd rollout status deploy/argocd-repo-server --timeout=900s
+```
+
+## 7) Bootstrap App-of-Apps
+
+The GitOps repo contains:
+- root app: `argo/root/app-of-apps.yaml`
+- child app: `argo/apps/hubs/soc260005-staging.yaml`
+
+Apply root app:
+
+```bash
+kubectl apply -n argocd -f ~/dev/js2/hubs/gitops/argo/root/app-of-apps.yaml
+```
+
+## 8) Handoff From Helm to ArgoCD
+
+If staging already exists from Helm, ArgoCD can hit immutable field errors. Clean handoff:
+
+```bash
+helm uninstall jhub-staging -n jhub-staging
+kubectl patch app -n argocd soc260005-staging --type merge \
+  -p '{"operation":{"sync":{"prune":true,"syncOptions":["CreateNamespace=true"]}}}'
+```
+
+Then verify:
+
+```bash
+kubectl get applications -n argocd -o wide
+```
+
+Expected: `hub-apps` and `soc260005-staging` are `Synced` and `Healthy`.
+
+## 9) DNS and TLS
+
+After Argo re-creates `proxy-public`, external IP may change.
+
+```bash
+kubectl get svc -n jhub-staging proxy-public -o wide
+openstack recordset list soc260005.projects.jetstream-cloud.org. --fit-width
+```
+
+Update `staging.soc260005.projects.jetstream-cloud.org` A record to the new IP.
+
+## 10) Smoke Test
+
+Run:
+
+```bash
+scripts/smoke-test-staging.sh
+```
+
+This checks:
+- Argo app sync/health
+- JupyterHub core pods/deployments
+- `proxy-public` external IP
+- HTTPS response from `/hub/`
+
+## 11) Promotion Model
+
+- Staging tracks `main` for fast iteration.
+- Prod tracks immutable release tags.
+
+Suggested tag format:
+
+```text
+soc260005-prod-vYYYY-MM-DDTHHMMZ
+```
+
+Example:
+
+```bash
+git checkout main
+git pull --ff-only origin main
+git tag -a soc260005-prod-v2026-02-12T2230Z -m "SOC260005 prod release"
+git push origin soc260005-prod-v2026-02-12T2230Z
+```
+
+Then set the prod Argo app `spec.source.targetRevision` to that tag.
