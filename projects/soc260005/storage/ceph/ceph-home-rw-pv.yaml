@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: soc260005-home-rw-pv
+spec:
+  accessModes:
+    - ReadWriteMany
+  capacity:
+    storage: 400Gi
+  csi:
+    driver: cephfs.csi.ceph.com
+    volumeHandle: soc260005-home-rw-pv
+    nodePublishSecretRef:
+      name: home-rw-secret
+      namespace: ceph-csi-cephfs
+    nodeStageSecretRef:
+      name: home-rw-secret
+      namespace: ceph-csi-cephfs
+    volumeAttributes:
+      clusterID: "soc260005-manila-cephfs"
+      fsName: "cephfs"
+      staticVolume: "true"
+      rootPath: "/volumes/_nogroup/d070f185-172e-48ce-a8e5-b183eee3a180/4d2de4ad-efbd-4883-bae2-f5bfafc00555"

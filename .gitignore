@@ -1,0 +1,3 @@
+kubeconfigs/
+*.zip
+secrets/openstack/*.sh

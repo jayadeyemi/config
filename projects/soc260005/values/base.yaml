@@ -1,0 +1,93 @@
+scheduling:
+  userScheduler:
+    enabled: true
+  podPriority:
+    enabled: true
+  userPlaceholder:
+    enabled: true
+    replicas: 1
+  userPods:
+    nodeAffinity:
+      matchNodePurpose: prefer
+
+cull:
+  enabled: true
+  timeout: 3600
+  every: 300
+
+hub:
+  nodeSelector:
+    capi.stackhpc.com/node-group: user-cpu
+
+prePuller:
+  hook:
+    enabled: false
+  continuous:
+    enabled: false
+  pullProfileListImages: false
+
+singleuser:
+  cpu:
+    limit: 2
+    guarantee: 1
+  memory:
+    limit: 8G
+    guarantee: 4G
+  storage:
+    type: static
+    static:
+      pvcName: home-rw-pvc
+      subPath: "{username}"
+    homeMountPath: /home/jovyan
+  image:
+    name: quay.io/jupyter/minimal-notebook
+    tag: python-3.13.11
+  profileList:
+    - display_name: "SOC260005 Minimal Environment"
+      description: "Python minimal environment"
+      default: true
+      kubespawner_override:
+        image: quay.io/jupyter/minimal-notebook:python-3.13.11
+        cpu_limit: 2
+        cpu_guarantee: 1
+        mem_limit: 8G
+        mem_guarantee: 4G
+        extra_pod_config:
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: capi.stackhpc.com/node-group
+                        operator: In
+                        values:
+                          - user-cpu
+    - display_name: "SOC260005 Datascience Environment"
+      description: "Python, R, Julia environment"
+      kubespawner_override:
+        image: quay.io/jupyter/datascience-notebook:python-3.13.11
+        cpu_limit: 2
+        cpu_guarantee: 1
+        mem_limit: 8G
+        mem_guarantee: 4G
+        extra_pod_config:
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: capi.stackhpc.com/node-group
+                        operator: In
+                        values:
+                          - user-cpu
+  cmd: null
+
+proxy:
+  chp:
+    nodeSelector:
+      capi.stackhpc.com/node-group: user-cpu
+  traefik:
+    image:
+      name: public.ecr.aws/docker/library/traefik
+    nodeSelector:
+      capi.stackhpc.com/node-group: user-cpu
