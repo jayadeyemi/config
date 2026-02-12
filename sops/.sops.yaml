@@ -1,0 +1,7 @@
+creation_rules:
+  - path_regex: secrets/.*\.(ya?ml|json|env|ini|sh)$
+    age: age1zkayy99pchymfu4fd7hy8n42qntzmgklh4yh4mfed24gnczdqppsezt8l4
+  - path_regex: projects/.*/secrets/.*\.(ya?ml|json|env|ini|sh)$
+    age: age1zkayy99pchymfu4fd7hy8n42qntzmgklh4yh4mfed24gnczdqppsezt8l4
+  - path_regex: projects/.*/storage/.*secret.*\.(ya?ml|json|env|ini|sh)$
+    age: age1zkayy99pchymfu4fd7hy8n42qntzmgklh4yh4mfed24gnczdqppsezt8l4
