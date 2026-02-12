@@ -1,11 +1,13 @@
 hub:
   config:
+    Authenticator:
+      admin_users:
+        - julianpistorius
+        - guaje
     GitHubOAuthenticator:
       oauth_callback_url: https://staging.soc260005.projects.jetstream-cloud.org/hub/oauth_callback
       allowed_organizations:
-        - TODO-ORG:SOC260005-Students
-        - TODO-ORG:SOC260005-Assistants
-        - TODO-ORG:SOC260005-Admins
+        - ucb-ds
       scope:
         - read:org
         - user:email
