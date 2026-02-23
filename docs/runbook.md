@@ -277,26 +277,84 @@ Use:
 
 - `infrastructure/opentofu/magnum/nairr250532/`
 
-Bootstrap backend (OpenStack Swift):
+Pre-req checks (project `NAIRR250532`):
+
+```bash
+openstack coe cluster list -f json
+openstack keypair list -f table
+openstack network show auto_allocated_network -f value -c id -c name
+```
+
+If keypair `user-at-projects` is not present, either:
+- create/import one with that name, or
+- set `keypair_name` in `terraform.tfvars` to an existing keypair.
+
+For this template, set these cluster labels explicitly in `terraform.tfvars`:
+- `kube_dashboard_enabled = "false"`
+- `monitoring_enabled = "false"`
+
+State backend note:
+
+- `backend "swift"` is not supported by Terraform/OpenTofu v1.3+.
+- This module runs with local state (`terraform.tfstate`) for now.
+- Keep `tfstate` Swift container available for future migration to a supported remote backend.
+
+Run Terraform:
 
 ```bash
 cd infrastructure/opentofu/magnum/nairr250532
 cp terraform.tfvars.example terraform.tfvars
 $EDITOR terraform.tfvars
 
-tofu init \
-  -backend-config="container=tfstate" \
-  -backend-config="archive_container=tfstate" \
-  -backend-config="key=magnum/nairr250532-main.tfstate"
-tofu plan
-tofu apply
+terraform init
+terraform validate
+terraform plan
+terraform apply -parallelism=1
 ```
 
 Export kubeconfig:
 
 ```bash
-export KUBECONFIG="$(tofu output -raw kubeconfig_path)"
+export KUBECONFIG="$(terraform output -raw kubeconfig_path)"
 ```
+
+Troubleshooting (CAPI bootstrap stall):
+
+If cluster status remains `CREATE_IN_PROGRESS`, verify node readiness early:
+
+```bash
+tmpdir=$(mktemp -d)
+openstack coe cluster config --dir "$tmpdir" nairr250532-jhub
+KUBECONFIG="$tmpdir/config" kubectl get nodes -o wide
+KUBECONFIG="$tmpdir/config" kubectl get pods -n kube-system -o wide
+```
+
+If the control-plane node is `NotReady` with `NetworkPluginNotReady` and no Calico pods are present, install Calico:
+
+```bash
+KUBECONFIG="$tmpdir/config" kubectl apply -f \
+  https://raw.githubusercontent.com/projectcalico/calico/v3.29.2/manifests/calico.yaml
+```
+
+Then re-check:
+
+```bash
+KUBECONFIG="$tmpdir/config" kubectl get nodes -o wide
+```
+
+Terraform/CAPI race note:
+
+- Magnum-backed CAPI nodegroup updates can fail when Terraform runs multiple operations concurrently.
+- If you see errors like `UPGRADE FAILED: release: already exists`, rerun with low parallelism:
+
+```bash
+terraform apply -parallelism=1
+```
+
+Magnum stale-state note:
+
+- If cluster status remains `UPDATE_IN_PROGRESS`/`CREATE_IN_PROGRESS` and `updated_at` does not change for an extended period, Magnum orchestration is stalled.
+- In that case, stop Terraform/script wait loops and recover with operator actions (for example cluster rollback if supported, or cluster delete/recreate), then re-run provisioning.
 
 ### 12.3) Create Manila share (project `NAIRR250532`) and fill Ceph manifests
 

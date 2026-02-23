@@ -51,6 +51,8 @@ variable "cluster_labels" {
     auto_scaling_enabled = "true"
     min_node_count       = "1"
     max_node_count       = "3"
+    kube_dashboard_enabled = "false"
+    monitoring_enabled     = "false"
   }
 }
 
