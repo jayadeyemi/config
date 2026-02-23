@@ -1,0 +1,38 @@
+# Hubs Config Repo Notes
+
+## Scope
+- Repo: `config`
+- Project: `nairr250532` main hub first, staging later.
+
+## Canonical Docs
+- Runbook: `docs/runbook.md` (section `12) NAIRR250532 Main Hub (OpenTofu + ArgoCD)`).
+- Plan tracker: `docs/nairr250532-plan.md`.
+
+## Provisioning and Cluster Notes
+- Magnum template `kubernetes-1-33-jammy` is CAPI-based. Use CAPI/Magnum status and kubeconfig checks, not Heat workflow assumptions.
+- Use `auto_allocated_network` unless there is a clear reason to provision a dedicated network.
+- Set these labels explicitly in `terraform.tfvars`:
+  - `kube_dashboard_enabled = "false"`
+  - `monitoring_enabled = "false"`
+- If Terraform/OpenTofu changes multiple nodegroups in one run, use:
+  - `terraform apply -parallelism=1`
+- Once one control-plane node and one worker node are up, validate kubeconfig/API early:
+  - `openstack coe cluster config --dir <tmpdir> nairr250532-jhub`
+  - `KUBECONFIG=<tmpdir>/config kubectl get nodes -o wide`
+
+## Kubeconfig and DNS Recovery
+- Magnum API endpoint IP can change during cluster updates. If `kubectl` suddenly fails, regenerate kubeconfig with `openstack coe cluster config`.
+- If pods show DNS failures (`no servers could be reached`) and cross-node pod routing is missing, switch Calico IPPool encapsulation:
+  - from `ipipMode: Always`
+  - to `vxlanMode: Always`
+  - then restart `ds/calico-node` in `calico-system`.
+
+## Secrets
+- Encrypt with the same two AGE recipients used in `~/dev/enclaves`.
+- For `projects/nairr250532/secrets/prod.sops.yaml`:
+  - `hub.cookieSecret` must be a valid even-length hex string (recommend 64 hex chars).
+  - `proxy.secretToken` should be a real random secret (recommend 64 hex chars).
+  - OAuth credentials must not be `REPLACE_*` placeholders.
+
+## Git Cadence
+- Commit and push regularly during active operations so recovery instructions and code stay current in GitLab.

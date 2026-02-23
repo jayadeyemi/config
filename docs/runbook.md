@@ -318,6 +318,15 @@ Export kubeconfig:
 export KUBECONFIG="$(terraform output -raw kubeconfig_path)"
 ```
 
+If `kubectl` starts failing later and Magnum reports a different API endpoint IP, refresh kubeconfig directly from Magnum:
+
+```bash
+tmpdir=$(mktemp -d)
+openstack coe cluster config --dir "$tmpdir" nairr250532-jhub
+export KUBECONFIG="$tmpdir/config"
+kubectl get nodes -o wide
+```
+
 Troubleshooting (CAPI bootstrap stall):
 
 If cluster status remains `CREATE_IN_PROGRESS`, verify node readiness early:
@@ -340,6 +349,32 @@ Then re-check:
 
 ```bash
 KUBECONFIG="$tmpdir/config" kubectl get nodes -o wide
+```
+
+Troubleshooting (pods cannot resolve DNS, `no servers could be reached`):
+
+- Symptom pattern:
+  - `nslookup kubernetes.default.svc.cluster.local` times out from pods.
+  - Direct lookup to one CoreDNS pod IP works, but another CoreDNS pod IP times out.
+  - Calico node routes only show local pod CIDRs and no remote pod CIDR routes.
+- Root cause seen on this cluster:
+  - Calico IPPool was `ipipMode: Always` with missing cross-node routes on CAPI nodes.
+- Recovery:
+
+```bash
+kubectl get ippools.crd.projectcalico.org -o yaml
+kubectl patch ippools.crd.projectcalico.org default-ipv4-ippool \
+  --type merge \
+  -p '{"spec":{"ipipMode":"Never","vxlanMode":"Always"}}'
+kubectl -n calico-system rollout restart ds/calico-node
+kubectl -n calico-system rollout status ds/calico-node --timeout=300s
+```
+
+Validate:
+
+```bash
+kubectl -n jhub run dns-diag --image=busybox:1.36 --restart=Never --rm -i \
+  --command -- sh -lc 'nslookup kubernetes.default.svc.cluster.local'
 ```
 
 Terraform/CAPI race note:
@@ -386,6 +421,17 @@ kubectl apply -f projects/nairr250532/storage/ceph/ceph-home-rw-pvc.yaml
 ```
 
 ### 12.4) Bootstrap Argo main app
+
+Before sync, verify `projects/nairr250532/secrets/prod.sops.yaml` does not contain placeholders:
+
+```bash
+sops -d projects/nairr250532/secrets/prod.sops.yaml
+```
+
+Required:
+- `hub.cookieSecret` must be a real even-length hex string (recommend 64 hex chars).
+- `proxy.secretToken` should be a real random secret (recommend 64 hex chars).
+- GitHub OAuth values must be real credentials, not `REPLACE_*`.
 
 Ensure root app-of-apps is already applied:
 
