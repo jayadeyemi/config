@@ -22,6 +22,7 @@
 - [x] Apply Calico CNI manually when node reported `NetworkPluginNotReady`
 - [x] If Magnum status lags, verify readiness via kubeconfig once 1 control-plane + 1 worker are up
 - [x] Add script-based sequential provisioning path (`scripts/provision-nairr250532-cluster.sh`)
+- [x] Align script defaults with current scope (`user-cpu` + `user-gpu-1` only; optional `user-gpu-2` via env flag)
 - [x] Delete and recreate cluster once cleanly, then rerun script provisioning
 - [x] Resolve Magnum stale orchestration state (`*_IN_PROGRESS` with unchanged `updated_at`) so nodegroups can converge
 - [x] Create `user-cpu` nodegroup (m3.quad) and verify worker node joins `Ready`

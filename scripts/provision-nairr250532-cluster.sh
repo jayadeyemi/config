@@ -14,6 +14,7 @@ POLL_SEC="${POLL_SEC:-20}"
 
 USER_CPU_FLAVOR="${USER_CPU_FLAVOR:-m3.quad}"
 USER_GPU_FLAVOR="${USER_GPU_FLAVOR:-g3.xl}"
+CREATE_USER_GPU_2="${CREATE_USER_GPU_2:-false}"
 
 OPENRC_FILE="${OPENRC_FILE:-$HOME/.config/openstack/app-cred-nairr250532-openrc.sh}"
 
@@ -108,14 +109,19 @@ wait_kubeconfig_ready() {
 
 ensure_calico() {
   local kubeconfig="$1"
-  if ! KUBECONFIG="$kubeconfig" kubectl get ds -n kube-system calico-node >/dev/null 2>&1; then
+  if ! KUBECONFIG="$kubeconfig" kubectl get ds -n calico-system calico-node >/dev/null 2>&1 \
+    && ! KUBECONFIG="$kubeconfig" kubectl get ds -n kube-system calico-node >/dev/null 2>&1; then
     log "Calico not found; applying Calico manifest."
     KUBECONFIG="$kubeconfig" kubectl apply -f \
       https://raw.githubusercontent.com/projectcalico/calico/v3.29.2/manifests/calico.yaml
   fi
 
   # Wait briefly for CNI daemonset rollout on available nodes.
-  KUBECONFIG="$kubeconfig" kubectl rollout status ds/calico-node -n kube-system --timeout=300s || true
+  if KUBECONFIG="$kubeconfig" kubectl get ds -n calico-system calico-node >/dev/null 2>&1; then
+    KUBECONFIG="$kubeconfig" kubectl rollout status ds/calico-node -n calico-system --timeout=300s || true
+  else
+    KUBECONFIG="$kubeconfig" kubectl rollout status ds/calico-node -n kube-system --timeout=300s || true
+  fi
 }
 
 nodegroup_status() {
@@ -240,7 +246,9 @@ wait_cluster_not_updating
 log "reconciling nodegroups sequentially"
 reconcile_nodegroup "user-cpu" "$USER_CPU_FLAVOR" 1 1 5
 reconcile_nodegroup "user-gpu-1" "$USER_GPU_FLAVOR" 1 1 5
-reconcile_nodegroup "user-gpu-2" "$USER_GPU_FLAVOR" 1 1 5
+if [[ "$CREATE_USER_GPU_2" == "true" ]]; then
+  reconcile_nodegroup "user-gpu-2" "$USER_GPU_FLAVOR" 1 1 5
+fi
 
 log "final status"
 openstack coe cluster show "$CLUSTER_NAME" -f value -c status -c health_status || true

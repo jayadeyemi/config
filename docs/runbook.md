@@ -312,6 +312,19 @@ terraform plan
 terraform apply -parallelism=1
 ```
 
+Scripted sequential option (recommended when Magnum/CAPI updates are flaky):
+
+```bash
+OPENRC_FILE=~/.config/openstack/app-cred-nairr250532-openrc.sh \
+  scripts/provision-nairr250532-cluster.sh
+```
+
+By default the script reconciles only `user-cpu` and `user-gpu-1`. To include `user-gpu-2`, set:
+
+```bash
+CREATE_USER_GPU_2=true scripts/provision-nairr250532-cluster.sh
+```
+
 Export kubeconfig:
 
 ```bash
