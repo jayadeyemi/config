@@ -247,3 +247,106 @@ git push origin soc260005-prod-v2026-02-12T2230Z
 ```
 
 Then set the prod Argo app `spec.source.targetRevision` to that tag.
+
+## 12) NAIRR250532 Main Hub (OpenTofu + ArgoCD)
+
+This hub uses:
+- Config repo: `projects/nairr250532/*`
+- GitOps app: `argo/apps/hubs/nairr250532-main.yaml`
+- Namespace: `jhub`
+- Hostname: `hub.nairr250532.projects.jetstream-cloud.org`
+
+### 12.1) OpenStack app credential
+
+Store credential env in:
+
+- `secrets/openstack/app-cred-nairr250532-openrc.env` (SOPS-encrypted)
+
+Load it:
+
+```bash
+set -a
+source <(sops --input-type dotenv --output-type dotenv -d \
+  ./secrets/openstack/app-cred-nairr250532-openrc.env)
+set +a
+```
+
+### 12.2) Provision Magnum cluster with OpenTofu
+
+Use:
+
+- `infrastructure/opentofu/magnum/nairr250532/`
+
+Bootstrap backend (OpenStack Swift):
+
+```bash
+cd infrastructure/opentofu/magnum/nairr250532
+cp terraform.tfvars.example terraform.tfvars
+$EDITOR terraform.tfvars
+
+tofu init \
+  -backend-config="container=tfstate" \
+  -backend-config="archive_container=tfstate" \
+  -backend-config="key=magnum/nairr250532-main.tfstate"
+tofu plan
+tofu apply
+```
+
+Export kubeconfig:
+
+```bash
+export KUBECONFIG="$(tofu output -raw kubeconfig_path)"
+```
+
+### 12.3) Create Manila share (project `NAIRR250532`) and fill Ceph manifests
+
+Create share + CephX access:
+
+```bash
+openstack share create CEPHFS 400 \
+  --name nairr250532-home-rw \
+  --share-type cephfsnativetype \
+  --wait
+
+openstack share access create nairr250532-home-rw cephx nairr250532-home-rw --wait
+```
+
+Populate these files with real values from the new share:
+
+- `projects/nairr250532/storage/ceph/ceph-config.yaml`
+- `projects/nairr250532/storage/ceph/ceph-home-rw-secret.yaml`
+- `projects/nairr250532/storage/ceph/ceph-home-rw-pv.yaml`
+- `projects/nairr250532/storage/ceph/ceph-home-rw-pvc.yaml`
+
+Apply:
+
+```bash
+kubectl apply -f projects/nairr250532/storage/ceph/ceph-config.yaml
+kubectl apply -f projects/nairr250532/storage/ceph/ceph-home-rw-secret.yaml
+kubectl apply -f projects/nairr250532/storage/ceph/ceph-home-rw-pv.yaml
+kubectl apply -f projects/nairr250532/storage/ceph/ceph-home-rw-pvc.yaml
+```
+
+### 12.4) Bootstrap Argo main app
+
+Ensure root app-of-apps is already applied:
+
+```bash
+kubectl apply -n argocd -f ~/dev/js2/hubs/gitops/argo/root/app-of-apps.yaml
+kubectl get app -n argocd nairr250532-main -o wide
+```
+
+### 12.5) DNS and smoke test
+
+```bash
+kubectl get svc -n jhub proxy-public -o wide
+openstack recordset list nairr250532.projects.jetstream-cloud.org. --fit-width
+```
+
+Point `hub.nairr250532.projects.jetstream-cloud.org` to the `proxy-public` external IP.
+
+Run validation:
+
+```bash
+scripts/smoke-test-main.sh
+```

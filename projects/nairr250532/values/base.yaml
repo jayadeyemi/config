@@ -1,0 +1,130 @@
+scheduling:
+  userScheduler:
+    enabled: true
+  podPriority:
+    enabled: true
+  userPlaceholder:
+    enabled: true
+    replicas: 1
+    resources:
+      limits:
+        nvidia.com/gpu: "1"
+    extraPodSpec:
+      nodeSelector:
+        capi.stackhpc.com/node-group: user-gpu-1
+  userPods:
+    nodeAffinity:
+      matchNodePurpose: prefer
+
+cull:
+  enabled: true
+  timeout: 3600
+  every: 300
+
+hub:
+  nodeSelector:
+    capi.stackhpc.com/node-group: default-worker
+
+prePuller:
+  hook:
+    enabled: false
+  continuous:
+    enabled: false
+  pullProfileListImages: false
+
+singleuser:
+  cpu:
+    limit: 8
+    guarantee: 6
+  memory:
+    limit: 32G
+    guarantee: 24G
+  storage:
+    type: static
+    static:
+      pvcName: home-rw-pvc
+      subPath: "{username}"
+    homeMountPath: /home/jovyan
+  image:
+    name: quay.io/jupyter/pytorch-notebook
+    tag: cuda12-python-3.13.11
+  profileList:
+    - display_name: "Machine Learning at TN Tech - NAIRR250532"
+      description: "PyTorch environment with customization"
+      default: true
+      kubespawner_override:
+        extra_resource_limits:
+          nvidia.com/gpu: "1"
+        cpu_limit: 4
+        cpu_guarantee: 4
+        mem_limit: 16G
+        mem_guarantee: 16G
+        extra_pod_config:
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: capi.stackhpc.com/node-group
+                        operator: In
+                        values:
+                          - user-gpu-1
+    - display_name: "Blank PyTorch environment"
+      description: "No customizations, just the open source machine learning library for Python, based on Torch."
+      kubespawner_override:
+        image: quay.io/jupyter/pytorch-notebook:cuda12-python-3.13.11
+        extra_resource_limits:
+          nvidia.com/gpu: "1"
+        cpu_limit: 8
+        cpu_guarantee: 8
+        mem_limit: 30G
+        mem_guarantee: 30G
+        extra_pod_config:
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: capi.stackhpc.com/node-group
+                        operator: In
+                        values:
+                          - user-gpu-2
+    - display_name: "Datascience environment"
+      description: "If you want the additional bells and whistles: Python, R, and Julia."
+      kubespawner_override:
+        image: quay.io/jupyter/datascience-notebook:python-3.13.11
+        extra_pod_config:
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: capi.stackhpc.com/node-group
+                        operator: In
+                        values:
+                          - user-cpu
+    - display_name: "Minimal environment"
+      description: "To avoid too much bells and whistles: Python."
+      kubespawner_override:
+        image: quay.io/jupyter/minimal-notebook:python-3.13.11
+        extra_pod_config:
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: capi.stackhpc.com/node-group
+                        operator: In
+                        values:
+                          - user-cpu
+  cmd: null
+
+proxy:
+  chp:
+    nodeSelector:
+      capi.stackhpc.com/node-group: default-worker
+  traefik:
+    image:
+      name: public.ecr.aws/docker/library/traefik
+    nodeSelector:
+      capi.stackhpc.com/node-group: default-worker
