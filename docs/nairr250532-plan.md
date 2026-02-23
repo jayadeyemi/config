@@ -8,9 +8,24 @@
 
 ## OpenTofu Cluster IaC
 - [x] Add `infrastructure/opentofu/magnum/nairr250532/` scaffold
-- [x] Configure OpenStack Swift remote state
+- [x] Document state backend approach (use local state; Swift backend removed in Terraform/OpenTofu >= 1.3)
 - [x] Implement cluster + nodegroup resources (`user-cpu`, `user-gpu-1`, `user-gpu-2`)
-- [ ] Validate with `tofu validate` and `tofu plan`
+- [x] Install OpenTofu CLI locally (`tofu v1.11.5`)
+- [x] Create Swift container `tfstate` (kept for future remote-state option)
+- [x] Generate `terraform.tfvars` and set `cluster_template_id` (`kubernetes-1-33-jammy`)
+- [x] Set cluster labels to disable dashboard/monitoring (`kube_dashboard_enabled=false`, `monitoring_enabled=false`)
+- [x] Create or select a valid keypair in project `NAIRR250532` (`user-at-projects`)
+- [x] Run `terraform init` (local state)
+- [x] Validate with `terraform validate` and `terraform plan`
+- [ ] Apply cluster + nodegroups with `terraform apply` (currently stalled in Magnum `CREATE_IN_PROGRESS`)
+- [x] Test kubeconfig early and inspect node readiness
+- [x] Apply Calico CNI manually when node reported `NetworkPluginNotReady`
+- [ ] If Magnum status lags, verify readiness via kubeconfig once 1 control-plane + 1 worker are up
+- [x] Add script-based sequential provisioning path (`scripts/provision-nairr250532-cluster.sh`)
+- [x] Delete and recreate cluster once cleanly, then rerun script provisioning
+- [ ] Resolve Magnum stale orchestration state (`*_IN_PROGRESS` with unchanged `updated_at`) so nodegroups can converge
+- [x] Create `user-cpu` nodegroup (m3.quad) and verify worker node joins `Ready`
+- [ ] Create `user-gpu-1` nodegroup (g3.xl) and confirm Magnum marks `CREATE_COMPLETE` (VM/node already `Ready`, API status still lagging)
 
 ## Hub Configuration
 - [x] Create `projects/nairr250532/values/base.yaml` (NAIRR GPU-oriented baseline + static home PVC)
@@ -31,4 +46,5 @@
 - [x] Update `config/docs/runbook.md` for nairr250532 main workflow
 - [x] Add `config/scripts/smoke-test-main.sh`
 - [x] Run render/decrypt validation (`helm template`, `sops -d`)
+- [ ] Provision Magnum cluster and export working `KUBECONFIG`
 - [ ] Verify Argo `Synced/Healthy`, `proxy-public` IP, HTTPS `/hub/`, user spawn + home mount
