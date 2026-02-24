@@ -12,6 +12,10 @@ hub:
     JupyterHub:
       authenticator_class: github
 
+scheduling:
+  userPlaceholder:
+    enabled: false
+
 proxy:
   https:
     enabled: true
