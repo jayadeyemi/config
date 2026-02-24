@@ -36,3 +36,4 @@
 
 ## Git Cadence
 - Commit and push regularly during active operations so recovery instructions and code stay current in GitLab.
+- After pushing a task branch, automatically open a Merge Request to `main` unless the user explicitly says not to.
