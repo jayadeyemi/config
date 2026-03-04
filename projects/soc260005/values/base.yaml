@@ -17,7 +17,7 @@ cull:
 
 hub:
   nodeSelector:
-    capi.stackhpc.com/node-group: user-cpu
+    capi.stackhpc.com/node-group: default-worker
 
 prePuller:
   hook:
@@ -61,7 +61,7 @@ singleuser:
                       - key: capi.stackhpc.com/node-group
                         operator: In
                         values:
-                          - user-cpu
+                          - default-worker
     - display_name: "SOC260005 Datascience Environment"
       description: "Python, R, Julia environment"
       kubespawner_override:
@@ -89,9 +89,9 @@ singleuser:
 proxy:
   chp:
     nodeSelector:
-      capi.stackhpc.com/node-group: user-cpu
+      capi.stackhpc.com/node-group: default-worker
   traefik:
     image:
       name: public.ecr.aws/docker/library/traefik
     nodeSelector:
-      capi.stackhpc.com/node-group: user-cpu
+      capi.stackhpc.com/node-group: default-worker
