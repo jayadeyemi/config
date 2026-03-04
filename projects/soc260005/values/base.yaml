@@ -80,6 +80,10 @@ singleuser:
                         operator: In
                         values:
                           - user-cpu
+    - display_name: "Small Models Environment"
+      description: "Discovery Project to build more intro to AI curriculum"
+      kubespawner_override:
+        image: ghcr.io/guaje/small_models_sp26:8780d3d956d1
   cmd: null
 
 proxy:
