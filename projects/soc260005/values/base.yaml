@@ -43,7 +43,7 @@ singleuser:
     name: quay.io/jupyter/minimal-notebook
     tag: python-3.13.11
   profileList:
-    - display_name: "SOC260005 Minimal Environment"
+    - display_name: "Minimal Environment"
       description: "Python minimal environment"
       default: true
       kubespawner_override:
@@ -62,7 +62,7 @@ singleuser:
                         operator: In
                         values:
                           - default-worker
-    - display_name: "SOC260005 Datascience Environment"
+    - display_name: "Datascience Environment"
       description: "Python, R, Julia environment"
       kubespawner_override:
         image: quay.io/jupyter/datascience-notebook:python-3.13.11
@@ -83,7 +83,7 @@ singleuser:
     - display_name: "Small Models Environment"
       description: "Discovery Project to build more intro to AI curriculum"
       kubespawner_override:
-        image: ghcr.io/guaje/small_models_sp26:8780d3d956d1
+        image: ghcr.io/guaje/small_models_sp26:latest
   cmd: null
 
 proxy:
