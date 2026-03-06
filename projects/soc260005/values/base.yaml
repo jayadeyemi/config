@@ -80,10 +80,10 @@ singleuser:
                         operator: In
                         values:
                           - default-worker
-    - display_name: "Small Models Environment"
-      description: "Discovery Project to build more intro to AI curriculum"
-      kubespawner_override:
-        image: ghcr.io/guaje/small_models_sp26:latest
+    # - display_name: "Small Models Environment"
+    #   description: "Discovery Project to build more intro to AI curriculum"
+    #   kubespawner_override:
+    #     image: ghcr.io/guaje/small_models_sp26:latest
   cmd: null
 
 proxy:
