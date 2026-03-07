@@ -1,6 +1,37 @@
+cull:
+  enabled: true
+  every: 300
+  timeout: 3600
+
+hub:
+  config:
+    Authenticator:
+      admin_users:
+        - jrguajeg
+        - jupist
+    JupyterHub:
+      authenticator_class: dummy
+  nodeSelector:
+    capi.stackhpc.com/node-group: default-worker
+
+prePuller:
+  continuous:
+    enabled: false
+  hook:
+    enabled: false
+  pullProfileListImages: false
+
+proxy:
+  chp:
+    nodeSelector:
+      capi.stackhpc.com/node-group: default-worker
+  traefik:
+    image:
+      name: public.ecr.aws/docker/library/traefik
+    nodeSelector:
+      capi.stackhpc.com/node-group: default-worker
+
 scheduling:
-  userScheduler:
-    enabled: true
   podPriority:
     enabled: true
   userPlaceholder:
@@ -9,34 +40,25 @@ scheduling:
   userPods:
     nodeAffinity:
       matchNodePurpose: prefer
-
-cull:
-  enabled: true
-  timeout: 3600
-  every: 300
-
-hub:
-  nodeSelector:
-    capi.stackhpc.com/node-group: default-worker
-
-prePuller:
-  hook:
-    enabled: false
-  continuous:
-    enabled: false
-  pullProfileListImages: false
+  userScheduler:
+    enabled: true
 
 singleuser:
   cpu:
-    limit: 2
     guarantee: 1
+    limit: 2
   memory:
-    limit: 8G
     guarantee: 4G
+    limit: 8G
   storage:
-    type: dynamic
     capacity: 10Gi
-    homeMountPath: /home/jovyan
+    extraVolumes:
+      shm-volume:
+        emptyDir:
+          medium: Memory
+        name: shm-volume
+      soc260005-data:
+        name: soc260005-data
     extraVolumeMounts:
       shm-volume:
         mountPath: /dev/shm
@@ -45,13 +67,8 @@ singleuser:
         mountPath: /mnt/data
         name: soc260005-data
         readOnly: true
-    extraVolumes:
-      shm-volume:
-        emptyDir:
-          medium: Memory
-        name: shm-volume
-      soc260005-data:
-        name: soc260005-data
+    homeMountPath: /home/jovyan
+    type: dynamic
   image:
     name: quay.io/jupyter/minimal-notebook
     tag: python-3.13.11
@@ -94,13 +111,3 @@ singleuser:
                         values:
                           - default-worker
   cmd: null
-
-proxy:
-  chp:
-    nodeSelector:
-      capi.stackhpc.com/node-group: default-worker
-  traefik:
-    image:
-      name: public.ecr.aws/docker/library/traefik
-    nodeSelector:
-      capi.stackhpc.com/node-group: default-worker

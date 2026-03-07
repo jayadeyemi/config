@@ -1,32 +1,3 @@
-hub:
-  config:
-    Authenticator:
-      admin_users:
-        - guaje
-        - julianpistorius
-    GitHubOAuthenticator:
-      oauth_callback_url: https://hub.soc260005.projects.jetstream-cloud.org/hub/oauth_callback
-      allowed_organizations:
-        - ucb-ds
-      scope:
-        - read:org
-        - user:email
-      populate_teams_in_auth_state: true
-      allow_existing_users: false
-    JupyterHub:
-      authenticator_class: github
-
-singleuser:
-  storage:
-    extraVolumes:
-      soc260005-data:
-        persistentVolumeClaim:
-          claimName: hub-soc260005-data-pvc-prod
-
-scheduling:
-  userPlaceholder:
-    enabled: false
-
 proxy:
   https:
     enabled: true
@@ -34,3 +5,10 @@ proxy:
       - hub.soc260005.projects.jetstream-cloud.org
     letsencrypt:
       contactEmail: jupist@iu.edu
+
+singleuser:
+  storage:
+    extraVolumes:
+      soc260005-data:
+        persistentVolumeClaim:
+          claimName: hub-soc260005-data-pvc-prod
