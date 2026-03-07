@@ -34,11 +34,24 @@ singleuser:
     limit: 8G
     guarantee: 4G
   storage:
-    type: static
-    static:
-      pvcName: home-rw-pvc
-      subPath: "{username}"
+    type: dynamic
+    capacity: 10Gi
     homeMountPath: /home/jovyan
+    extraVolumeMounts:
+      shm-volume:
+        mountPath: /dev/shm
+        name: shm-volume
+      soc260005-data:
+        mountPath: /mnt/data
+        name: soc260005-data
+        readOnly: true
+    extraVolumes:
+      shm-volume:
+        emptyDir:
+          medium: Memory
+        name: shm-volume
+      soc260005-data:
+        name: soc260005-data
   image:
     name: quay.io/jupyter/minimal-notebook
     tag: python-3.13.11
@@ -80,10 +93,6 @@ singleuser:
                         operator: In
                         values:
                           - default-worker
-    # - display_name: "Small Models Environment"
-    #   description: "Discovery Project to build more intro to AI curriculum"
-    #   kubespawner_override:
-    #     image: ghcr.io/guaje/small_models_sp26:latest
   cmd: null
 
 proxy:

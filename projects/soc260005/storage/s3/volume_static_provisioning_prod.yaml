@@ -1,0 +1,47 @@
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: hub-soc260005-data-pv-prod
+  labels:
+    project: soc260005
+    app.kubernetes.io/component: shared-data
+    app.kubernetes.io/part-of: jupyterhub
+    environment: prod
+spec:
+  # S3 CSI-backed static volume for shared read-only data (prod).
+  accessModes:
+    - ReadOnlyMany
+  capacity:
+    storage: 10000Gi
+  volumeMode: Filesystem
+  persistentVolumeReclaimPolicy: Retain
+  mountOptions:
+    - force-path-style
+    - endpoint-url https://js2.jetstream-cloud.org:8001
+    - prefix data/
+  storageClassName: ""
+  csi:
+    driver: s3.csi.aws.com
+    volumeHandle: hub-soc260005-data-pv-volume-prod
+    volumeAttributes:
+      bucketName: soc260005-data
+      authenticationSource: driver
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: hub-soc260005-data-pvc-prod
+  namespace: jhub-prod
+  labels:
+    project: soc260005
+    app.kubernetes.io/component: shared-data
+    app.kubernetes.io/part-of: jupyterhub
+    environment: prod
+spec:
+  accessModes:
+    - ReadOnlyMany
+  resources:
+    requests:
+      storage: 10000Gi
+  volumeName: hub-soc260005-data-pv-prod
+  storageClassName: ""

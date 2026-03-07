@@ -7,6 +7,13 @@ hub:
     JupyterHub:
       authenticator_class: dummy
 
+singleuser:
+  storage:
+    extraVolumes:
+      soc260005-data:
+        persistentVolumeClaim:
+          claimName: hub-soc260005-data-pvc-staging
+
 proxy:
   https:
     enabled: true
