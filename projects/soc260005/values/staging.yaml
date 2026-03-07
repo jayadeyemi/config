@@ -2,19 +2,17 @@ hub:
   config:
     Authenticator:
       admin_users:
-        - julianpistorius
-        - guaje
-    GitHubOAuthenticator:
-      oauth_callback_url: https://staging.soc260005.projects.jetstream-cloud.org/hub/oauth_callback
-      allowed_organizations:
-        - ucb-ds
-      scope:
-        - read:org
-        - user:email
-      populate_teams_in_auth_state: true
-      allow_existing_users: false
+        - jrguajeg
+        - jupist
     JupyterHub:
-      authenticator_class: github
+      authenticator_class: dummy
+
+singleuser:
+  storage:
+    extraVolumes:
+      soc260005-data:
+        persistentVolumeClaim:
+          claimName: hub-soc260005-data-pvc-staging
 
 proxy:
   https:
