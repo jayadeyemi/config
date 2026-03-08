@@ -51,7 +51,7 @@ singleuser:
     guarantee: 4G
     limit: 8G
   storage:
-    capacity: 100Gi
+    capacity: 10Gi
     extraVolumes:
       shm-volume:
         emptyDir:
@@ -71,6 +71,7 @@ singleuser:
     type: dynamic
   image:
     name: quay.io/jupyter/minimal-notebook
+    pullPolicy: IfNotPresent
     tag: python-3.13.11
   profileList:
     - display_name: "Minimal Environment"
@@ -114,4 +115,15 @@ singleuser:
       description: "CPU environment for the workshop"
       kubespawner_override:
         image: us-central1-docker.pkg.dev/cal-icor-hubs/user-images/workshop-cpu-image:latest
+        extra_pod_config:
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: capi.stackhpc.com/node-group
+                        operator: In
+                        values:
+                          - user-cpu
+        image_pull_policy: IfNotPresent
   cmd: null
