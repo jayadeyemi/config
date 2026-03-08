@@ -1,7 +1,7 @@
-cull:
-  enabled: true
-  every: 300
-  timeout: 3600
+# cull:
+#   enabled: true
+#   every: 300
+#   timeout: 3600
 
 hub:
   config:
