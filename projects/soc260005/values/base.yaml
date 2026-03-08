@@ -110,4 +110,8 @@ singleuser:
                         operator: In
                         values:
                           - default-worker
+    - display_name: "CPU Environment"
+      description: "CPU environment for the workshop"
+      kubespawner_override:
+        image: us-central1-docker.pkg.dev/cal-icor-hubs/user-images/workshop-cpu-image:f6f187f86979
   cmd: null
