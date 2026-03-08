@@ -11,6 +11,9 @@ hub:
         - jupist
     JupyterHub:
       authenticator_class: dummy
+    KubeSpawner:
+      start_timeout: 900
+      http_timeout: 120
   nodeSelector:
     capi.stackhpc.com/node-group: default-worker
 
