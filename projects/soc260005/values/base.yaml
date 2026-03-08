@@ -51,7 +51,7 @@ singleuser:
     guarantee: 4G
     limit: 8G
   storage:
-    capacity: 10Gi
+    capacity: 40Gi
     extraVolumes:
       shm-volume:
         emptyDir:
