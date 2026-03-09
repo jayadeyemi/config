@@ -1,4 +1,9 @@
 proxy:
+  service:
+    type: NodePort
+    nodePorts:
+      https: 32184
+      http: 30990
   https:
     enabled: true
     hosts:
