@@ -230,6 +230,8 @@ This checks:
 
 - Staging tracks `main` for fast iteration.
 - Prod tracks immutable release tags.
+- Do not point `soc260005-staging` to a long-lived `staging` branch.
+- Decision record: `docs/decisions/0001-soc260005-argocd-revision-strategy.md`
 
 Suggested tag format:
 
