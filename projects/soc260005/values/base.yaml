@@ -11,9 +11,9 @@ hub:
         - jupist
     JupyterHub:
       authenticator_class: dummy
-    KubeSpawner:
-      start_timeout: 900
-      http_timeout: 120
+    # KubeSpawner:
+    #   start_timeout: 900
+    #   http_timeout: 120
   nodeSelector:
     capi.stackhpc.com/node-group: default-worker
 
@@ -54,7 +54,7 @@ singleuser:
     guarantee: 4G
     limit: 8G
   storage:
-    capacity: 100Gi
+    capacity: 10Gi
     extraVolumes:
       shm-volume:
         emptyDir:
@@ -73,19 +73,20 @@ singleuser:
     homeMountPath: /home/jovyan
     type: dynamic
   image:
-    name: quay.io/jupyter/minimal-notebook
+    name: quay.io/jupyter/scipy-notebook
     pullPolicy: IfNotPresent
-    tag: python-3.13.11
+    tag: python-3.13.12
   profileList:
-    - display_name: "Minimal Environment"
-      description: "Python minimal environment"
+    - display_name: "SciPy Environment"
+      description: "Scientific Python environment"
       default: true
       kubespawner_override:
-        image: quay.io/jupyter/minimal-notebook:python-3.13.11
-        cpu_limit: 2
-        cpu_guarantee: 1
-        mem_limit: 8G
-        mem_guarantee: 4G
+        image: quay.io/jupyter/scipy-notebook:python-3.13.12
+        image_pull_policy: IfNotPresent
+        cpu_guarantee: 2
+        cpu_limit: 4
+        mem_guarantee: 10G
+        mem_limit: 15G
         extra_pod_config:
           affinity:
             nodeAffinity:
@@ -95,7 +96,7 @@ singleuser:
                       - key: capi.stackhpc.com/node-group
                         operator: In
                         values:
-                          - default-worker
+                          - user-cpu
     - display_name: "Datascience Environment"
       description: "Python, R, Julia environment"
       kubespawner_override:
@@ -114,19 +115,19 @@ singleuser:
                         operator: In
                         values:
                           - default-worker
-    - display_name: "CPU Environment"
-      description: "CPU environment for the workshop"
-      kubespawner_override:
-        image: us-central1-docker.pkg.dev/cal-icor-hubs/user-images/workshop-cpu-image:latest
-        extra_pod_config:
-          affinity:
-            nodeAffinity:
-              requiredDuringSchedulingIgnoredDuringExecution:
-                nodeSelectorTerms:
-                  - matchExpressions:
-                      - key: capi.stackhpc.com/node-group
-                        operator: In
-                        values:
-                          - user-cpu
-        image_pull_policy: IfNotPresent
+    # - display_name: "CPU Environment"
+    #   description: "CPU environment for the workshop"
+    #   kubespawner_override:
+    #     image: us-central1-docker.pkg.dev/cal-icor-hubs/user-images/workshop-cpu-image:latest
+    #     extra_pod_config:
+    #       affinity:
+    #         nodeAffinity:
+    #           requiredDuringSchedulingIgnoredDuringExecution:
+    #             nodeSelectorTerms:
+    #               - matchExpressions:
+    #                   - key: capi.stackhpc.com/node-group
+    #                     operator: In
+    #                     values:
+    #                       - user-cpu
+    #     image_pull_policy: IfNotPresent
   cmd: null
