@@ -97,24 +97,33 @@ singleuser:
                         operator: In
                         values:
                           - user-cpu
-    - display_name: "Datascience Environment"
-      description: "Python, R, Julia environment"
+    - display_name: "PyTorch Environment"
+      description: "PyTorch Deep Learning environment"
       kubespawner_override:
-        image: quay.io/jupyter/datascience-notebook:python-3.13.11
-        cpu_limit: 2
-        cpu_guarantee: 1
-        mem_limit: 8G
-        mem_guarantee: 4G
+        image: quay.io/jupyter/pytorch-notebook:cuda12-python-3.13.12
+        image_pull_policy: IfNotPresent
+        cpu_guarantee: 2
+        cpu_limit: 3
+        mem_guarantee: 20G
+        mem_limit: 30G
+        extra_resource_guarantees:
+          nvidia.com/gpu: "1"
+        extra_resource_limits:
+          nvidia.com/gpu: "1"
         extra_pod_config:
           affinity:
             nodeAffinity:
               requiredDuringSchedulingIgnoredDuringExecution:
                 nodeSelectorTerms:
                   - matchExpressions:
+                      - key: soc260005.projects.jetstream-cloud.org/mig-node
+                        operator: In
+                        values:
+                          - "true"
                       - key: capi.stackhpc.com/node-group
                         operator: In
                         values:
-                          - default-worker
+                          - user-gpu
     # - display_name: "CPU Environment"
     #   description: "CPU environment for the workshop"
     #   kubespawner_override:
