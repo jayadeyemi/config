@@ -129,6 +129,8 @@ singleuser:
       kubespawner_override:
         image: us-central1-docker.pkg.dev/cal-icor-hubs/user-images/workshop-cpu-image:latest
         image_pull_policy: IfNotPresent
+        cmd:
+          - /srv/conda/envs/notebook/bin/jupyterhub-singleuser
         environment:
           R2D_ENTRYPOINT: /srv/start
         extra_pod_config:
@@ -146,6 +148,8 @@ singleuser:
       kubespawner_override:
         image: us-central1-docker.pkg.dev/cal-icor-hubs/user-images/workshop-gpu-image:latest
         image_pull_policy: IfNotPresent
+        cmd:
+          - /srv/conda/envs/notebook/bin/jupyterhub-singleuser
         cpu_guarantee: 2
         cpu_limit: 3
         mem_guarantee: 20G
