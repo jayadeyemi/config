@@ -77,53 +77,53 @@ singleuser:
     pullPolicy: IfNotPresent
     tag: python-3.13.12
   profileList:
-    - display_name: "SciPy Environment"
-      description: "Scientific Python environment"
-      default: true
-      kubespawner_override:
-        image: quay.io/jupyter/scipy-notebook:python-3.13.12
-        image_pull_policy: IfNotPresent
-        cpu_guarantee: 2
-        cpu_limit: 4
-        mem_guarantee: 10G
-        mem_limit: 15G
-        extra_pod_config:
-          affinity:
-            nodeAffinity:
-              requiredDuringSchedulingIgnoredDuringExecution:
-                nodeSelectorTerms:
-                  - matchExpressions:
-                      - key: capi.stackhpc.com/node-group
-                        operator: In
-                        values:
-                          - user-cpu
-    - display_name: "PyTorch Environment"
-      description: "PyTorch Deep Learning environment"
-      kubespawner_override:
-        image: quay.io/jupyter/pytorch-notebook:cuda12-python-3.13.12
-        image_pull_policy: IfNotPresent
-        cpu_guarantee: 2
-        cpu_limit: 3
-        mem_guarantee: 20G
-        mem_limit: 30G
-        extra_resource_guarantees:
-          nvidia.com/gpu: "1"
-        extra_resource_limits:
-          nvidia.com/gpu: "1"
-        extra_pod_config:
-          affinity:
-            nodeAffinity:
-              requiredDuringSchedulingIgnoredDuringExecution:
-                nodeSelectorTerms:
-                  - matchExpressions:
-                      - key: soc260005.projects.jetstream-cloud.org/mig-node
-                        operator: In
-                        values:
-                          - "true"
-                      - key: capi.stackhpc.com/node-group
-                        operator: In
-                        values:
-                          - user-gpu
+    # - display_name: "SciPy Environment"
+    #   description: "Scientific Python environment"
+    #   default: true
+    #   kubespawner_override:
+    #     image: quay.io/jupyter/scipy-notebook:python-3.13.12
+    #     image_pull_policy: IfNotPresent
+    #     cpu_guarantee: 2
+    #     cpu_limit: 4
+    #     mem_guarantee: 10G
+    #     mem_limit: 15G
+    #     extra_pod_config:
+    #       affinity:
+    #         nodeAffinity:
+    #           requiredDuringSchedulingIgnoredDuringExecution:
+    #             nodeSelectorTerms:
+    #               - matchExpressions:
+    #                   - key: capi.stackhpc.com/node-group
+    #                     operator: In
+    #                     values:
+    #                       - user-cpu
+    # - display_name: "PyTorch Environment"
+    #   description: "PyTorch Deep Learning environment"
+    #   kubespawner_override:
+    #     image: quay.io/jupyter/pytorch-notebook:cuda12-python-3.13.12
+    #     image_pull_policy: IfNotPresent
+    #     cpu_guarantee: 2
+    #     cpu_limit: 3
+    #     mem_guarantee: 20G
+    #     mem_limit: 30G
+    #     extra_resource_guarantees:
+    #       nvidia.com/gpu: "1"
+    #     extra_resource_limits:
+    #       nvidia.com/gpu: "1"
+    #     extra_pod_config:
+    #       affinity:
+    #         nodeAffinity:
+    #           requiredDuringSchedulingIgnoredDuringExecution:
+    #             nodeSelectorTerms:
+    #               - matchExpressions:
+    #                   - key: soc260005.projects.jetstream-cloud.org/mig-node
+    #                     operator: In
+    #                     values:
+    #                       - "true"
+    #                   - key: capi.stackhpc.com/node-group
+    #                     operator: In
+    #                     values:
+    #                       - user-gpu
     - display_name: "CPU Environment"
       description: "CPU environment for the workshop"
       kubespawner_override:
