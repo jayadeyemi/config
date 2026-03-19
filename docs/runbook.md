@@ -1,5 +1,8 @@
 # SOC260005 Hub Runbook
 
+For public hub outages after Magnum nodegroup changes, see:
+- `config/docs/troubleshooting-jhub-nodegroup-change.md`
+
 ## 1) Create Cluster
 
 ```bash
@@ -205,6 +208,9 @@ Expected: `hub-apps` and `soc260005-staging` are `Synced` and `Healthy`.
 
 After Argo re-creates `proxy-public`, external IP may change.
 
+If the hub becomes unreachable after Magnum worker/nodegroup changes, see:
+- `config/docs/troubleshooting-jhub-nodegroup-change.md`
+
 ```bash
 kubectl get svc -n jhub-staging proxy-public -o wide
 openstack recordset list soc260005.projects.jetstream-cloud.org. --fit-width
@@ -247,6 +253,8 @@ git pull --ff-only origin main
 git tag -a soc260005-prod-v2026-02-12T2230Z -m "SOC260005 prod release"
 git push origin soc260005-prod-v2026-02-12T2230Z
 ```
+
+See `config/docs/troubleshooting-jhub-nodegroup-change.md` for the dedicated troubleshooting guide for public hub outages after Magnum nodegroup changes.
 
 Then set the prod Argo app `spec.source.targetRevision` to that tag.
 
