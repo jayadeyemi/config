@@ -1,9 +1,11 @@
 proxy:
   service:
-    type: NodePort
-    nodePorts:
-      https: 30588
-      http: 32298
+    annotations: {}
+    type: LoadBalancer
+    # type: NodePort
+    # nodePorts:
+    #   https: 30588
+    #   http: 32298
   https:
     enabled: true
     hosts:
