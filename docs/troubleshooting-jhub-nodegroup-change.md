@@ -1,5 +1,7 @@
 # Troubleshooting: Hub unreachable after Magnum nodegroup changes
 
+> Historical note: this guide documents the March 2026 incident for the retired `NodePort + edge VM (HAProxy)` staging ingress design. The current steady state for `soc260005-staging` uses an OpenStack `LoadBalancer` service. For current-public-path troubleshooting, see `config/docs/troubleshooting-octavia-loadbalancer.md`.
+
 ## Symptoms
 
 Typical symptoms after replacing or resizing a Magnum nodegroup:
