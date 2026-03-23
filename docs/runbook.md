@@ -1,7 +1,8 @@
 # SOC260005 Hub Runbook
 
-For public hub outages after Magnum nodegroup changes, see:
-- `config/docs/troubleshooting-jhub-nodegroup-change.md`
+For SOC260005 staging troubleshooting, see:
+- `config/docs/troubleshooting-jhub-nodegroup-change.md` (historical NodePort + edge VM incident)
+- `config/docs/troubleshooting-octavia-loadbalancer.md` (current OpenStack LoadBalancer / Octavia path)
 
 ## 1) Create Cluster
 
@@ -208,8 +209,15 @@ Expected: `hub-apps` and `soc260005-staging` are `Synced` and `Healthy`.
 
 After Argo re-creates `proxy-public`, external IP may change.
 
+Current steady state for SOC260005 staging:
+
+- `proxy-public` is a `LoadBalancer` Service
+- public DNS points directly to the OpenStack Octavia floating IP
+- the old `soc260005-staging-edge` HAProxy VM path is retired
+
 If the hub becomes unreachable after Magnum worker/nodegroup changes, see:
-- `config/docs/troubleshooting-jhub-nodegroup-change.md`
+- `config/docs/troubleshooting-octavia-loadbalancer.md` for the current LoadBalancer-based setup
+- `config/docs/troubleshooting-jhub-nodegroup-change.md` for the retired NodePort + edge VM setup
 
 ```bash
 kubectl get svc -n jhub-staging proxy-public -o wide
