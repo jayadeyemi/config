@@ -1,8 +1,8 @@
 # SOC260005 Hub Runbook
 
-For SOC260005 staging troubleshooting, see:
-- `config/docs/troubleshooting-jhub-nodegroup-change.md` (historical NodePort + edge VM incident)
-- `config/docs/troubleshooting-octavia-loadbalancer.md` (current OpenStack LoadBalancer / Octavia path)
+For SOC260005 public-ingress troubleshooting, see:
+- `config/docs/troubleshooting-jhub-nodegroup-change.md` (historical staging NodePort + edge VM incident)
+- `config/docs/troubleshooting-octavia-loadbalancer.md` (current OpenStack LoadBalancer / Octavia path for staging and prod)
 
 ## 1) Create Cluster
 
@@ -207,28 +207,40 @@ Expected: `hub-apps` and `soc260005-staging` are `Synced` and `Healthy`.
 
 ## 9) DNS and TLS
 
-After Argo re-creates `proxy-public`, external IP may change.
+After Argo re-creates `proxy-public`, the external IP may change.
 
-Current steady state for SOC260005 staging:
+Current steady state for SOC260005:
 
-- `proxy-public` is a `LoadBalancer` Service
-- public DNS points directly to the OpenStack Octavia floating IP
-- the old `soc260005-staging-edge` HAProxy VM path is retired
+- `jhub-staging/proxy-public` is a `LoadBalancer` Service
+- `jhub-prod/proxy-public` is a `LoadBalancer` Service
+- public DNS points directly to the OpenStack Octavia floating IP for each hub
+- the old staging and prod edge VM / HAProxy paths are retired
 
-If the hub becomes unreachable after Magnum worker/nodegroup changes, see:
+Current public hostnames:
+
+- staging: `staging.soc260005.projects.jetstream-cloud.org`
+- prod: `hub.soc260005.projects.jetstream-cloud.org`
+
+If a hub becomes unreachable after Magnum worker/nodegroup changes, see:
 - `config/docs/troubleshooting-octavia-loadbalancer.md` for the current LoadBalancer-based setup
 - `config/docs/troubleshooting-jhub-nodegroup-change.md` for the retired NodePort + edge VM setup
 
+Check current Service and DNS state:
+
 ```bash
 kubectl get svc -n jhub-staging proxy-public -o wide
+kubectl get svc -n jhub-prod proxy-public -o wide
 openstack recordset list soc260005.projects.jetstream-cloud.org. --fit-width
 ```
 
-Update `staging.soc260005.projects.jetstream-cloud.org` A record to the new IP.
+Update the DNS A record if the active Octavia floating IP changes:
+
+- `staging.soc260005.projects.jetstream-cloud.org`
+- `hub.soc260005.projects.jetstream-cloud.org`
 
 ## 10) Smoke Test
 
-Run:
+For staging, run:
 
 ```bash
 scripts/smoke-test-staging.sh
@@ -239,6 +251,16 @@ This checks:
 - JupyterHub core pods/deployments
 - `proxy-public` external IP
 - HTTPS response from `/hub/`
+
+For prod, run equivalent direct checks:
+
+```bash
+kubectl -n argocd get application hub-apps soc260005-prod
+kubectl -n jhub-prod get pods -o wide
+kubectl -n jhub-prod get svc proxy-public -o wide
+curl -I http://hub.soc260005.projects.jetstream-cloud.org
+curl -kI https://hub.soc260005.projects.jetstream-cloud.org
+```
 
 ## 11) Promotion Model
 
@@ -262,9 +284,18 @@ git tag -a soc260005-prod-v2026-02-12T2230Z -m "SOC260005 prod release"
 git push origin soc260005-prod-v2026-02-12T2230Z
 ```
 
-See `config/docs/troubleshooting-jhub-nodegroup-change.md` for the dedicated troubleshooting guide for public hub outages after Magnum nodegroup changes.
+Recommended prod promotion workflow:
 
-Then set the prod Argo app `spec.source.targetRevision` to that tag.
+1. Merge the desired config change to `config` `main`.
+2. Create and push a new immutable `soc260005-prod-v...` tag in `config`.
+3. Update `gitops/argo/apps/hubs/soc260005-prod.yaml` so `spec.source.targetRevision` points to that tag.
+4. Merge the GitOps change.
+5. Verify `hub-apps` and `soc260005-prod` return to `Synced` / `Healthy`.
+6. Validate the public URL:
+   - `curl -I http://hub.soc260005.projects.jetstream-cloud.org`
+   - `curl -kI https://hub.soc260005.projects.jetstream-cloud.org`
+
+See `config/docs/troubleshooting-jhub-nodegroup-change.md` for the historical NodePort incident and `config/docs/troubleshooting-octavia-loadbalancer.md` for the current LoadBalancer-based public path.
 
 ## 12) NAIRR250532 Main Hub (OpenTofu + ArgoCD)
 

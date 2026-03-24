@@ -1,10 +1,15 @@
-# Troubleshooting: SOC260005 staging OpenStack LoadBalancer / Octavia ingress
+# Troubleshooting: SOC260005 OpenStack LoadBalancer / Octavia ingress
 
-This guide documents the current steady state for `soc260005-staging` after the migration away from the old `NodePort + edge VM` ingress path.
+This guide documents the current steady state for SOC260005 public ingress after the migration away from the old `NodePort + edge VM` path.
+
+It applies to both hubs:
+
+- staging: `soc260005-staging` / `staging.soc260005.projects.jetstream-cloud.org`
+- prod: `soc260005-prod` / `hub.soc260005.projects.jetstream-cloud.org`
 
 ## Current steady state
 
-Public ingress for staging should now be:
+Public ingress should now be:
 
 ```text
 DNS -> OpenStack Octavia LoadBalancer -> Kubernetes Service proxy-public (LoadBalancer) -> autohttps -> proxy -> hub
@@ -12,16 +17,21 @@ DNS -> OpenStack Octavia LoadBalancer -> Kubernetes Service proxy-public (LoadBa
 
 Expected live state:
 
+### Staging
 - hostname: `staging.soc260005.projects.jetstream-cloud.org`
 - namespace: `jhub-staging`
 - service: `proxy-public`
 - service type: `LoadBalancer`
-- current external IP example: `149.165.154.93`
-- current service ports:
-  - `443 -> 30588`
-  - `80 -> 32298`
+- external IP example: `149.165.154.93`
 
-The old `soc260005-staging-edge` HAProxy VM is retired and should not be part of the active path.
+### Prod
+- hostname: `hub.soc260005.projects.jetstream-cloud.org`
+- namespace: `jhub-prod`
+- service: `proxy-public`
+- service type: `LoadBalancer`
+- external IP example: `149.165.171.108`
+
+The old staging and prod edge HAProxy VMs are retired and should not be part of the active path.
 
 ## Quick health check
 
@@ -29,32 +39,37 @@ The old `soc260005-staging-edge` HAProxy VM is retired and should not be part of
 
 ```bash
 kubectl -n jhub-staging get svc proxy-public -o wide
+kubectl -n jhub-prod get svc proxy-public -o wide
 kubectl -n jhub-staging get pods -o wide
-kubectl -n argocd get application hub-apps soc260005-staging
+kubectl -n jhub-prod get pods -o wide
+kubectl -n argocd get application hub-apps soc260005-staging soc260005-prod
 ```
 
 Expected:
 
-- `proxy-public` is `LoadBalancer`
-- `EXTERNAL-IP` is populated
+- each `proxy-public` Service is `LoadBalancer`
+- each `EXTERNAL-IP` is populated
 - `hub`, `proxy`, and `autohttps` are `Running`
-- `hub-apps` and `soc260005-staging` are `Synced` and `Healthy`
+- `hub-apps`, `soc260005-staging`, and `soc260005-prod` are `Synced` and `Healthy`
 
 ### DNS
 
 ```bash
 dig +short staging.soc260005.projects.jetstream-cloud.org
+dig +short hub.soc260005.projects.jetstream-cloud.org
 ```
 
 Expected:
 
-- DNS returns the same IP shown as `EXTERNAL-IP` for `proxy-public`
+- each DNS record returns the same IP shown as `EXTERNAL-IP` for its `proxy-public` Service
 
 ### End-to-end
 
 ```bash
 curl -I http://staging.soc260005.projects.jetstream-cloud.org
 curl -kI https://staging.soc260005.projects.jetstream-cloud.org
+curl -I http://hub.soc260005.projects.jetstream-cloud.org
+curl -kI https://hub.soc260005.projects.jetstream-cloud.org
 ```
 
 Expected:
@@ -68,21 +83,21 @@ Expected:
 
 Symptoms:
 
-- `kubectl get svc -n jhub-staging proxy-public` shows `EXTERNAL-IP <pending>` or empty
+- `kubectl get svc -n <namespace> proxy-public` shows `EXTERNAL-IP <pending>` or empty
 - no active public ingress
 
 Check:
 
 ```bash
-kubectl -n jhub-staging describe svc proxy-public
-kubectl get events -n jhub-staging --sort-by=.lastTimestamp | tail -n 40
+kubectl -n <namespace> describe svc proxy-public
+kubectl get events -n <namespace> --sort-by=.lastTimestamp | tail -n 40
 openstack loadbalancer list
 openstack floating ip list
 ```
 
 ### 2. Service has a load balancer annotation for a non-existent Octavia LB
 
-This happened during the migration. The service kept a stale annotation pointing to an already deleted Octavia load balancer, which caused repeated errors like:
+This happened during migration. A Service can keep a stale annotation pointing to an already deleted Octavia load balancer, which causes repeated errors like:
 
 ```text
 failed to ensure load balancer: failed to get load balancer <lb-id> ... got 404 ... not found
@@ -91,9 +106,9 @@ failed to ensure load balancer: failed to get load balancer <lb-id> ... got 404 
 Symptoms:
 
 - `proxy-public` is `LoadBalancer`
-- `kubectl get events -n jhub-staging` shows repeated `SyncLoadBalancerFailed`
-- service annotations reference a deleted LB
-- the current LB is missing or the service never updates `status.loadBalancer`
+- `kubectl get events -n <namespace>` shows repeated `SyncLoadBalancerFailed`
+- Service annotations reference a deleted LB
+- the current LB is missing or the Service never updates `status.loadBalancer`
 
 ### 3. Hub is unhealthy after proxy-public changes
 
@@ -102,18 +117,41 @@ During reconciliation, `hub` may briefly fail if the proxy and hub get out of sy
 Symptoms:
 
 - `hub` pod enters `CrashLoopBackOff`
-- `kubectl logs deploy/hub` shows `HTTP 403: Forbidden` from the proxy API
+- `kubectl logs -n <namespace> deploy/hub` shows `HTTP 403: Forbidden` from the proxy API
 
-This was resolved during the migration by restarting `proxy` and `hub` after the new LB stabilized.
+This was resolved during migration by restarting `proxy` and `hub` after the new LB stabilized.
+
+### 4. Prod is reachable, but Argo is OutOfSync
+
+Prod is pinned to immutable tags. If the live service was patched manually during recovery, `soc260005-prod` may remain reachable while Argo shows `OutOfSync`.
+
+Check:
+
+```bash
+kubectl -n argocd get application soc260005-prod -o wide
+kubectl -n argocd get application hub-apps -o wide
+```
+
+If prod is healthy but `OutOfSync`, create a new immutable config tag and update `gitops/argo/apps/hubs/soc260005-prod.yaml` to that tag instead of leaving a long-lived manual drift.
 
 ## Octavia recovery runbook
 
 Use this if the current `LoadBalancer`-based setup breaks.
 
+Set variables for the hub you are repairing:
+
+```bash
+NS=jhub-staging
+HOST=staging.soc260005.projects.jetstream-cloud.org
+# or:
+# NS=jhub-prod
+# HOST=hub.soc260005.projects.jetstream-cloud.org
+```
+
 ### Step 1: Confirm service intent and current annotations
 
 ```bash
-kubectl -n jhub-staging get svc proxy-public -o yaml
+kubectl -n "$NS" get svc proxy-public -o yaml
 ```
 
 Check:
@@ -122,23 +160,23 @@ Check:
 - `loadbalancer.openstack.org/load-balancer-id`
 - `loadbalancer.openstack.org/load-balancer-address`
 
-If the service references a non-existent LB ID, continue with Step 2.
+If the Service references a non-existent LB ID, continue with Step 2.
 
 ### Step 2: Inspect service and OpenStack events
 
 ```bash
-kubectl -n jhub-staging describe svc proxy-public
-kubectl get events -n jhub-staging --sort-by=.lastTimestamp | tail -n 50
+kubectl -n "$NS" describe svc proxy-public
+kubectl get events -n "$NS" --sort-by=.lastTimestamp | tail -n 50
 openstack loadbalancer list
 openstack floating ip list
 ```
 
-If events show repeated `SyncLoadBalancerFailed` with `404 not found` for a load balancer ID, the service annotations are stale.
+If events show repeated `SyncLoadBalancerFailed` with `404 not found` for a load balancer ID, the Service annotations are stale.
 
 ### Step 3: Clear stale Octavia annotations from the Service
 
 ```bash
-kubectl -n jhub-staging annotate svc proxy-public \
+kubectl -n "$NS" annotate svc proxy-public \
   loadbalancer.openstack.org/load-balancer-address- \
   loadbalancer.openstack.org/load-balancer-id- \
   --overwrite
@@ -146,16 +184,16 @@ kubectl -n jhub-staging annotate svc proxy-public \
 
 This forces the OpenStack CCM to stop trying to reconcile against the missing LB.
 
-### Step 4: Ensure the service is still `LoadBalancer`
+### Step 4: Ensure the Service is still `LoadBalancer`
 
 ```bash
-kubectl -n jhub-staging patch svc proxy-public --type merge -p '{"spec":{"type":"LoadBalancer"}}'
+kubectl -n "$NS" patch svc proxy-public --type merge -p '{"spec":{"type":"LoadBalancer"}}'
 ```
 
 Then watch for a new LB to be created:
 
 ```bash
-watch -n 5 'kubectl -n jhub-staging get svc proxy-public -o wide'
+watch -n 5 "kubectl -n $NS get svc proxy-public -o wide"
 ```
 
 and in OpenStack:
@@ -166,8 +204,8 @@ watch -n 5 'openstack loadbalancer list'
 
 Expected:
 
-- a new Octavia LB appears for `jhub-staging proxy-public`
-- `EXTERNAL-IP` becomes populated on the service
+- a new Octavia LB appears for the selected hub
+- `EXTERNAL-IP` becomes populated on the Service
 
 ### Step 5: Verify the new LB is healthy
 
@@ -182,23 +220,23 @@ openstack floating ip list
 Expected:
 
 - the LB is `ACTIVE / ONLINE`
-- the service annotations and/or `EXTERNAL-IP` match the new active FIP
+- the Service annotations and/or `EXTERNAL-IP` match the new active FIP
 
 ### Step 6: If hub is crashlooping after the LB flip, restart proxy and hub
 
 Check pods:
 
 ```bash
-kubectl -n jhub-staging get pods -o wide
-kubectl -n jhub-staging logs deploy/hub --tail=120
+kubectl -n "$NS" get pods -o wide
+kubectl -n "$NS" logs deploy/hub --tail=120
 ```
 
 If hub logs show proxy API `HTTP 403: Forbidden`, restart both deployments:
 
 ```bash
-kubectl -n jhub-staging rollout restart deploy/proxy deploy/hub
-kubectl -n jhub-staging rollout status deploy/proxy --timeout=180s
-kubectl -n jhub-staging rollout status deploy/hub --timeout=180s
+kubectl -n "$NS" rollout restart deploy/proxy deploy/hub
+kubectl -n "$NS" rollout status deploy/proxy --timeout=180s
+kubectl -n "$NS" rollout status deploy/hub --timeout=180s
 ```
 
 Expected:
@@ -207,12 +245,12 @@ Expected:
 - `hub` rollout succeeds
 - both pods return to `Running`
 
-### Step 7: Update DNS if the new floating IP changed
+### Step 7: Update DNS if the floating IP changed
 
 Check DNS:
 
 ```bash
-dig +short staging.soc260005.projects.jetstream-cloud.org
+dig +short "$HOST"
 ```
 
 If the new Octavia LB uses a different floating IP than DNS, update the record:
@@ -226,7 +264,7 @@ openstack recordset set --record <new-fip> <zone-id> <recordset-id>
 Verify propagation:
 
 ```bash
-dig +short staging.soc260005.projects.jetstream-cloud.org
+dig +short "$HOST"
 ```
 
 Expected:
@@ -236,10 +274,10 @@ Expected:
 ### Step 8: Final validation
 
 ```bash
-kubectl -n jhub-staging get svc proxy-public -o wide
-kubectl -n argocd get application hub-apps soc260005-staging
-curl -I http://staging.soc260005.projects.jetstream-cloud.org
-curl -kI https://staging.soc260005.projects.jetstream-cloud.org
+kubectl -n "$NS" get svc proxy-public -o wide
+kubectl -n argocd get application hub-apps soc260005-staging soc260005-prod
+curl -I "http://$HOST"
+curl -kI "https://$HOST"
 ```
 
 Expected:
@@ -251,12 +289,12 @@ Expected:
 
 ## Cleanup after an Octavia incident
 
-If reconciliation created stale transient LBs or floating IPs, clean up only after confirming the active service path.
+If reconciliation created stale transient LBs or floating IPs, clean up only after confirming the active Service path.
 
 Helpful commands:
 
 ```bash
-kubectl -n jhub-staging get svc proxy-public -o yaml | grep -E 'load-balancer-id|load-balancer-address'
+kubectl -n "$NS" get svc proxy-public -o yaml | grep -E 'load-balancer-id|load-balancer-address'
 openstack loadbalancer list
 openstack floating ip list
 ```
