@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ceph-csi-config
+  namespace: ceph-csi-cephfs
+data:
+  config.json: |-
+    [
+      {
+        "clusterID": "nairr250048-manila-cephfs",
+        "monitors": [
+          "149.165.158.38:6789",
+          "149.165.158.22:6789",
+          "149.165.158.54:6789",
+          "149.165.158.70:6789",
+          "149.165.158.86:6789"
+        ]
+      }
+    ]

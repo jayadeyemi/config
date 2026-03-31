@@ -1,0 +1,40 @@
+cluster_name        = "nairr250048-jhub"
+cluster_template_id = "REPLACE_WITH_TEMPLATE_UUID"    # openstack coe cluster template list
+keypair_name        = "REPLACE_WITH_KEYPAIR_NAME"     # openstack keypair list
+
+master_count  = 3
+master_flavor = "m3.quad"
+worker_count  = 1
+worker_flavor = "m3.quad"
+
+cluster_labels = {
+  auto_scaling_enabled   = "true"
+  min_node_count         = "1"
+  max_node_count         = "3"
+  kube_dashboard_enabled = "false"
+  monitoring_enabled     = "false"
+}
+
+nodegroups = {
+  user-cpu = {
+    flavor_id      = "m3.quad"
+    node_count     = 1
+    min_node_count = 1
+    max_node_count = 5
+    labels = {
+      auto_scaling_enabled = "true"
+      boot_volume_size     = "200"
+    }
+  }
+  # DECIDE: uncomment if you need GPU nodes
+  # user-gpu-1 = {
+  #   flavor_id      = "g3.xl"
+  #   node_count     = 1
+  #   min_node_count = 1
+  #   max_node_count = 5
+  #   labels = {
+  #     auto_scaling_enabled = "true"
+  #     boot_volume_size     = "200"
+  #   }
+  # }
+}
