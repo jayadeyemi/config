@@ -1,0 +1,42 @@
+# ──────────────────────────────────────────────────────────────
+# nairr250048  –  Production overrides
+# ──────────────────────────────────────────────────────────────
+
+# DECIDE: uncomment and configure the auth block that matches
+#         the authenticator_class you chose in base.yaml.
+
+# ── GitHub OAuth ──────────────────────────────────────────────
+# hub:
+#   config:
+#     GitHubOAuthenticator:
+#       oauth_callback_url: https://hub.nairr250048.projects.jetstream-cloud.org/hub/oauth_callback
+#       allowed_organizations:
+#         - REPLACE_GITHUB_ORG
+#       scope:
+#         - read:org
+#         - user:email
+#       populate_teams_in_auth_state: true
+#       allow_existing_users: true
+#     JupyterHub:
+#       authenticator_class: github
+
+# ── CILogon ──────────────────────────────────────────────────
+# hub:
+#   config:
+#     CILogonOAuthenticator:
+#       oauth_callback_url: https://hub.nairr250048.projects.jetstream-cloud.org/hub/oauth_callback
+#       allowed_idps:
+#         - REPLACE_IDP_ENTITY_ID
+#     JupyterHub:
+#       authenticator_class: cilogon
+
+proxy:
+  service:
+    annotations: {}
+    type: LoadBalancer
+  https:
+    enabled: true
+    hosts:
+      - hub.nairr250048.projects.jetstream-cloud.org
+    letsencrypt:
+      contactEmail: REPLACE_LETSENCRYPT_EMAIL    # DECIDE: your email

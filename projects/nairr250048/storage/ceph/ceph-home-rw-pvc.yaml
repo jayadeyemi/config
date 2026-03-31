@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: home-rw-pvc
+  namespace: jhub             # DECIDE: namespace (jhub, jhub-prod, jhub-staging)
+spec:
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 400Gi          # must match PV capacity
+  volumeName: nairr250048-home-rw-pv
+  storageClassName: ""

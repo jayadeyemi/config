@@ -1,0 +1,14 @@
+# ──────────────────────────────────────────────────────────────
+# nairr250048  –  Staging overrides
+# ──────────────────────────────────────────────────────────────
+
+proxy:
+  service:
+    annotations: {}
+    type: LoadBalancer
+  https:
+    enabled: true
+    hosts:
+      - staging.nairr250048.projects.jetstream-cloud.org
+    letsencrypt:
+      contactEmail: REPLACE_LETSENCRYPT_EMAIL    # DECIDE: your email

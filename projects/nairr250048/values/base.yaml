@@ -1,0 +1,142 @@
+# ──────────────────────────────────────────────────────────────
+# nairr250048  –  JupyterHub base values (shared by all envs)
+# ──────────────────────────────────────────────────────────────
+
+hub:
+  config:
+    Authenticator:
+      admin_users:
+        - REPLACE_ADMIN_USERNAME          # DECIDE: admin username(s)
+    JupyterHub:
+      # DECIDE: authenticator_class
+      #   "dummy"  – dev/staging only (password in secrets file)
+      #   "github" – GitHub OAuth (needs OAuth app + org)
+      #   "cilogon" – CILogon (institutional login)
+      authenticator_class: dummy
+  nodeSelector:
+    capi.stackhpc.com/node-group: default-worker
+
+prePuller:
+  continuous:
+    enabled: false
+  hook:
+    enabled: false
+  pullProfileListImages: false
+
+proxy:
+  chp:
+    nodeSelector:
+      capi.stackhpc.com/node-group: default-worker
+  traefik:
+    image:
+      name: public.ecr.aws/docker/library/traefik
+    nodeSelector:
+      capi.stackhpc.com/node-group: default-worker
+
+scheduling:
+  podPriority:
+    enabled: true
+  userPlaceholder:
+    enabled: true
+    replicas: 1
+  userPods:
+    nodeAffinity:
+      matchNodePurpose: prefer
+  userScheduler:
+    enabled: true
+
+cull:
+  enabled: true
+  timeout: 3600       # seconds idle before culling (1 hr)
+  every: 300          # check interval (5 min)
+
+# ──────────────────────────────────────────────────────────────
+# DECIDE: resource sizing per user
+# ──────────────────────────────────────────────────────────────
+singleuser:
+  cpu:
+    guarantee: 1      # DECIDE: CPU guarantee
+    limit: 2          # DECIDE: CPU limit
+  memory:
+    guarantee: 4G     # DECIDE: memory guarantee
+    limit: 8G         # DECIDE: memory limit
+  storage:
+    capacity: 10Gi
+    homeMountPath: /home/jovyan
+    # DECIDE: "dynamic" (per-user PVC) or "static" (shared CephFS w/ subPath)
+    type: dynamic
+    # Uncomment below for static CephFS home dirs (like nairr250532):
+    # type: static
+    # static:
+    #   pvcName: home-rw-pvc
+    #   subPath: "{username}"
+  image:
+    # DECIDE: default notebook image
+    name: quay.io/jupyter/scipy-notebook
+    pullPolicy: IfNotPresent
+    tag: python-3.13.12
+  # ────────────────────────────────────────────────────────────
+  # DECIDE: profile list – which environments to offer users
+  # Uncomment / edit the profiles you want. Examples below.
+  # ────────────────────────────────────────────────────────────
+  profileList:
+    - display_name: "CPU Environment"
+      description: "General-purpose CPU environment for the workshop"
+      default: true
+      kubespawner_override:
+        # DECIDE: image for CPU profile
+        image: quay.io/jupyter/scipy-notebook:python-3.13.12
+        image_pull_policy: IfNotPresent
+        cpu_guarantee: 2
+        cpu_limit: 4
+        mem_guarantee: 8G
+        mem_limit: 16G
+        extra_pod_config:
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: capi.stackhpc.com/node-group
+                        operator: In
+                        values:
+                          - user-cpu
+    # - display_name: "GPU Environment"
+    #   description: "GPU-accelerated environment"
+    #   kubespawner_override:
+    #     # DECIDE: GPU image
+    #     image: quay.io/jupyter/pytorch-notebook:cuda12-python-3.13.12
+    #     image_pull_policy: IfNotPresent
+    #     cpu_guarantee: 2
+    #     cpu_limit: 4
+    #     mem_guarantee: 16G
+    #     mem_limit: 32G
+    #     extra_resource_guarantees:
+    #       nvidia.com/gpu: "1"
+    #     extra_resource_limits:
+    #       nvidia.com/gpu: "1"
+    #     extra_pod_config:
+    #       affinity:
+    #         nodeAffinity:
+    #           requiredDuringSchedulingIgnoredDuringExecution:
+    #             nodeSelectorTerms:
+    #               - matchExpressions:
+    #                   - key: capi.stackhpc.com/node-group
+    #                     operator: In
+    #                     values:
+    #                       - user-gpu-1
+    # - display_name: "Minimal Environment"
+    #   description: "Lightweight Python-only environment"
+    #   kubespawner_override:
+    #     image: quay.io/jupyter/minimal-notebook:python-3.13.12
+    #     extra_pod_config:
+    #       affinity:
+    #         nodeAffinity:
+    #           requiredDuringSchedulingIgnoredDuringExecution:
+    #             nodeSelectorTerms:
+    #               - matchExpressions:
+    #                   - key: capi.stackhpc.com/node-group
+    #                     operator: In
+    #                     values:
+    #                       - user-cpu
+  cmd: null
