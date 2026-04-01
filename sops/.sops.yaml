@@ -1,4 +1,8 @@
 creation_rules:
+  - path_regex: projects/nairr250048/secrets/.*\.(ya?ml|json|env|ini|sh)$
+    age: age1zkayy99pchymfu4fd7hy8n42qntzmgklh4yh4mfed24gnczdqppsezt8l4,age19947r0xmr40yrmyux4pkk048u9q8005p0nu0gcd7mpv2p3s24a8qqjls55,age12y5csfq5l5tgvpa8ee7vhhn0xudkmf8gcj4cwgwggjwaq24vpudqnu53xr
+  - path_regex: projects/nairr250048/storage/.*secret.*\.(ya?ml|json|env|ini|sh)$
+    age: age1zkayy99pchymfu4fd7hy8n42qntzmgklh4yh4mfed24gnczdqppsezt8l4,age19947r0xmr40yrmyux4pkk048u9q8005p0nu0gcd7mpv2p3s24a8qqjls55,age12y5csfq5l5tgvpa8ee7vhhn0xudkmf8gcj4cwgwggjwaq24vpudqnu53xr
   - path_regex: secrets/.*\.(ya?ml|json|env|ini|sh)$
     age: age1zkayy99pchymfu4fd7hy8n42qntzmgklh4yh4mfed24gnczdqppsezt8l4,age19947r0xmr40yrmyux4pkk048u9q8005p0nu0gcd7mpv2p3s24a8qqjls55
   - path_regex: projects/.*/secrets/.*\.(ya?ml|json|env|ini|sh)$
