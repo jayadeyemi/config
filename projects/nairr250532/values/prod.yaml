@@ -1,5 +1,9 @@
 hub:
   config:
+    Authenticator:
+      admin_users:
+        - weberle
+        - julianpistorius
     GitHubOAuthenticator:
       oauth_callback_url: https://hub.nairr250532.projects.jetstream-cloud.org/hub/oauth_callback
       allowed_organizations:
