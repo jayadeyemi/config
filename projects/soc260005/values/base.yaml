@@ -59,7 +59,7 @@ singleuser:
         mountPath: /dev/shm
         name: shm-volume
       soc260005-data:
-        mountPath: /mnt/data
+        mountPath: /home/jovyan/shared
         name: soc260005-data
         readOnly: true
     homeMountPath: /home/jovyan
