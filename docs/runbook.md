@@ -1,8 +1,9 @@
 # SOC260005 Hub Runbook
 
-For SOC260005 public-ingress troubleshooting, see:
+For SOC260005 troubleshooting, see:
 - `config/docs/troubleshooting-jhub-nodegroup-change.md` (historical staging NodePort + edge VM incident)
 - `config/docs/troubleshooting-octavia-loadbalancer.md` (current OpenStack LoadBalancer / Octavia path for staging and prod)
+- `config/docs/troubleshooting-soc260005-magnum-jhub-deletion.md` (stuck Magnum-backed JupyterHub cluster deletion and manual recovery steps)
 
 ## 1) Create Cluster
 

@@ -1,0 +1,19 @@
+apiVersion: nfd.k8s-sigs.io/v1alpha1
+kind: NodeFeatureRule
+metadata:
+  name: mig-node-group-labels
+spec:
+  rules:
+    - name: "Label SOC260005 MIG nodes"
+      labels:
+        "hub.jupyter.org/node-purpose": "user-gpu"
+        "soc260005.projects.jetstream-cloud.org/mig-node": "true"
+        "nvidia.com/mig.config": "all-1g.10gb"
+        "nvidia.com/mig.strategy": "single"
+      matchFeatures:
+        - feature: system.name
+          matchExpressions:
+            nodename:
+              op: InRegexp
+              value:
+                - "^.*-user-gpu-.*$"
