@@ -1,0 +1,178 @@
+# Jetstream2 Community JupyterHub Implementation Checklist
+
+Work item: https://gitlab.com/jetstream-cloud/jetstream2/project-management/-/work_items/272
+
+Last updated: 2026-04-29
+
+## Decisions
+- [x] Target deployment is a new Ancillary-project Magnum cluster for the Jetstream2 community JupyterHub.
+- [x] Use Git worktrees for implementation instead of editing the primary checkouts directly.
+- [x] Use Magnum template `kubernetes-1-33-jammy-fixed-labels`.
+- [x] Template UUID is `ce4a54dd-7d3d-486c-ab61-71d7a02b3076`.
+- [x] Keep `kube_dashboard_enabled = "false"` explicit in OpenTofu.
+- [x] Keep `monitoring_enabled = "false"` explicit in OpenTofu; monitoring is GitOps-managed after bootstrap.
+- [x] Start with ACCESS/CILogon OIDC plus a manual allowlist.
+- [x] Do not use dynamic per-user PVCs.
+- [x] Use object storage for persistent user notebook/file content.
+- [x] Require hard per-user object-prefix isolation in v1.
+- [x] Use an rclone sidecar or equivalent prefix-enforcing proxy so notebook containers do not receive upstream object-store credentials.
+- [x] Use a static Hub DB PVC for v1.
+- [x] Defer Litestream replication of the Hub SQLite DB to object storage.
+- [x] Deploy monitoring through ArgoCD using `kube-prometheus-stack`.
+- [x] Use dashboards only for monitoring v1; no external Alertmanager receiver yet.
+- [x] Defer durable metrics/object-store metrics retention to a follow-up.
+
+## Worktree Setup
+- [x] Confirm primary `config` checkout is clean on `main`.
+- [x] Confirm primary `gitops` checkout is clean on `main`.
+- [x] Create `config` worktree at `worktrees/config-community-jhub-plan`.
+- [x] Create `config` branch `feat/community-jupyterhub-plan`.
+- [ ] Create implementation `config` worktree at `worktrees/config-community-jhub`.
+- [ ] Create implementation `gitops` worktree at `worktrees/gitops-community-jhub`.
+- [ ] Create matching implementation branches from current `main`.
+- [ ] Confirm no unrelated dirty state exists before editing implementation files.
+
+## Research And Inputs
+- [x] Review GitLab work item #272.
+- [x] Review related GitLab work item #100.
+- [x] Research relevant ChatGPT conversations in the `TRE & Secure Enclaves` project.
+- [x] Research relevant ChatGPT conversations in the `JS2 Infra` project.
+- [x] Capture DNS targets for `hub-test.jetstream-cloud.org` and `hub.jetstream-cloud.org`.
+- [x] Verify live Magnum template list from OpenStack.
+- [x] Inspect `kubernetes-1-33-jammy-fixed-labels` template labels.
+- [x] Verify latest stable JupyterHub Helm chart candidate.
+- [x] Verify latest `kube-prometheus-stack` chart candidate.
+- [ ] Capture all final external service details in repo docs before deploy: DNS, OAuth callbacks, object-store bucket/container, and static PV identity.
+
+## OpenTofu Magnum Cluster
+- [ ] Add new OpenTofu Magnum module for the community hub cluster.
+- [ ] Model the module after existing `infrastructure/opentofu/magnum/*` stacks.
+- [ ] Set `cluster_template_id = "ce4a54dd-7d3d-486c-ab61-71d7a02b3076"`.
+- [ ] Set cluster name for the community JupyterHub cluster.
+- [ ] Set keypair name to the selected Ancillary project keypair.
+- [ ] Set master and worker flavors.
+- [ ] Add default/user CPU nodegroup.
+- [ ] Add GPU nodegroup only if project quota and community launch scope require it.
+- [ ] Set autoscaling labels and nodegroup bounds.
+- [ ] Set `kube_dashboard_enabled = "false"`.
+- [ ] Set `monitoring_enabled = "false"`.
+- [ ] Run `terraform init` or `tofu init`.
+- [ ] Run `terraform validate` or `tofu validate`.
+- [ ] Run `terraform plan` or `tofu plan`.
+- [ ] Apply with `terraform apply -parallelism=1` or `tofu apply -parallelism=1`.
+- [ ] Export kubeconfig from Magnum.
+- [ ] Verify at least one control-plane node and one worker node are `Ready`.
+- [ ] If CNI stalls, inspect Calico and apply the documented recovery path.
+- [ ] If pod DNS fails, verify Calico routing and use the documented VXLAN recovery path if needed.
+
+## JupyterHub Configuration
+- [ ] Add community hub values under a new project directory.
+- [ ] Configure ACCESS/CILogon OIDC with `GenericOAuthenticator`.
+- [ ] Store OAuth client ID and client secret in SOPS.
+- [ ] Store `hub.cookieSecret` in SOPS.
+- [ ] Store `proxy.secretToken` in SOPS.
+- [ ] Configure manual allowed users for v1.
+- [ ] Configure admin users for v1.
+- [ ] Set `singleuser.storage.type: none`.
+- [ ] Make the user home area clearly object-storage-backed, not PVC-backed.
+- [ ] Add user-facing banner or starter notebook that explains persistent object storage versus ephemeral local scratch.
+- [ ] Set idle culling to one hour unless a different production policy is approved.
+- [ ] Pin the JupyterHub chart version before first deploy.
+
+## Object Storage User Homes
+- [ ] Create or select object-storage container/bucket for test.
+- [ ] Create or select object-storage container/bucket for prod.
+- [ ] Define user prefix format: `users/<escaped-access-username>/`.
+- [ ] Define shared prefix format: `shared/`.
+- [ ] Define scratch export prefix format: `scratch-export/<escaped-access-username>/`.
+- [ ] Build or select a singleuser image with `s3contents`, `boto3`, `s3fs` or `fsspec`, `openstackclient`, and rclone support.
+- [ ] Add rclone sidecar to each singleuser pod.
+- [ ] Mount upstream object-store credentials only into the rclone sidecar.
+- [ ] Bind rclone only to localhost inside the pod.
+- [ ] Configure rclone to serve only the authenticated user's prefix.
+- [ ] Configure notebook-side `s3contents` to talk to the local rclone endpoint.
+- [ ] Ensure notebook containers do not receive upstream object-store credentials.
+- [ ] Add helper commands or docs for explicit import/export between local scratch and object storage.
+- [ ] Verify notebooks and files persist after server stop/start.
+- [ ] Verify user A cannot list user B's prefix.
+- [ ] Verify user A cannot read user B's objects.
+- [ ] Verify user A cannot write or delete user B's objects.
+
+## Static Hub DB PVC
+- [ ] Create a small static PV for the Hub SQLite database.
+- [ ] Create a matching PVC in the hub namespace.
+- [ ] Set PVC `storageClassName: ""` so Kubernetes does not dynamically provision it.
+- [ ] Configure `hub.db.type: sqlite-pvc`.
+- [ ] Configure `hub.db.pvc.storageClassName: ""`.
+- [ ] Bind the Hub DB PVC to the static PV.
+- [ ] Verify only the Hub DB PVC exists after hub deployment.
+- [ ] Add a deferred follow-up item for Litestream replication to object storage.
+
+## GitOps Wiring
+- [ ] Add cluster-scoped ArgoCD root app for the new community hub cluster.
+- [ ] Add ArgoCD project for the community hub.
+- [ ] Add test hub application.
+- [ ] Add prod hub application.
+- [ ] Ensure test tracks an active development branch or `main` as approved.
+- [ ] Ensure prod tracks an immutable tag after test acceptance.
+- [ ] Confirm recursive aggregate app behavior is safe before adding new apps.
+- [ ] Validate app rendering before sync.
+- [ ] Sync test app.
+- [ ] Verify ArgoCD reports test app `Synced` and `Healthy`.
+- [ ] Promote to prod only after test acceptance.
+
+## Monitoring
+- [ ] Add `monitoring` namespace through GitOps.
+- [ ] Add ArgoCD app for `prometheus-community/kube-prometheus-stack`.
+- [ ] Pin `kube-prometheus-stack` chart version `84.3.0` unless superseded by an explicit update.
+- [ ] Enable Prometheus.
+- [ ] Enable Grafana.
+- [ ] Enable node exporter.
+- [ ] Enable kube-state-metrics.
+- [ ] Enable default dashboards.
+- [ ] Keep Prometheus storage ephemeral for v1.
+- [ ] Keep Grafana storage ephemeral for v1.
+- [ ] Disable external Alertmanager routing for v1.
+- [ ] Verify monitoring creates no PVCs.
+- [ ] Verify cluster, node, pod, and JupyterHub metrics are visible.
+- [ ] Add follow-up for durable metrics through object storage, Thanos, or remote-write.
+
+## DNS, TLS, And OAuth
+- [ ] Request or confirm `hub-test.jetstream-cloud.org` DNS.
+- [ ] Request or confirm `hub.jetstream-cloud.org` DNS.
+- [ ] Point `hub-test.jetstream-cloud.org` at the test ingress/load-balancer target.
+- [ ] Point `hub.jetstream-cloud.org` at the prod ingress/load-balancer target.
+- [ ] Register ACCESS/CILogon OIDC callback for test: `https://hub-test.jetstream-cloud.org/hub/oauth_callback`.
+- [ ] Register ACCESS/CILogon OIDC callback for prod: `https://hub.jetstream-cloud.org/hub/oauth_callback`.
+- [ ] Verify TLS certificate issuance for test.
+- [ ] Verify TLS certificate issuance for prod.
+
+## Validation
+- [ ] Run SOPS decrypt validation for all new encrypted files.
+- [ ] Run Helm template validation for JupyterHub values.
+- [ ] Run Helm template validation for monitoring values.
+- [ ] Verify no dynamic user PVCs are created.
+- [ ] Verify no monitoring PVCs are created.
+- [ ] Verify the only allowed JupyterHub PVC is the static Hub DB PVC.
+- [ ] Verify login with an allowlisted ACCESS/CILogon user.
+- [ ] Verify non-allowlisted user is denied.
+- [ ] Verify CPU profile spawn.
+- [ ] Verify GPU profile spawn if GPU profile is in launch scope.
+- [ ] Verify notebook save, rename, delete, checkpoint, and reopen.
+- [ ] Verify notebook persistence after user server restart.
+- [ ] Verify local scratch loss is documented and expected.
+- [ ] Verify rclone prefix isolation from inside a notebook.
+- [ ] Verify Prometheus targets are healthy.
+- [ ] Verify Grafana dashboards load.
+- [ ] Verify public HTTPS reaches JupyterHub.
+
+## Deferred Follow-Ups
+- [ ] Add Litestream replication for Hub SQLite DB to object storage.
+- [ ] Add durable metrics storage through object storage, Thanos, or remote-write.
+- [ ] Replace manual allowlist with Keystone allocation or group lookup if approved.
+- [ ] Add self-service access request flow backed by Git review if approved.
+- [ ] Add per-user object-store credentials if the rclone proxy model is not sufficient long term.
+- [ ] Add richer shared dataset mounts using static S3 CSI volumes if needed.
+
+## Update Log
+- [x] 2026-04-29: Created tracking checklist and recorded current decisions.
