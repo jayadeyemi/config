@@ -18,6 +18,7 @@ cluster resources.
 - `values/base.yaml`: shared CPU-only hub baseline
 - `values/test.yaml`: `hub-test.jetstream-cloud.org`
 - `values/prod.yaml`: `hub.jetstream-cloud.org`
+- `values/registry-cache.yaml`: temporary in-cluster registry-cache values
 
 Render examples:
 
@@ -33,6 +34,11 @@ helm template community-jhub-prod jupyterhub/jupyterhub \
   --namespace jhub-prod \
   --values projects/ancillary/values/base.yaml \
   --values projects/ancillary/values/prod.yaml
+
+helm template ancillary-registry-cache \
+  projects/ancillary/charts/registry-cache \
+  --namespace registry-cache \
+  --values projects/ancillary/values/registry-cache.yaml
 ```
 
 ## Required Before Deployment
@@ -46,6 +52,10 @@ helm template community-jhub-prod jupyterhub/jupyterhub \
 - Object-storage container/bucket names for test and prod.
 - Rclone sidecar and secret design that prevents notebook containers from
   receiving upstream object-store credentials.
+- JS2 S3-compatible object-storage credentials for the temporary registry-cache
+  Secret `community-jhub-registry-cache-s3`.
+- Random HTTP secret for the temporary registry-cache Secret
+  `community-jhub-registry-cache-http`.
 
 ## Storage Model
 
@@ -64,3 +74,23 @@ PV rather than dynamically provisioning storage.
 Object storage is the planned authoritative store for notebook and file-browser
 content. That integration is intentionally left to the next MR because per-user
 prefix isolation needs separate review.
+
+## Temporary Registry Cache
+
+The project includes a temporary in-cluster pull-through cache chart at
+`charts/registry-cache`. This is only a bridge until Zach Graber's
+Jetstream2-wide community registry in the Ancillary OpenStack project is ready
+for this hub to consume.
+
+Current cache scope:
+
+- `quay.io` through service `ancillary-registry-cache-quay`
+- `ghcr.io` through service `ancillary-registry-cache-ghcr`
+- backing storage through the JS2 S3-compatible object-store endpoint
+  `https://js2.jetstream-cloud.org:8001`
+- no PVCs and no Docker Hub image sources
+
+Do not rewrite hub image references to the cache until the cache has a
+node-reachable TLS endpoint and a canary node-level pull has passed. Keep this
+as a runtime/cache concern, not a hub image naming concern, unless the
+Jetstream2-wide registry contract requires a different path.

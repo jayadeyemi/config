@@ -21,6 +21,9 @@ Last updated: 2026-04-29
 - [x] Deploy monitoring through ArgoCD using `kube-prometheus-stack`.
 - [x] Use dashboards only for monitoring v1; no external Alertmanager receiver yet.
 - [x] Defer durable metrics/object-store metrics retention to a follow-up.
+- [x] Use a temporary in-cluster registry cache for this hub until the JS2-wide Ancillary registry is ready to consume.
+- [x] Treat Zach Graber's JS2-wide community registry as the future integration target, not as part of this tranche.
+- [x] Ban Docker Hub image sources, unqualified image names, and `:latest` tags in new registry-cache manifests.
 
 ## Worktree Setup
 - [x] Confirm primary `config` checkout is clean on `main`.
@@ -28,9 +31,9 @@ Last updated: 2026-04-29
 - [x] Create `config` worktree at `worktrees/config-community-jhub-plan`.
 - [x] Create `config` branch `feat/community-jupyterhub-plan`.
 - [x] Create implementation `config` worktree at `worktrees/config-community-jhub`.
-- [ ] Create implementation `gitops` worktree at `worktrees/gitops-community-jhub`.
-- [ ] Create matching implementation branches from current `main`.
-- [ ] Confirm no unrelated dirty state exists before editing implementation files.
+- [x] Create implementation `gitops` worktree at `worktrees/gitops-ancillary-registry-cache-app`.
+- [x] Create matching implementation branches from current `main`.
+- [x] Confirm no unrelated dirty state exists before editing implementation files.
 
 ## Research And Inputs
 - [x] Review GitLab work item #272.
@@ -98,6 +101,26 @@ Last updated: 2026-04-29
 - [ ] Verify user A cannot read user B's objects.
 - [ ] Verify user A cannot write or delete user B's objects.
 
+## Container Image Registry And Cache
+- [x] Record future target: Zach Graber's JS2-wide community registry running in the Ancillary OpenStack project.
+- [x] Link source tracking: ADR `https://gitlab.com/jetstream-cloud/jetstream2/project-management/-/wikis/ADRs/js2-container-registry`.
+- [x] Link source tracking: work item `https://gitlab.com/jetstream-cloud/jetstream2/project-management/-/work_items/273`.
+- [x] Defer direct integration with the JS2-wide registry until its endpoint and consumption contract are provided.
+- [x] Add temporary in-cluster pull-through registry-cache chart under `projects/ancillary/charts/registry-cache`.
+- [x] Configure temporary cache for `quay.io` and `ghcr.io`.
+- [x] Use JS2 S3-compatible object storage for cache backing instead of PVCs.
+- [x] Use `ghcr.io/distribution/distribution:3.0.0` as the temporary cache implementation image.
+- [x] Add image-source validation for Docker Hub, unqualified image names, and `:latest` tags.
+- [ ] Create SOPS secret for registry-cache S3 credentials.
+- [ ] Create SOPS secret for registry-cache HTTP secret.
+- [ ] Sync registry-cache app through ArgoCD after cluster bootstrap.
+- [ ] Verify registry-cache services expose `/v2/`.
+- [ ] Fetch a Quay manifest through the temporary cache.
+- [ ] Fetch a GHCR manifest through the temporary cache.
+- [ ] Verify cache writes objects to the configured S3 bucket.
+- [ ] Add node-reachable TLS endpoint if the cache will be used as a node runtime mirror.
+- [ ] Run one canary node-level pull through the cache before any image rewrite or runtime mirror adoption.
+
 ## Static Hub DB PVC
 - [ ] Create a small static PV for the Hub SQLite database.
 - [ ] Create a matching PVC in the hub namespace.
@@ -109,8 +132,9 @@ Last updated: 2026-04-29
 - [ ] Add a deferred follow-up item for Litestream replication to object storage.
 
 ## GitOps Wiring
-- [ ] Add cluster-scoped ArgoCD root app for the new community hub cluster.
-- [ ] Add ArgoCD project for the community hub.
+- [x] Add cluster-scoped ArgoCD root app for the new community hub cluster.
+- [x] Add ArgoCD project for the community hub.
+- [x] Add temporary registry-cache application.
 - [ ] Add test hub application.
 - [ ] Add prod hub application.
 - [ ] Ensure test tracks an active development branch or `main` as approved.
@@ -150,6 +174,8 @@ Last updated: 2026-04-29
 ## Validation
 - [ ] Run SOPS decrypt validation for all new encrypted files.
 - [x] Run Helm template validation for JupyterHub values.
+- [x] Run Helm template validation for temporary registry-cache values.
+- [x] Run image-source validation for temporary registry-cache manifests.
 - [ ] Run Helm template validation for monitoring values.
 - [ ] Verify no dynamic user PVCs are created.
 - [ ] Verify no monitoring PVCs are created.
@@ -173,8 +199,10 @@ Last updated: 2026-04-29
 - [ ] Add self-service access request flow backed by Git review if approved.
 - [ ] Add per-user object-store credentials if the rclone proxy model is not sufficient long term.
 - [ ] Add richer shared dataset mounts using static S3 CSI volumes if needed.
+- [ ] Replace temporary in-cluster registry-cache with Zach Graber's JS2-wide community registry once the endpoint and consumption contract are ready.
 
 ## Update Log
+- [x] 2026-04-29: Added temporary Ancillary registry-cache chart and image-source validation; JS2-wide registry integration remains deferred.
 - [x] 2026-04-29: Added renderable community JupyterHub values skeleton under `projects/ancillary/`.
 - [x] 2026-04-29: Added CPU-only Ancillary OpenTofu scaffold in `infrastructure/opentofu/magnum/ancillary/`.
 - [x] 2026-04-29: Created tracking checklist and recorded current decisions.

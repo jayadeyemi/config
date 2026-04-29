@@ -1,0 +1,123 @@
+{{- range $name, $cache := .Values.caches }}
+{{- $ctx := dict "Release" $.Release "Chart" $.Chart "cacheName" $name }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "registry-cache.fullname" $ctx }}
+  labels:
+{{ include "registry-cache.labels" $ctx | indent 4 }}
+spec:
+  replicas: {{ $.Values.replicaCount }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: registry-cache
+      app.kubernetes.io/instance: {{ $.Release.Name | quote }}
+      app.kubernetes.io/component: {{ $name | quote }}
+  template:
+    metadata:
+      labels:
+{{ include "registry-cache.labels" $ctx | indent 8 }}
+    spec:
+      containers:
+        - name: registry
+          image: "{{ $.Values.image.repository }}:{{ $.Values.image.tag }}"
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          env:
+            - name: REGISTRY_LOG_LEVEL
+              value: {{ $.Values.log.level | quote }}
+            - name: REGISTRY_PROXY_REMOTEURL
+              value: {{ $cache.remoteURL | quote }}
+            - name: REGISTRY_PROXY_TTL
+              value: {{ $.Values.proxy.ttl | quote }}
+            - name: REGISTRY_STORAGE
+              value: s3
+            - name: REGISTRY_STORAGE_DELETE_ENABLED
+              value: {{ $.Values.storage.deleteEnabled | quote }}
+            - name: REGISTRY_STORAGE_REDIRECT_DISABLE
+              value: {{ $.Values.storage.redirectDisable | quote }}
+            - name: REGISTRY_STORAGE_S3_ACCESSKEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Values.storage.s3.existingSecret.name | quote }}
+                  key: {{ $.Values.storage.s3.existingSecret.accessKey | quote }}
+            - name: REGISTRY_STORAGE_S3_SECRETKEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Values.storage.s3.existingSecret.name | quote }}
+                  key: {{ $.Values.storage.s3.existingSecret.secretKey | quote }}
+            - name: REGISTRY_STORAGE_S3_REGION
+              value: {{ $.Values.storage.s3.region | quote }}
+            - name: REGISTRY_STORAGE_S3_REGIONENDPOINT
+              value: {{ $.Values.storage.s3.regionEndpoint | quote }}
+            - name: REGISTRY_STORAGE_S3_FORCEPATHSTYLE
+              value: {{ $.Values.storage.s3.forcePathStyle | quote }}
+            - name: REGISTRY_STORAGE_S3_BUCKET
+              value: {{ $.Values.storage.s3.bucket | quote }}
+            - name: REGISTRY_STORAGE_S3_ROOTDIRECTORY
+              value: {{ printf "%s/%s" $.Values.storage.s3.rootDirectoryBase $cache.rootDirectorySuffix | quote }}
+            - name: REGISTRY_STORAGE_S3_SECURE
+              value: {{ $.Values.storage.s3.secure | quote }}
+            - name: REGISTRY_STORAGE_S3_V4AUTH
+              value: {{ $.Values.storage.s3.v4Auth | quote }}
+            - name: REGISTRY_STORAGE_S3_CHUNKSIZE
+              value: {{ $.Values.storage.s3.chunkSize | quote }}
+            - name: REGISTRY_HTTP_ADDR
+              value: ":5000"
+            - name: REGISTRY_HTTP_DEBUG_ADDR
+              value: ":5001"
+            - name: REGISTRY_HTTP_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Values.http.existingSecret.name | quote }}
+                  key: {{ $.Values.http.existingSecret.secretKey | quote }}
+            {{- if $.Values.tls.enabled }}
+            - name: REGISTRY_HTTP_TLS_CERTIFICATE
+              value: /certs/tls.crt
+            - name: REGISTRY_HTTP_TLS_KEY
+              value: /certs/tls.key
+            {{- end }}
+            - name: REGISTRY_HEALTH_STORAGEDRIVER_ENABLED
+              value: "true"
+            - name: REGISTRY_HEALTH_STORAGEDRIVER_INTERVAL
+              value: 30s
+            - name: REGISTRY_HEALTH_STORAGEDRIVER_THRESHOLD
+              value: "3"
+          ports:
+            - name: registry
+              containerPort: 5000
+            - name: debug
+              containerPort: 5001
+          readinessProbe:
+            httpGet:
+              path: /v2/
+              port: registry
+              scheme: {{ ternary "HTTPS" "HTTP" $.Values.tls.enabled }}
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /v2/
+              port: registry
+              scheme: {{ ternary "HTTPS" "HTTP" $.Values.tls.enabled }}
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+{{ toYaml $.Values.resources | indent 12 }}
+          {{- if $.Values.tls.enabled }}
+          volumeMounts:
+            - name: tls
+              mountPath: /certs
+              readOnly: true
+          {{- end }}
+      {{- if $.Values.nodeSelector }}
+      nodeSelector:
+{{ toYaml $.Values.nodeSelector | indent 8 }}
+      {{- end }}
+      {{- if $.Values.tls.enabled }}
+      volumes:
+        - name: tls
+          secret:
+            secretName: {{ $.Values.tls.existingSecret.name | quote }}
+      {{- end }}
+---
+{{- end }}
