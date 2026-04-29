@@ -66,18 +66,18 @@ Last updated: 2026-04-29
 - [ ] If pod DNS fails, verify Calico routing and use the documented VXLAN recovery path if needed.
 
 ## JupyterHub Configuration
-- [ ] Add community hub values under a new project directory.
-- [ ] Configure ACCESS/CILogon OIDC with `GenericOAuthenticator`.
+- [x] Add community hub values under a new project directory.
+- [x] Configure ACCESS/CILogon OIDC with `GenericOAuthenticator`.
 - [ ] Store OAuth client ID and client secret in SOPS.
 - [ ] Store `hub.cookieSecret` in SOPS.
 - [ ] Store `proxy.secretToken` in SOPS.
 - [ ] Configure manual allowed users for v1.
 - [ ] Configure admin users for v1.
-- [ ] Set `singleuser.storage.type: none`.
+- [x] Set `singleuser.storage.type: none`.
 - [ ] Make the user home area clearly object-storage-backed, not PVC-backed.
 - [ ] Add user-facing banner or starter notebook that explains persistent object storage versus ephemeral local scratch.
-- [ ] Set idle culling to one hour unless a different production policy is approved.
-- [ ] Pin the JupyterHub chart version before first deploy.
+- [x] Set idle culling to one hour unless a different production policy is approved.
+- [x] Pin the JupyterHub chart version before first deploy.
 
 ## Object Storage User Homes
 - [ ] Create or select object-storage container/bucket for test.
@@ -102,8 +102,8 @@ Last updated: 2026-04-29
 - [ ] Create a small static PV for the Hub SQLite database.
 - [ ] Create a matching PVC in the hub namespace.
 - [ ] Set PVC `storageClassName: ""` so Kubernetes does not dynamically provision it.
-- [ ] Configure `hub.db.type: sqlite-pvc`.
-- [ ] Configure `hub.db.pvc.storageClassName: ""`.
+- [x] Configure `hub.db.type: sqlite-pvc`.
+- [x] Configure `hub.db.pvc.storageClassName: ""`.
 - [ ] Bind the Hub DB PVC to the static PV.
 - [ ] Verify only the Hub DB PVC exists after hub deployment.
 - [ ] Add a deferred follow-up item for Litestream replication to object storage.
@@ -149,7 +149,7 @@ Last updated: 2026-04-29
 
 ## Validation
 - [ ] Run SOPS decrypt validation for all new encrypted files.
-- [ ] Run Helm template validation for JupyterHub values.
+- [x] Run Helm template validation for JupyterHub values.
 - [ ] Run Helm template validation for monitoring values.
 - [ ] Verify no dynamic user PVCs are created.
 - [ ] Verify no monitoring PVCs are created.
@@ -175,5 +175,6 @@ Last updated: 2026-04-29
 - [ ] Add richer shared dataset mounts using static S3 CSI volumes if needed.
 
 ## Update Log
+- [x] 2026-04-29: Added renderable community JupyterHub values skeleton under `projects/ancillary/`.
 - [x] 2026-04-29: Added CPU-only Ancillary OpenTofu scaffold in `infrastructure/opentofu/magnum/ancillary/`.
 - [x] 2026-04-29: Created tracking checklist and recorded current decisions.
