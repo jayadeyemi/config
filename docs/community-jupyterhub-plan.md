@@ -27,7 +27,7 @@ Last updated: 2026-04-29
 - [x] Confirm primary `gitops` checkout is clean on `main`.
 - [x] Create `config` worktree at `worktrees/config-community-jhub-plan`.
 - [x] Create `config` branch `feat/community-jupyterhub-plan`.
-- [ ] Create implementation `config` worktree at `worktrees/config-community-jhub`.
+- [x] Create implementation `config` worktree at `worktrees/config-community-jhub`.
 - [ ] Create implementation `gitops` worktree at `worktrees/gitops-community-jhub`.
 - [ ] Create matching implementation branches from current `main`.
 - [ ] Confirm no unrelated dirty state exists before editing implementation files.
@@ -45,19 +45,19 @@ Last updated: 2026-04-29
 - [ ] Capture all final external service details in repo docs before deploy: DNS, OAuth callbacks, object-store bucket/container, and static PV identity.
 
 ## OpenTofu Magnum Cluster
-- [ ] Add new OpenTofu Magnum module for the community hub cluster.
-- [ ] Model the module after existing `infrastructure/opentofu/magnum/*` stacks.
-- [ ] Set `cluster_template_id = "ce4a54dd-7d3d-486c-ab61-71d7a02b3076"`.
-- [ ] Set cluster name for the community JupyterHub cluster.
+- [x] Add new OpenTofu Magnum module for the community hub cluster.
+- [x] Model the module after existing `infrastructure/opentofu/magnum/*` stacks.
+- [x] Set `cluster_template_id = "ce4a54dd-7d3d-486c-ab61-71d7a02b3076"`.
+- [x] Set cluster name for the community JupyterHub cluster.
 - [ ] Set keypair name to the selected Ancillary project keypair.
-- [ ] Set master and worker flavors.
-- [ ] Add default/user CPU nodegroup.
-- [ ] Add GPU nodegroup only if project quota and community launch scope require it.
-- [ ] Set autoscaling labels and nodegroup bounds.
-- [ ] Set `kube_dashboard_enabled = "false"`.
-- [ ] Set `monitoring_enabled = "false"`.
-- [ ] Run `terraform init` or `tofu init`.
-- [ ] Run `terraform validate` or `tofu validate`.
+- [x] Set master and worker flavors.
+- [x] Add default/user CPU nodegroup.
+- [x] Defer GPU nodegroup until project quota and community launch scope require it.
+- [x] Set autoscaling labels and nodegroup bounds.
+- [x] Set `kube_dashboard_enabled = "false"`.
+- [x] Set `monitoring_enabled = "false"`.
+- [x] Run `terraform init` or `tofu init`.
+- [x] Run `terraform validate` or `tofu validate`.
 - [ ] Run `terraform plan` or `tofu plan`.
 - [ ] Apply with `terraform apply -parallelism=1` or `tofu apply -parallelism=1`.
 - [ ] Export kubeconfig from Magnum.
@@ -175,4 +175,5 @@ Last updated: 2026-04-29
 - [ ] Add richer shared dataset mounts using static S3 CSI volumes if needed.
 
 ## Update Log
+- [x] 2026-04-29: Added CPU-only Ancillary OpenTofu scaffold in `infrastructure/opentofu/magnum/ancillary/`.
 - [x] 2026-04-29: Created tracking checklist and recorded current decisions.
