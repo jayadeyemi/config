@@ -1,0 +1,12 @@
+hub:
+  config:
+    GenericOAuthenticator:
+      oauth_callback_url: https://hub.jetstream-cloud.org/hub/oauth_callback
+
+proxy:
+  https:
+    enabled: true
+    hosts:
+      - hub.jetstream-cloud.org
+    letsencrypt:
+      contactEmail: jupist@iu.edu

@@ -1,0 +1,100 @@
+hub:
+  db:
+    type: sqlite-pvc
+    pvc:
+      storage: 1Gi
+      storageClassName: ""
+  deploymentStrategy:
+    type: Recreate
+  config:
+    Authenticator:
+      admin_users: []
+      allowed_users: []
+      allow_all: false
+      enable_auth_state: true
+    GenericOAuthenticator:
+      login_service: ACCESS
+      authorize_url: https://cilogon.org/authorize
+      token_url: https://cilogon.org/oauth2/token
+      userdata_url: https://cilogon.org/oauth2/userinfo
+      username_claim: sub
+      scope:
+        - openid
+        - email
+        - profile
+        - org.cilogon.userinfo
+    JupyterHub:
+      authenticator_class: generic-oauth
+  nodeSelector:
+    capi.stackhpc.com/node-group: default-worker
+
+proxy:
+  chp:
+    nodeSelector:
+      capi.stackhpc.com/node-group: default-worker
+  traefik:
+    image:
+      name: public.ecr.aws/docker/library/traefik
+    nodeSelector:
+      capi.stackhpc.com/node-group: default-worker
+
+prePuller:
+  continuous:
+    enabled: false
+  hook:
+    enabled: false
+  pullProfileListImages: false
+
+scheduling:
+  podPriority:
+    enabled: true
+  userPlaceholder:
+    enabled: true
+    replicas: 1
+  userPods:
+    nodeAffinity:
+      matchNodePurpose: prefer
+  userScheduler:
+    enabled: true
+
+cull:
+  enabled: true
+  timeout: 3600
+  every: 300
+
+singleuser:
+  cpu:
+    guarantee: 1
+    limit: 2
+  memory:
+    guarantee: 4G
+    limit: 8G
+  storage:
+    type: none
+    homeMountPath: /home/jovyan
+  image:
+    name: quay.io/jupyter/scipy-notebook
+    pullPolicy: IfNotPresent
+    tag: python-3.13.12
+  defaultUrl: /lab
+  profileList:
+    - display_name: "CPU Environment"
+      description: "General-purpose CPU environment for the Jetstream2 community hub"
+      default: true
+      kubespawner_override:
+        image: quay.io/jupyter/scipy-notebook:python-3.13.12
+        image_pull_policy: IfNotPresent
+        cpu_guarantee: 1
+        cpu_limit: 2
+        mem_guarantee: 4G
+        mem_limit: 8G
+        extra_pod_config:
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: capi.stackhpc.com/node-group
+                        operator: In
+                        values:
+                          - user-cpu
