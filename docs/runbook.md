@@ -135,20 +135,44 @@ data:
             export SOPS_AGE_KEY_FILE=/home/argocd/.config/sops/age/keys.txt
             HELM_CHART="${ARGOCD_ENV_HELM_CHART:-${HELM_CHART:-}}"
             HELM_VERSION="${ARGOCD_ENV_HELM_VERSION:-${HELM_VERSION:-}}"
-            VALUES_1="${ARGOCD_ENV_VALUES_1:-${VALUES_1:-}}"
-            VALUES_2="${ARGOCD_ENV_VALUES_2:-${VALUES_2:-}}"
-            VALUES_3="${ARGOCD_ENV_VALUES_3:-${VALUES_3:-}}"
-            tmp_values=$(mktemp)
-            sops -d "$VALUES_3" > "$tmp_values"
-            helm repo add jupyterhub https://hub.jupyter.org/helm-chart/ >/dev/null
-            helm repo update >/dev/null
-            helm template "$ARGOCD_APP_NAME" "$HELM_CHART" \
-              --version "$HELM_VERSION" \
-              --namespace "$ARGOCD_APP_NAMESPACE" \
-              --values "$VALUES_1" \
-              --values "$VALUES_2" \
-              --values "$tmp_values"
-            rm -f "$tmp_values"
+            values_args=()
+            tmp_files=()
+            cleanup() {
+              rm -f "${tmp_files[@]:-}"
+            }
+            trap cleanup EXIT
+            for i in 1 2 3 4 5 6 7 8 9 10; do
+              argocd_env_name="ARGOCD_ENV_VALUES_${i}"
+              fallback_env_name="VALUES_${i}"
+              value_path="${!argocd_env_name:-}"
+              if [ -z "$value_path" ]; then
+                value_path="${!fallback_env_name:-}"
+              fi
+              if [ -z "$value_path" ]; then
+                continue
+              fi
+              if [[ "$value_path" == *.sops.yaml || "$value_path" == *.sops.yml ]]; then
+                tmp_values=$(mktemp)
+                sops -d "$value_path" > "$tmp_values"
+                tmp_files+=("$tmp_values")
+                values_args+=(--values "$tmp_values")
+              else
+                values_args+=(--values "$value_path")
+              fi
+            done
+            if [ "${#values_args[@]}" -eq 0 ]; then
+              echo "at least one VALUES_N file is required" >&2
+              exit 1
+            fi
+            if [[ "$HELM_CHART" == jupyterhub/* ]]; then
+              helm repo add jupyterhub https://hub.jupyter.org/helm-chart/ >/dev/null
+              helm repo update >/dev/null
+            fi
+            helm_args=(template "$ARGOCD_APP_NAME" "$HELM_CHART" --namespace "$ARGOCD_APP_NAMESPACE")
+            if [ -n "$HELM_VERSION" ]; then
+              helm_args+=(--version "$HELM_VERSION")
+            fi
+            helm "${helm_args[@]}" "${values_args[@]}"
 EOF
 ```
 
