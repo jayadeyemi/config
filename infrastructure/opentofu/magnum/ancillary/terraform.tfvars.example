@@ -1,0 +1,29 @@
+cluster_name        = "ancillary-community-jhub"
+cluster_template_id = "ce4a54dd-7d3d-486c-ab61-71d7a02b3076"
+keypair_name        = "REPLACE_WITH_ANCILLARY_KEYPAIR_NAME"
+
+master_count  = 3
+master_flavor = "m3.quad"
+worker_count  = 1
+worker_flavor = "m3.quad"
+
+cluster_labels = {
+  auto_scaling_enabled  = "true"
+  min_node_count        = "1"
+  max_node_count        = "3"
+  kube_dashboard_enabled = "false"
+  monitoring_enabled     = "false"
+}
+
+nodegroups = {
+  user-cpu = {
+    flavor_id      = "m3.quad"
+    node_count     = 1
+    min_node_count = 1
+    max_node_count = 5
+    labels = {
+      auto_scaling_enabled = "true"
+      boot_volume_size     = "200"
+    }
+  }
+}
