@@ -63,8 +63,10 @@ spec:
               value: {{ $.Values.storage.s3.chunkSize | quote }}
             - name: REGISTRY_HTTP_ADDR
               value: ":5000"
+            {{- if $.Values.debug.enabled }}
             - name: REGISTRY_HTTP_DEBUG_ADDR
               value: ":5001"
+            {{- end }}
             - name: REGISTRY_HTTP_SECRET
               valueFrom:
                 secretKeyRef:
@@ -85,8 +87,10 @@ spec:
           ports:
             - name: registry
               containerPort: 5000
+            {{- if $.Values.debug.enabled }}
             - name: debug
               containerPort: 5001
+            {{- end }}
           readinessProbe:
             httpGet:
               path: /v2/

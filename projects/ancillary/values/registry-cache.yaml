@@ -45,6 +45,9 @@ http:
     name: community-jhub-registry-cache-http
     secretKey: httpSecret
 
+debug:
+  enabled: false
+
 tls:
   enabled: false
   existingSecret:

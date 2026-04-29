@@ -111,9 +111,10 @@ Last updated: 2026-04-29
 - [x] Use JS2 S3-compatible object storage for cache backing instead of PVCs.
 - [x] Use `ghcr.io/distribution/distribution:3.0.0` as the temporary cache implementation image.
 - [x] Add image-source validation for Docker Hub, unqualified image names, and `:latest` tags.
+- [x] Keep the temporary cache debug port disabled by default.
 - [ ] Create SOPS secret for registry-cache S3 credentials.
 - [ ] Create SOPS secret for registry-cache HTTP secret.
-- [ ] Sync registry-cache app through ArgoCD after cluster bootstrap.
+- [ ] Sync registry-cache app through ArgoCD after cluster bootstrap, bucket creation, and required Secrets.
 - [ ] Verify registry-cache services expose `/v2/`.
 - [ ] Fetch a Quay manifest through the temporary cache.
 - [ ] Fetch a GHCR manifest through the temporary cache.
@@ -135,6 +136,7 @@ Last updated: 2026-04-29
 - [x] Add cluster-scoped ArgoCD root app for the new community hub cluster.
 - [x] Add ArgoCD project for the community hub.
 - [x] Add temporary registry-cache application.
+- [x] Keep automated sync disabled for registry-cache until object-store prerequisites exist.
 - [ ] Add test hub application.
 - [ ] Add prod hub application.
 - [ ] Ensure test tracks an active development branch or `main` as approved.
@@ -203,6 +205,7 @@ Last updated: 2026-04-29
 
 ## Update Log
 - [x] 2026-04-29: Added temporary Ancillary registry-cache chart and image-source validation; JS2-wide registry integration remains deferred.
+- [x] 2026-04-29: Gated registry-cache sync until object-store prerequisites exist and disabled debug exposure by default.
 - [x] 2026-04-29: Added renderable community JupyterHub values skeleton under `projects/ancillary/`.
 - [x] 2026-04-29: Added CPU-only Ancillary OpenTofu scaffold in `infrastructure/opentofu/magnum/ancillary/`.
 - [x] 2026-04-29: Created tracking checklist and recorded current decisions.

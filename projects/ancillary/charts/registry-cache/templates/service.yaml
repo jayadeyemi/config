@@ -22,8 +22,10 @@ spec:
     - name: registry
       port: 5000
       targetPort: registry
+    {{- if $.Values.debug.enabled }}
     - name: debug
       port: 5001
       targetPort: debug
+    {{- end }}
 ---
 {{- end }}

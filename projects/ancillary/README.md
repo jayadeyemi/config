@@ -57,6 +57,10 @@ helm template ancillary-registry-cache \
 - Random HTTP secret for the temporary registry-cache Secret
   `community-jhub-registry-cache-http`.
 
+The ArgoCD Application for the registry cache may be created before these
+Secrets exist, but keep it manually gated and do not sync it until the backing
+bucket and required Secrets are present.
+
 ## Storage Model
 
 User pods do not use dynamic PVC-backed home directories:
@@ -89,6 +93,7 @@ Current cache scope:
 - backing storage through the JS2 S3-compatible object-store endpoint
   `https://js2.jetstream-cloud.org:8001`
 - no PVCs and no Docker Hub image sources
+- no debug service port unless `debug.enabled` is explicitly set to `true`
 
 Do not rewrite hub image references to the cache until the cache has a
 node-reachable TLS endpoint and a canary node-level pull has passed. Keep this
