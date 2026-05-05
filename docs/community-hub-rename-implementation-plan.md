@@ -4,7 +4,7 @@ plan_id: community-hub-rename
 title: Community Hub Rename
 status: active
 created_at_utc: 2026-05-05T18:23:37Z
-updated_at_utc: 2026-05-05T18:25:14Z
+updated_at_utc: 2026-05-05T18:29:24Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -14,7 +14,7 @@ targets:
   github_issue: null
   gitlab_issue: null
   github_pr: null
-  gitlab_mr: null
+  gitlab_mr: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/48
 ---
 # Community Hub Rename
 
@@ -207,6 +207,7 @@ Validation/Evidence:
 - 2026-05-05T18:23:37Z | Plan created. | status=draft | evidence=local draft
 - 2026-05-05T18:23:43Z | Replaced scaffold with community hub rename checklist. | status=active | evidence=docs/community-hub-rename-implementation-plan.md
 - 2026-05-05T18:25:14Z | validated community hub rename implementation plan | status=active | evidence=plan_doc.py validate docs/community-hub-rename-implementation-plan.md -> valid true | validation=plan_doc.py validate docs/community-hub-rename-implementation-plan.md
+- 2026-05-05T18:29:24Z | opened config plan MR after GitLab Markdown rendering check | status=active | evidence=https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/48 | validation=GitLab /markdown API returned rendered HTML before MR creation
 
 ## Validation
 Planned commands:
@@ -235,8 +236,9 @@ rg -n 'ancillary-hubs|ancillary-hub-apps|ancillary-registry-cache|argo/clusters/
 
 ## Publish Targets
 - Local Markdown: canonical at `docs/community-hub-rename-implementation-plan.md`.
-- Config MR: draft from this plan after validation; render Markdown before create or update.
-- GitOps MR: draft from this plan after config MR merge and validation; render Markdown before create or update.
+- Plan MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/48.
+- Future config rename MR: draft from this plan after validation; render Markdown before create or update.
+- Future GitOps rename MR: draft from this plan after config MR merge and validation; render Markdown before create or update.
 
 ## Handoff
 Next agent must update this plan after every small step, record exact validation
