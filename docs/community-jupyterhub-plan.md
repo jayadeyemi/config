@@ -2,10 +2,10 @@
 
 Work item: https://gitlab.com/jetstream-cloud/jetstream2/project-management/-/work_items/272
 
-Last updated: 2026-04-29
+Last updated: 2026-05-05
 
 ## Decisions
-- [x] Target deployment is a new Ancillary-project Magnum cluster for the Jetstream2 community JupyterHub.
+- [x] Target deployment is a new Community Hub Magnum cluster in the Ancillary OpenStack project.
 - [x] Use Git worktrees for implementation instead of editing the primary checkouts directly.
 - [x] Use Magnum template `kubernetes-1-33-jammy-fixed-labels`.
 - [x] Template UUID is `ce4a54dd-7d3d-486c-ab61-71d7a02b3076`.
@@ -31,7 +31,7 @@ Last updated: 2026-04-29
 - [x] Create `config` worktree at `worktrees/config-community-jhub-plan`.
 - [x] Create `config` branch `feat/community-jupyterhub-plan`.
 - [x] Create implementation `config` worktree at `worktrees/config-community-jhub`.
-- [x] Create implementation `gitops` worktree at `worktrees/gitops-ancillary-registry-cache-app`.
+- [x] Create implementation `gitops` worktree for the registry-cache app.
 - [x] Create matching implementation branches from current `main`.
 - [x] Confirm no unrelated dirty state exists before editing implementation files.
 
@@ -52,7 +52,7 @@ Last updated: 2026-04-29
 - [x] Model the module after existing `infrastructure/opentofu/magnum/*` stacks.
 - [x] Set `cluster_template_id = "ce4a54dd-7d3d-486c-ab61-71d7a02b3076"`.
 - [x] Set cluster name for the community JupyterHub cluster.
-- [ ] Set keypair name to the selected Ancillary project keypair.
+- [ ] Set keypair name to the selected Ancillary OpenStack project keypair.
 - [x] Set master and worker flavors.
 - [x] Add default/user CPU nodegroup.
 - [x] Defer GPU nodegroup until project quota and community launch scope require it.
@@ -106,7 +106,7 @@ Last updated: 2026-04-29
 - [x] Link source tracking: ADR `https://gitlab.com/jetstream-cloud/jetstream2/project-management/-/wikis/ADRs/js2-container-registry`.
 - [x] Link source tracking: work item `https://gitlab.com/jetstream-cloud/jetstream2/project-management/-/work_items/273`.
 - [x] Defer direct integration with the Jetstream2 container image registry until its endpoint and consumption contract are provided.
-- [x] Add temporary in-cluster pull-through registry-cache chart under `projects/ancillary/charts/registry-cache`.
+- [x] Add temporary in-cluster pull-through registry-cache chart under `projects/community/charts/registry-cache`.
 - [x] Configure temporary cache for `quay.io` and `ghcr.io`.
 - [x] Use JS2 S3-compatible object storage for cache backing instead of PVCs.
 - [x] Use `ghcr.io/distribution/distribution:3.0.0` as the temporary cache implementation image.
@@ -204,8 +204,9 @@ Last updated: 2026-04-29
 - [ ] Replace temporary in-cluster registry-cache with the Jetstream2 container image registry once the endpoint and consumption contract are ready.
 
 ## Update Log
-- [x] 2026-04-29: Added temporary Ancillary registry-cache chart and image-source validation; Jetstream2 container image registry integration remains deferred.
+- [x] 2026-04-29: Added temporary registry-cache chart and image-source validation; Jetstream2 container image registry integration remains deferred.
 - [x] 2026-04-29: Gated registry-cache sync until object-store prerequisites exist and disabled debug exposure by default.
-- [x] 2026-04-29: Added renderable community JupyterHub values skeleton under `projects/ancillary/`.
-- [x] 2026-04-29: Added CPU-only Ancillary OpenTofu scaffold in `infrastructure/opentofu/magnum/ancillary/`.
+- [x] 2026-04-29: Added renderable community JupyterHub values skeleton under `projects/community/`.
+- [x] 2026-04-29: Added CPU-only Community Hub OpenTofu scaffold in `infrastructure/opentofu/magnum/community/`.
+- [x] 2026-05-05: Renamed config-side community hub paths from `ancillary` to `community` and set target Magnum cluster name to `community-hub`.
 - [x] 2026-04-29: Created tracking checklist and recorded current decisions.

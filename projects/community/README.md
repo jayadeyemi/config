@@ -1,7 +1,7 @@
-# Ancillary Community JupyterHub Values
+# Community Hub Values
 
 This directory contains the initial JupyterHub values scaffold for the
-Jetstream2 community hub in the Ancillary project.
+Jetstream2 community hub in the Ancillary OpenStack project.
 
 The scaffold is renderable for review, but it is not deployable until the
 missing external inputs below are supplied through encrypted overlays and
@@ -26,19 +26,19 @@ Render examples:
 helm template community-jhub-test jupyterhub/jupyterhub \
   --version 4.3.4 \
   --namespace jhub-test \
-  --values projects/ancillary/values/base.yaml \
-  --values projects/ancillary/values/test.yaml
+  --values projects/community/values/base.yaml \
+  --values projects/community/values/test.yaml
 
 helm template community-jhub-prod jupyterhub/jupyterhub \
   --version 4.3.4 \
   --namespace jhub-prod \
-  --values projects/ancillary/values/base.yaml \
-  --values projects/ancillary/values/prod.yaml
+  --values projects/community/values/base.yaml \
+  --values projects/community/values/prod.yaml
 
-helm template ancillary-registry-cache \
-  projects/ancillary/charts/registry-cache \
+helm template community-registry-cache \
+  projects/community/charts/registry-cache \
   --namespace registry-cache \
-  --values projects/ancillary/values/registry-cache.yaml
+  --values projects/community/values/registry-cache.yaml
 ```
 
 ## Required Before Deployment
@@ -87,8 +87,8 @@ image registry is ready for this hub to consume.
 
 Current cache scope:
 
-- `quay.io` through service `ancillary-registry-cache-quay`
-- `ghcr.io` through service `ancillary-registry-cache-ghcr`
+- `quay.io` through service `community-registry-cache-quay`
+- `ghcr.io` through service `community-registry-cache-ghcr`
 - backing storage through the JS2 S3-compatible object-store endpoint
   `https://js2.jetstream-cloud.org:8001`
 - no PVCs and no Docker Hub image sources
@@ -97,4 +97,4 @@ Current cache scope:
 Do not rewrite hub image references to the cache until the cache has a
 node-reachable TLS endpoint and a canary node-level pull has passed. Keep this
 as a runtime/cache concern, not a hub image naming concern, unless the
-Jetstream2-wide registry contract requires a different path.
+Jetstream2 container image registry contract requires a different path.

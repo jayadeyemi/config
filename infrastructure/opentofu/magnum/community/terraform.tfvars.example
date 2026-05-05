@@ -1,4 +1,4 @@
-cluster_name        = "ancillary-community-jhub"
+cluster_name        = "community-hub"
 cluster_template_id = "ce4a54dd-7d3d-486c-ab61-71d7a02b3076"
 keypair_name        = "REPLACE_WITH_ANCILLARY_KEYPAIR_NAME"
 
