@@ -4,7 +4,7 @@ plan_id: community-monitoring
 title: Community Monitoring GitOps
 status: active
 created_at_utc: 2026-05-05T16:33:48Z
-updated_at_utc: 2026-05-05T23:40:43Z
+updated_at_utc: 2026-05-05T23:45:28Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -14,7 +14,7 @@ targets:
   github_issue: null
   gitlab_issue: null
   github_pr: null
-  gitlab_mr: null
+  gitlab_mr: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/51
 ---
 # Community Monitoring GitOps
 
@@ -164,7 +164,7 @@ Validation/Evidence:
 ### Part 5: MR Publication And Review Readiness
 Goal: Publish reviewable config and gitops MRs without merging and with validated Markdown.
 
-Status: pending
+Status: active
 
 Red Test:
 - No MR exists for the monitoring config/gitops branches.
@@ -175,16 +175,18 @@ Green Test:
 - Both pipelines are successful or any pipeline failure is documented in this plan before handoff.
 
 Steps:
-- [ ] Commit and push config branch first.
-- [ ] Verify config MR description Markdown rendering before MR create/update.
-- [ ] Create config MR and record URL.
+- [x] Commit and push config branch first.
+- [x] Verify config MR description Markdown rendering before MR create/update.
+- [x] Create config MR and record URL.
 - [ ] After config MR merge by user, rebase or branch gitops from current `main`.
 - [ ] Commit and push gitops branch.
 - [ ] Verify gitops MR description Markdown rendering before MR create/update.
 - [ ] Create gitops MR and record URL.
 
 Validation/Evidence:
-- Pending.
+- Config MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/51
+- GitLab Markdown rendered the config MR description before MR creation.
+- Commit `7958df0` pushed to `feat/community-monitoring-config`.
 
 ## Step Log
 - 2026-05-05T16:33:48Z | Plan scaffold created with `plan_doc.py init`. | status=draft | evidence=docs/community-monitoring-implementation-plan.md
@@ -197,6 +199,8 @@ Validation/Evidence:
 - 2026-05-05T23:34:16Z | added config-side monitoring values, generated encrypted Grafana admin values, and updated CMP/docs | status=active | evidence=projects/community/values/monitoring.yaml; projects/community/secrets/monitoring.sops.yaml; docs/runbook.md; projects/community/README.md; docs/community-jupyterhub-plan.md
 - 2026-05-05T23:37:10Z | validated config-side monitoring render, image policy, no-PVC requirement, Grafana admin Secret, and CMP repo handling | status=active | evidence=helm template passed; image-source validation passed; rendered 116 docs with pvc_count=0 and grafana_admin_secret_count=1; CMP-style monitoring, JupyterHub, and registry-cache renders passed
 - 2026-05-05T23:40:43Z | rendered changed config Markdown through GitLab before commit | status=active | evidence=GitLab /markdown API returned non-empty HTML for monitoring plan, community JupyterHub plan, runbook, and community README
+- 2026-05-05T23:44:41Z | created config monitoring MR and recorded publication evidence | status=active | evidence=https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/51
+- 2026-05-05T23:45:28Z | corrected plan part statuses after GitLab Markdown render review | status=active | evidence=Part 4 remains pending; Part 5 is active for MR publication tracking
 
 ## Validation
 Planned commands:
@@ -231,7 +235,7 @@ kubectl kustomize argo/clusters/community
 
 ## Publish Targets
 - Local Markdown: canonical at `docs/community-monitoring-implementation-plan.md`.
-- GitLab config MR: draft from this plan after config validation passes; publish only after Markdown render verification.
+- GitLab config MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/51
 - GitLab gitops MR: draft from this plan after config MR is merged and gitops validation passes; publish only after Markdown render verification.
 - Logseq/GitHub/GitLab issue projection: none unless explicitly requested.
 
