@@ -168,6 +168,10 @@ data:
               helm repo add jupyterhub https://hub.jupyter.org/helm-chart/ >/dev/null
               helm repo update >/dev/null
             fi
+            if [[ "$HELM_CHART" == prometheus-community/* ]]; then
+              helm repo add prometheus-community https://prometheus-community.github.io/helm-charts >/dev/null
+              helm repo update >/dev/null
+            fi
             helm_args=(template "$ARGOCD_APP_NAME" "$HELM_CHART" --namespace "$ARGOCD_APP_NAMESPACE")
             if [ -n "$HELM_VERSION" ]; then
               helm_args+=(--version "$HELM_VERSION")

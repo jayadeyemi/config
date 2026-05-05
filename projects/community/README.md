@@ -19,6 +19,7 @@ cluster resources.
 - `values/test.yaml`: `hub-test.jetstream-cloud.org`
 - `values/prod.yaml`: `hub.jetstream-cloud.org`
 - `values/registry-cache.yaml`: temporary in-cluster registry-cache values
+- `values/monitoring.yaml`: `kube-prometheus-stack` values for cluster monitoring
 
 Render examples:
 
@@ -39,6 +40,13 @@ helm template community-registry-cache \
   projects/community/charts/registry-cache \
   --namespace registry-cache \
   --values projects/community/values/registry-cache.yaml
+
+sops -d projects/community/secrets/monitoring.sops.yaml > /tmp/community-monitoring-secret.yaml
+helm template community-monitoring prometheus-community/kube-prometheus-stack \
+  --version 84.3.0 \
+  --namespace monitoring \
+  --values projects/community/values/monitoring.yaml \
+  --values /tmp/community-monitoring-secret.yaml
 ```
 
 ## Required Before Deployment
@@ -56,6 +64,8 @@ helm template community-registry-cache \
   Secret `community-jhub-registry-cache-s3`.
 - Random HTTP secret for the temporary registry-cache Secret
   `community-jhub-registry-cache-http`.
+- Grafana admin credentials in SOPS-encrypted values file
+  `projects/community/secrets/monitoring.sops.yaml`.
 
 The ArgoCD Application for the registry cache may be created before these
 Secrets exist, but keep it manually gated and do not sync it until the backing
@@ -98,3 +108,16 @@ Do not rewrite hub image references to the cache until the cache has a
 node-reachable TLS endpoint and a canary node-level pull has passed. Keep this
 as a runtime/cache concern, not a hub image naming concern, unless the
 Jetstream2 container image registry contract requires a different path.
+
+## Monitoring
+
+Monitoring uses `prometheus-community/kube-prometheus-stack` chart `84.3.0`.
+The first deployment is dashboard-only and cluster-local:
+
+- Prometheus, Grafana, node exporter, and kube-state-metrics are enabled.
+- Alertmanager is disabled.
+- Prometheus and Grafana use ephemeral storage for v1.
+- Grafana ingress is disabled.
+- Grafana admin credentials come from
+  `projects/community/secrets/monitoring.sops.yaml`.
+- Rendered manifests must pass image-source validation and create no PVCs.
