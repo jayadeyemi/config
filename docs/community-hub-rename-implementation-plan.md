@@ -4,7 +4,7 @@ plan_id: community-hub-rename
 title: Community Hub Rename
 status: active
 created_at_utc: 2026-05-05T18:23:37Z
-updated_at_utc: 2026-05-05T18:29:24Z
+updated_at_utc: 2026-05-05T19:04:14Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -83,7 +83,7 @@ Green Test:
 Steps:
 - [ ] Fast-forward primary `config/main` and `gitops/main`.
 - [ ] Create implementation worktrees from current `main`.
-- [ ] Verify config MR !47 and gitops MR !17 merge commits are present.
+- [ ] Verify config MR https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/47 and GitOps MR https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/17 merge commits are present.
 - [ ] Check Magnum clusters for `ancillary-community-jhub`.
 - [ ] Inventory `ancillary` and `Ancillary` references in config and gitops.
 - [ ] Record preserved literal `Ancillary OpenStack project` references in this plan.
@@ -208,16 +208,20 @@ Validation/Evidence:
 - 2026-05-05T18:23:43Z | Replaced scaffold with community hub rename checklist. | status=active | evidence=docs/community-hub-rename-implementation-plan.md
 - 2026-05-05T18:25:14Z | validated community hub rename implementation plan | status=active | evidence=plan_doc.py validate docs/community-hub-rename-implementation-plan.md -> valid true | validation=plan_doc.py validate docs/community-hub-rename-implementation-plan.md
 - 2026-05-05T18:29:24Z | opened config plan MR after GitLab Markdown rendering check | status=active | evidence=https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/48 | validation=GitLab /markdown API returned rendered HTML before MR creation
+- 2026-05-05T19:01:28Z | fixed review findings in the plan: cross-repo MR link and concrete validation commands | status=active | evidence=docs/community-hub-rename-implementation-plan.md
+- 2026-05-05T19:02:04Z | added repeatable MR review lessons to config AGENTS.md | status=active | evidence=AGENTS.md
+- 2026-05-05T19:02:46Z | validated review fixes and rendered plan Markdown through GitLab | status=active | evidence=plan_doc.py valid true; git diff --check clean; rg review findings no matches; GitLab render resolved GitOps MR URL to the gitops project
+- 2026-05-05T19:04:14Z | rendered revised MR description through GitLab before update | status=active | evidence=GitLab /markdown render found Review Guidelines, valid true, and hubs/gitops
 
 ## Validation
 Planned commands:
 ```bash
 plan_doc.py validate docs/community-hub-rename-implementation-plan.md
 rg -n 'projects/ancillary|magnum/ancillary|ancillary-community-jhub|ancillary-monitoring|Ancillary community' docs projects infrastructure
-helm template community-jhub-test jupyterhub/jupyterhub --version <version> --namespace jhub --values projects/community/values/base.yaml --values projects/community/values/test.yaml
-helm template community-jhub-prod jupyterhub/jupyterhub --version <version> --namespace jhub --values projects/community/values/base.yaml --values projects/community/values/prod.yaml
-helm template community-registry-cache projects/community/charts/registry-cache --namespace registry-cache --values projects/community/values/registry-cache.yaml
-python3 scripts/validate_image_sources.py <rendered-manifests>
+helm template community-jhub-test jupyterhub/jupyterhub --version 4.3.4 --namespace jhub --values projects/community/values/base.yaml --values projects/community/values/test.yaml
+helm template community-jhub-prod jupyterhub/jupyterhub --version 4.3.4 --namespace jhub --values projects/community/values/base.yaml --values projects/community/values/prod.yaml
+helm template community-registry-cache projects/community/charts/registry-cache --namespace registry-cache --values projects/community/values/registry-cache.yaml > /tmp/community-registry-cache.yaml
+python3 scripts/validate_image_sources.py /tmp/community-registry-cache.yaml
 terraform validate
 python3 scripts/validate_cluster_roots.py
 kubectl kustomize argo/clusters/community

@@ -37,3 +37,10 @@
 ## Git Cadence
 - Commit and push regularly during active operations so recovery instructions and code stay current in GitLab.
 - After pushing a task branch, automatically open a Merge Request to `main` unless the user explicitly says not to.
+
+## Merge Request And Code Review Guidelines
+- Review rendered GitLab Markdown for MR descriptions, comments, and plan files, not only raw Markdown.
+- Use full URLs for cross-project GitLab MRs, issues, and work items. Bare refs like `!17` resolve in the current project and can silently point to the wrong MR.
+- Treat placeholders as review findings when the repo already has a pinned value. Replace examples like `--version <version>` with the actual chart or image version from the source file.
+- Check code blocks and validation commands as executable operator instructions. Make temp files and command inputs explicit when a later command consumes rendered output.
+- Record how a review finding was found when it teaches a repeatable check for future reviewers.
