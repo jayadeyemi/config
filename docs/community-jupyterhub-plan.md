@@ -21,8 +21,8 @@ Last updated: 2026-04-29
 - [x] Deploy monitoring through ArgoCD using `kube-prometheus-stack`.
 - [x] Use dashboards only for monitoring v1; no external Alertmanager receiver yet.
 - [x] Defer durable metrics/object-store metrics retention to a follow-up.
-- [x] Use a temporary in-cluster registry cache for this hub until the JS2-wide Ancillary registry is ready to consume.
-- [x] Treat Zach Graber's JS2-wide community registry as the future integration target, not as part of this tranche.
+- [x] Use a temporary in-cluster registry cache for this hub until the Jetstream2 container image registry is ready to consume.
+- [x] Treat the Jetstream2 container image registry as the future integration target, not as part of this tranche.
 - [x] Ban Docker Hub image sources, unqualified image names, and `:latest` tags in new registry-cache manifests.
 
 ## Worktree Setup
@@ -102,10 +102,10 @@ Last updated: 2026-04-29
 - [ ] Verify user A cannot write or delete user B's objects.
 
 ## Container Image Registry And Cache
-- [x] Record future target: Zach Graber's JS2-wide community registry running in the Ancillary OpenStack project.
+- [x] Record future target: Jetstream2 container image registry.
 - [x] Link source tracking: ADR `https://gitlab.com/jetstream-cloud/jetstream2/project-management/-/wikis/ADRs/js2-container-registry`.
 - [x] Link source tracking: work item `https://gitlab.com/jetstream-cloud/jetstream2/project-management/-/work_items/273`.
-- [x] Defer direct integration with the JS2-wide registry until its endpoint and consumption contract are provided.
+- [x] Defer direct integration with the Jetstream2 container image registry until its endpoint and consumption contract are provided.
 - [x] Add temporary in-cluster pull-through registry-cache chart under `projects/ancillary/charts/registry-cache`.
 - [x] Configure temporary cache for `quay.io` and `ghcr.io`.
 - [x] Use JS2 S3-compatible object storage for cache backing instead of PVCs.
@@ -201,10 +201,10 @@ Last updated: 2026-04-29
 - [ ] Add self-service access request flow backed by Git review if approved.
 - [ ] Add per-user object-store credentials if the rclone proxy model is not sufficient long term.
 - [ ] Add richer shared dataset mounts using static S3 CSI volumes if needed.
-- [ ] Replace temporary in-cluster registry-cache with Zach Graber's JS2-wide community registry once the endpoint and consumption contract are ready.
+- [ ] Replace temporary in-cluster registry-cache with the Jetstream2 container image registry once the endpoint and consumption contract are ready.
 
 ## Update Log
-- [x] 2026-04-29: Added temporary Ancillary registry-cache chart and image-source validation; JS2-wide registry integration remains deferred.
+- [x] 2026-04-29: Added temporary Ancillary registry-cache chart and image-source validation; Jetstream2 container image registry integration remains deferred.
 - [x] 2026-04-29: Gated registry-cache sync until object-store prerequisites exist and disabled debug exposure by default.
 - [x] 2026-04-29: Added renderable community JupyterHub values skeleton under `projects/ancillary/`.
 - [x] 2026-04-29: Added CPU-only Ancillary OpenTofu scaffold in `infrastructure/opentofu/magnum/ancillary/`.

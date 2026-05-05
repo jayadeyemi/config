@@ -82,9 +82,8 @@ prefix isolation needs separate review.
 ## Temporary Registry Cache
 
 The project includes a temporary in-cluster pull-through cache chart at
-`charts/registry-cache`. This is only a bridge until Zach Graber's
-Jetstream2-wide community registry in the Ancillary OpenStack project is ready
-for this hub to consume.
+`charts/registry-cache`. This is only a bridge until the Jetstream2 container
+image registry is ready for this hub to consume.
 
 Current cache scope:
 
