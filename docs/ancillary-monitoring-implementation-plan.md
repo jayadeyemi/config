@@ -4,7 +4,7 @@ plan_id: ancillary-monitoring
 title: Ancillary Monitoring GitOps
 status: active
 created_at_utc: 2026-05-05T16:33:48Z
-updated_at_utc: 2026-05-05T16:38:04Z
+updated_at_utc: 2026-05-05T17:50:44Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -50,7 +50,7 @@ persistent storage unless explicitly constrained.
 - Replacing the temporary registry-cache with the JS2-wide registry.
 
 ## Constraints
-- Follow `/home/exouser/dev/js2/hubs/AGENTS.md` and repo-local `AGENTS.md`.
+- Read and follow the applicable workspace and repo `AGENTS.md` files before editing.
 - Use git worktrees and keep primary checkouts clean except explicit fast-forward pulls.
 - Do not merge any MR without explicit user instruction.
 - Never use Docker Hub registry for new container image sources.
@@ -183,11 +183,12 @@ Validation/Evidence:
 ## Step Log
 - 2026-05-05T16:33:48Z | Plan scaffold created with `plan_doc.py init`. | status=draft | evidence=docs/ancillary-monitoring-implementation-plan.md
 - 2026-05-05T16:34:00Z | Replaced scaffold with decision-complete monitoring tranche plan. | status=active | evidence=local Markdown update pending validation
-- 2026-05-05T16:38:04Z | validated plan structure | status=active | evidence=python3 /home/exouser/.codex/skills/implementation-plan/scripts/plan_doc.py validate docs/ancillary-monitoring-implementation-plan.md -> valid true
+- 2026-05-05T16:38:04Z | validated plan structure | status=active | evidence=plan_doc.py validate docs/ancillary-monitoring-implementation-plan.md -> valid true
+- 2026-05-05T17:50:44Z | removed operator-machine hardcoded paths from plan and runbook text | status=active | evidence=portable path scan against edited docs -> no local checkout paths
 ## Validation
 Planned commands:
 ```bash
-python3 /home/exouser/.codex/skills/implementation-plan/scripts/plan_doc.py validate docs/ancillary-monitoring-implementation-plan.md
+plan_doc.py validate docs/ancillary-monitoring-implementation-plan.md
 sops -d projects/ancillary/secrets/monitoring.sops.yaml
 helm template ancillary-monitoring prometheus-community/kube-prometheus-stack --version 84.3.0 --namespace monitoring --values projects/ancillary/values/monitoring.yaml --values /tmp/ancillary-monitoring-secret.yaml
 python3 scripts/validate_image_sources.py /tmp/ancillary-monitoring.yaml
