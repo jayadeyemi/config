@@ -1,0 +1,226 @@
+---
+schema_version: 1
+plan_id: ancillary-monitoring
+title: Ancillary Monitoring GitOps
+status: active
+created_at_utc: 2026-05-05T16:33:48Z
+updated_at_utc: 2026-05-05T17:50:44Z
+default_destination: local_markdown
+publish_policy: draft_then_ask
+update_cadence: every_small_step
+targets:
+  local_path: docs/ancillary-monitoring-implementation-plan.md
+  logseq_page: null
+  github_issue: null
+  gitlab_issue: null
+  github_pr: null
+  gitlab_mr: null
+---
+# Ancillary Monitoring GitOps
+
+## Summary
+Implement the next community JupyterHub tranche: GitOps-managed monitoring for
+the new Ancillary Magnum cluster using `kube-prometheus-stack` chart `84.3.0`.
+The deployment must avoid Docker Hub images, create no monitoring PVCs, keep
+Alertmanager external routing out of v1, and use SOPS for Grafana admin
+credentials.
+
+## Problem
+The community JupyterHub plan requires cluster monitoring after bootstrap, but
+the repo currently has only the Ancillary Argo root/project and registry-cache
+application. Monitoring is not yet represented in config values, encrypted
+secrets, GitOps applications, or validation. A naive chart install is not
+acceptable because the Grafana dependency defaults to Docker Hub images and
+persistent storage unless explicitly constrained.
+
+## Success Criteria
+- [ ] `projects/ancillary/values/monitoring.yaml` renders `kube-prometheus-stack` `84.3.0`.
+- [ ] `projects/ancillary/secrets/monitoring.sops.yaml` decrypts and supplies Grafana admin credentials without plaintext secrets in Git.
+- [ ] Rendered monitoring manifests contain no Docker Hub images, no unqualified image names, and no `:latest` tags.
+- [ ] Rendered monitoring manifests create no `PersistentVolumeClaim` resources.
+- [ ] GitOps has an Ancillary monitoring app and `monitoring` namespace destination wired into the cluster root.
+- [ ] `docs/community-jupyterhub-plan.md` reflects completed monitoring scaffold steps and remaining live-sync checks.
+- [ ] Both config and gitops MRs have rendered Markdown descriptions verified before publication or update.
+
+## Out Of Scope
+- Live ArgoCD sync or cluster deployment.
+- Public Grafana ingress, DNS, TLS, or external authentication.
+- Durable Prometheus/Grafana storage, Thanos, object-storage retention, or remote-write.
+- Alertmanager receivers, paging, Slack/email/webhook routing, and alert tuning.
+- Replacing the temporary registry-cache with the JS2-wide registry.
+
+## Constraints
+- Read and follow the applicable workspace and repo `AGENTS.md` files before editing.
+- Use git worktrees and keep primary checkouts clean except explicit fast-forward pulls.
+- Do not merge any MR without explicit user instruction.
+- Never use Docker Hub registry for new container image sources.
+- Keep `monitoring_enabled = "false"` in Magnum/OpenTofu; monitoring is GitOps-managed.
+- Use SOPS with existing config repo AGE recipient policy for `projects/*/secrets`.
+- Config MR must merge before GitOps MR because GitOps tracks config `main`.
+- Verify Markdown rendering for MR descriptions/comments before creating or updating them.
+- Update this plan after every small implementation step with exact evidence.
+
+## Parts
+
+### Part 1: Config Monitoring Values
+Goal: Add renderable monitoring values with explicit no-PVC and no-Docker-Hub defaults.
+
+Status: pending
+
+Red Test:
+- `test -f projects/ancillary/values/monitoring.yaml` fails.
+- A minimal chart render without overrides would include Docker Hub Grafana image defaults.
+
+Green Test:
+- `helm template ancillary-monitoring prometheus-community/kube-prometheus-stack --version 84.3.0 --namespace monitoring --values projects/ancillary/values/monitoring.yaml --values <decrypted-secret>` succeeds.
+- Rendered image scan passes `scripts/validate_image_sources.py`.
+- Rendered YAML has zero `PersistentVolumeClaim` resources.
+
+Steps:
+- [ ] Add `projects/ancillary/values/monitoring.yaml`.
+- [ ] Set `alertmanager.enabled: false`.
+- [ ] Enable Grafana and default dashboards, but disable Grafana ingress and persistence.
+- [ ] Override Grafana image to `mirror.gcr.io/grafana/grafana:13.0.1`.
+- [ ] Disable Grafana test framework and init-chown jobs to avoid Docker Hub helper images.
+- [ ] Enable Prometheus with `retention: 6h` and no `storageSpec`.
+- [ ] Keep `crds.enabled: true` and `crds.upgradeJob.enabled: false`.
+
+Validation/Evidence:
+- Pending.
+
+### Part 2: SOPS Grafana Admin Secret
+Goal: Add encrypted Grafana admin credentials consumed by the monitoring values.
+
+Status: pending
+
+Red Test:
+- `sops -d projects/ancillary/secrets/monitoring.sops.yaml` fails because the file does not exist.
+
+Green Test:
+- `sops -d projects/ancillary/secrets/monitoring.sops.yaml` succeeds.
+- Decrypted YAML contains `grafana.admin.existingSecret`, `grafana.admin.userKey`, `grafana.admin.passwordKey`, and an `extraManifests` Secret or equivalent chart-supported secret source.
+
+Steps:
+- [ ] Create `projects/ancillary/secrets/monitoring.sops.yaml`.
+- [ ] Generate a random Grafana admin password locally.
+- [ ] Store only encrypted secret material in Git.
+- [ ] Confirm the rendered Secret name matches `grafana.admin.existingSecret`.
+
+Validation/Evidence:
+- Pending.
+
+### Part 3: CMP And Documentation Updates
+Goal: Make Argo rendering support `prometheus-community/*` charts and keep docs/checklists current.
+
+Status: pending
+
+Red Test:
+- Existing CMP repo-add logic only handles `jupyterhub/*`, so `HELM_CHART=prometheus-community/kube-prometheus-stack` would not have the repo available.
+
+Green Test:
+- CMP dry-run renders monitoring with `VALUES_1` and SOPS-decrypted `VALUES_2`.
+- Existing JupyterHub and registry-cache CMP dry-runs still render.
+
+Steps:
+- [ ] Update `docs/runbook.md` CMP snippet to add/update the Prometheus Community Helm repo when `HELM_CHART` starts with `prometheus-community/`.
+- [ ] Update `projects/ancillary/README.md` with monitoring render instructions and credential requirements.
+- [ ] Update `docs/community-jupyterhub-plan.md` monitoring checkboxes and update log.
+- [ ] Run `plan_doc.py append-update` after this part to record evidence.
+
+Validation/Evidence:
+- Pending.
+
+### Part 4: GitOps Monitoring App
+Goal: Add the ArgoCD Application and project/root wiring for monitoring after config support exists on `main`.
+
+Status: pending
+
+Red Test:
+- `argo/apps/ancillary/monitoring.yaml` and `argo/clusters/ancillary/monitoring.yaml` do not exist.
+- `scripts/validate_cluster_roots.py` currently expects only `registry-cache.yaml` for Ancillary.
+
+Green Test:
+- `python3 scripts/validate_cluster_roots.py` passes.
+- `kubectl kustomize argo/clusters/ancillary` renders AppProject plus registry-cache plus monitoring apps.
+- The monitoring app uses `helm-secrets` with `HELM_CHART=prometheus-community/kube-prometheus-stack`, `HELM_VERSION=84.3.0`, `VALUES_1=projects/ancillary/values/monitoring.yaml`, and `VALUES_2=projects/ancillary/secrets/monitoring.sops.yaml`.
+
+Steps:
+- [ ] Add `monitoring` to Ancillary AppProject destinations in both project copies.
+- [ ] Add Ancillary monitoring application under `argo/apps/ancillary/`.
+- [ ] Add matching cluster-bundled application under `argo/clusters/ancillary/`.
+- [ ] Add `monitoring.yaml` to `argo/clusters/ancillary/kustomization.yaml`.
+- [ ] Update `scripts/validate_cluster_roots.py` expected app/resource sets.
+- [ ] Keep automated sync policy consistent with monitoring readiness decision in the MR description.
+
+Validation/Evidence:
+- Pending.
+
+### Part 5: MR Publication And Review Readiness
+Goal: Publish reviewable config and gitops MRs without merging and with validated Markdown.
+
+Status: pending
+
+Red Test:
+- No MR exists for the monitoring config/gitops branches.
+
+Green Test:
+- Config MR exists against `main`, includes validation evidence, and Markdown rendering has been checked.
+- GitOps MR exists against `main`, includes validation evidence, notes config MR dependency, and Markdown rendering has been checked.
+- Both pipelines are successful or any pipeline failure is documented in this plan before handoff.
+
+Steps:
+- [ ] Commit and push config branch first.
+- [ ] Verify config MR description Markdown rendering before MR create/update.
+- [ ] Create config MR and record URL.
+- [ ] After config MR merge by user, rebase or branch gitops from current `main`.
+- [ ] Commit and push gitops branch.
+- [ ] Verify gitops MR description Markdown rendering before MR create/update.
+- [ ] Create gitops MR and record URL.
+
+Validation/Evidence:
+- Pending.
+
+## Step Log
+- 2026-05-05T16:33:48Z | Plan scaffold created with `plan_doc.py init`. | status=draft | evidence=docs/ancillary-monitoring-implementation-plan.md
+- 2026-05-05T16:34:00Z | Replaced scaffold with decision-complete monitoring tranche plan. | status=active | evidence=local Markdown update pending validation
+- 2026-05-05T16:38:04Z | validated plan structure | status=active | evidence=plan_doc.py validate docs/ancillary-monitoring-implementation-plan.md -> valid true
+- 2026-05-05T17:50:44Z | removed operator-machine hardcoded paths from plan and runbook text | status=active | evidence=portable path scan against edited docs -> no local checkout paths
+## Validation
+Planned commands:
+```bash
+plan_doc.py validate docs/ancillary-monitoring-implementation-plan.md
+sops -d projects/ancillary/secrets/monitoring.sops.yaml
+helm template ancillary-monitoring prometheus-community/kube-prometheus-stack --version 84.3.0 --namespace monitoring --values projects/ancillary/values/monitoring.yaml --values /tmp/ancillary-monitoring-secret.yaml
+python3 scripts/validate_image_sources.py /tmp/ancillary-monitoring.yaml
+python3 - <<'EOF'
+from pathlib import Path
+import yaml
+docs = [d for d in yaml.safe_load_all(Path('/tmp/ancillary-monitoring.yaml').read_text()) if d]
+pvcs = [d for d in docs if d.get('kind') == 'PersistentVolumeClaim']
+assert not pvcs, [d['metadata']['name'] for d in pvcs]
+print(f"rendered {len(docs)} docs; pvc_count=0")
+EOF
+python3 scripts/validate_cluster_roots.py
+kubectl kustomize argo/clusters/ancillary
+```
+
+## Risks
+- Risk: `mirror.gcr.io/grafana/grafana:13.0.1` may not stay available or may lag upstream Grafana.
+  Mitigation: Validate with `docker manifest inspect` during implementation and switch to another non-Docker-Hub registry only with documented evidence.
+- Risk: `extraManifests` plus SOPS may create ordering or naming drift for the Grafana admin Secret.
+  Mitigation: Render the full chart and assert the Secret name matches `grafana.admin.existingSecret`.
+- Risk: Monitoring CRDs may be too large or noisy for the MR review.
+  Mitigation: Keep changes to values/GitOps only; do not vendor rendered manifests.
+- Risk: GitOps app may sync before config MR is merged.
+  Mitigation: Merge config first and note dependency explicitly in the gitops MR.
+- Risk: Chart defaults can introduce images not visible from values inspection.
+  Mitigation: Validate rendered manifests, not only values files.
+
+## Publish Targets
+- Local Markdown: canonical at `docs/ancillary-monitoring-implementation-plan.md`.
+- GitLab config MR: draft from this plan after config validation passes; publish only after Markdown render verification.
+- GitLab gitops MR: draft from this plan after config MR is merged and gitops validation passes; publish only after Markdown render verification.
+- Logseq/GitHub/GitLab issue projection: none unless explicitly requested.
+
+## Handoff
+Start with Part 1 in a config worktree from current `main`. Update this plan after every completed checkbox and before each commit. Do not start the gitops MR until the config MR is merged or the user explicitly asks for a parallel review with a documented dependency. Never merge any MR without explicit user instruction.

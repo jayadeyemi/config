@@ -206,10 +206,10 @@ The GitOps repo contains:
 - root app: `argo/root/app-of-apps.yaml`
 - child app: `argo/apps/hubs/soc260005-staging.yaml`
 
-Apply root app:
+From the GitOps repo root, apply root app:
 
 ```bash
-kubectl apply -n argocd -f ~/dev/js2/hubs/gitops/argo/root/app-of-apps.yaml
+kubectl apply -n argocd -f argo/root/app-of-apps.yaml
 ```
 
 ## 8) Handoff From Helm to ArgoCD
@@ -520,10 +520,10 @@ Required:
 - `proxy.secretToken` should be a real random secret (recommend 64 hex chars).
 - GitHub OAuth values must be real credentials, not `REPLACE_*`.
 
-Ensure root app-of-apps is already applied:
+From the GitOps repo root, ensure root app-of-apps is already applied:
 
 ```bash
-kubectl apply -n argocd -f ~/dev/js2/hubs/gitops/argo/root/app-of-apps.yaml
+kubectl apply -n argocd -f argo/root/app-of-apps.yaml
 kubectl get app -n argocd nairr250532-main -o wide
 ```
 
