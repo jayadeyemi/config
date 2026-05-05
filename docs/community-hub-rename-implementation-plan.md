@@ -4,7 +4,7 @@ plan_id: community-hub-rename
 title: Community Hub Rename
 status: active
 created_at_utc: 2026-05-05T18:23:37Z
-updated_at_utc: 2026-05-05T21:50:13Z
+updated_at_utc: 2026-05-05T22:43:49Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -14,7 +14,7 @@ targets:
   github_issue: null
   gitlab_issue: null
   github_pr: null
-  gitlab_mr: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/48
+  gitlab_mr: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/49
 ---
 # Community Hub Rename
 
@@ -32,11 +32,11 @@ hub audience. Keeping it as the hub name makes operator docs and user-facing
 names confusing.
 
 ## Success Criteria
-- [ ] Config repo uses `projects/community` for community hub values, charts, and secrets.
-- [ ] Config repo uses `infrastructure/opentofu/magnum/community` for the community hub cluster module.
-- [ ] Default Magnum cluster name is `community-hub`.
-- [ ] Monitoring implementation plan is renamed to `docs/community-monitoring-implementation-plan.md` and its frontmatter uses `community-monitoring`.
-- [ ] Docs use "Jetstream2 community hub" for the hub and preserve "Ancillary OpenStack project" only for literal project-location references.
+- [x] Config repo uses `projects/community` for community hub values, charts, and secrets.
+- [x] Config repo uses `infrastructure/opentofu/magnum/community` for the community hub cluster module.
+- [x] Default Magnum cluster name is `community-hub`.
+- [x] Monitoring implementation plan is renamed to `docs/community-monitoring-implementation-plan.md` and its frontmatter uses `community-monitoring`.
+- [x] Docs use "Jetstream2 community hub" for the hub and preserve "Ancillary OpenStack project" only for literal project-location references.
 - [ ] GitOps repo uses `argo/apps/community` and `argo/clusters/community`.
 - [ ] ArgoCD identifiers use `community-hubs`, `community-hub-apps`, and `community-registry-cache`.
 - [ ] GitOps source paths point to `projects/community/...`.
@@ -69,7 +69,7 @@ names confusing.
 Goal: Confirm the current state and classify every `ancillary` reference before
 renaming anything.
 
-Status: pending
+Status: done
 
 Red Test:
 - `rg -n 'ancillary|Ancillary' docs projects infrastructure` in config shows hub identifiers that still use `ancillary`.
@@ -81,21 +81,23 @@ Green Test:
 - Every remaining `Ancillary` reference is classified as literal OpenStack project context.
 
 Steps:
-- [ ] Fast-forward primary `config/main` and `gitops/main`.
-- [ ] Create implementation worktrees from current `main`.
-- [ ] Verify config MR https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/47 and GitOps MR https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/17 merge commits are present.
-- [ ] Check Magnum clusters for `ancillary-community-jhub` and `community-jhub`.
-- [ ] Inventory `ancillary` and `Ancillary` references in config and gitops.
-- [ ] Record preserved literal `Ancillary OpenStack project` references in this plan.
+- [x] Fast-forward primary `config/main` and `gitops/main`.
+- [x] Create implementation worktrees from current `main`.
+- [x] Verify config MR https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/47 and GitOps MR https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/17 merge commits are present.
+- [x] Check Magnum clusters for `ancillary-community-jhub` and `community-jhub`.
+- [x] Inventory `ancillary` and `Ancillary` references in config and gitops.
+- [x] Record preserved literal `Ancillary OpenStack project` references in this plan.
 
 Validation/Evidence:
-- Pending.
+- `git -C config log --oneline --max-count=30 --grep=!47` returned `5b2ca41 Merge branch 'docs/ancillary-monitoring-implementation-plan' into 'main'`.
+- `git -C gitops log --oneline --max-count=30 --grep=!17` returned `92c736e Merge branch 'feat/ancillary-registry-cache-app' into 'main'`.
+- Operator confirmed there is no Ancillary cluster.
 
 ### Part 2: Config Rename
 Goal: Rename config-side hub paths, defaults, docs, and implementation plans to
 the `community` slug.
 
-Status: pending
+Status: done
 
 Red Test:
 - `test -d projects/ancillary` succeeds and `test -d projects/community` fails.
@@ -110,22 +112,25 @@ Green Test:
 - `rg -n 'community-jhub' infrastructure/opentofu/magnum` returns no matches.
 
 Steps:
-- [ ] Move `projects/ancillary` to `projects/community`.
-- [ ] Move `infrastructure/opentofu/magnum/ancillary` to `infrastructure/opentofu/magnum/community`.
-- [ ] Rename `docs/ancillary-monitoring-implementation-plan.md` to `docs/community-monitoring-implementation-plan.md`.
-- [ ] Update monitoring plan frontmatter `plan_id`, title, headings, local path, and commands to use `community`.
-- [ ] Update `docs/community-jupyterhub-plan.md` to use `community` for hub names and paths.
-- [ ] Update `projects/community/README.md` and chart metadata to use community hub language.
-- [ ] Change the default cluster name and examples from `ancillary-community-jhub` to `community-hub`.
-- [ ] Preserve `Ancillary OpenStack project` wording where it names the infrastructure project.
+- [x] Move `projects/ancillary` to `projects/community`.
+- [x] Move `infrastructure/opentofu/magnum/ancillary` to `infrastructure/opentofu/magnum/community`.
+- [x] Rename `docs/ancillary-monitoring-implementation-plan.md` to `docs/community-monitoring-implementation-plan.md`.
+- [x] Update monitoring plan frontmatter `plan_id`, title, headings, local path, and commands to use `community`.
+- [x] Update `docs/community-jupyterhub-plan.md` to use `community` for hub names and paths.
+- [x] Update `projects/community/README.md` and chart metadata to use community hub language.
+- [x] Change the default cluster name and examples from `ancillary-community-jhub` to `community-hub`.
+- [x] Preserve `Ancillary OpenStack project` wording where it names the infrastructure project.
 
 Validation/Evidence:
-- Pending.
+- `test -d projects/community` succeeds.
+- `test -d infrastructure/opentofu/magnum/community` succeeds.
+- `rg -n 'projects/ancillary|magnum/ancillary|ancillary-community-jhub|ancillary-monitoring|Ancillary community|Zach Graber|JS2-wide' docs projects infrastructure scripts AGENTS.md --glob '!docs/community-hub-rename-implementation-plan.md'` returned no matches.
+- `rg -n 'community-jhub' infrastructure/opentofu/magnum` returned no matches.
 
 ### Part 3: Config Validation And MR
 Goal: Prove the config rename is safe and publish a config MR without merging.
 
-Status: pending
+Status: done
 
 Red Test:
 - Config rename branch has no MR.
@@ -136,20 +141,32 @@ Green Test:
 - Config MR exists against `main`, includes validation evidence, and its Markdown description was rendered through GitLab before create or update.
 
 Steps:
-- [ ] Run `plan_doc.py validate docs/community-hub-rename-implementation-plan.md`.
-- [ ] Run `plan_doc.py validate docs/community-monitoring-implementation-plan.md`.
-- [ ] Render JupyterHub test values from `projects/community`.
-- [ ] Render JupyterHub prod values from `projects/community`.
-- [ ] Lint or template registry-cache from `projects/community/charts/registry-cache` with release `community-registry-cache`.
-- [ ] Run image-source validation on rendered manifests.
-- [ ] Run `terraform validate` or `tofu validate` in `infrastructure/opentofu/magnum/community`.
-- [ ] Run final `rg` scan for disallowed config-side `ancillary` references.
-- [ ] Commit and push the config branch.
-- [ ] Render config MR Markdown through GitLab.
-- [ ] Open the config MR and record the URL.
+- [x] Run `plan_doc.py validate docs/community-hub-rename-implementation-plan.md`.
+- [x] Run `plan_doc.py validate docs/community-monitoring-implementation-plan.md`.
+- [x] Render JupyterHub test values from `projects/community`.
+- [x] Render JupyterHub prod values from `projects/community`.
+- [x] Lint or template registry-cache from `projects/community/charts/registry-cache` with release `community-registry-cache`.
+- [x] Run image-source validation on rendered manifests.
+- [x] Run `terraform validate` or `tofu validate` in `infrastructure/opentofu/magnum/community`.
+- [x] Run final `rg` scan for disallowed config-side `ancillary` references.
+- [x] Commit and push the config branch.
+- [x] Render config MR Markdown through GitLab.
+- [x] Open the config MR and record the URL.
 
 Validation/Evidence:
-- Pending.
+- `python3 /home/exouser/.codex/skills/implementation-plan/scripts/plan_doc.py validate docs/community-hub-rename-implementation-plan.md` returned `valid: true`.
+- `python3 /home/exouser/.codex/skills/implementation-plan/scripts/plan_doc.py validate docs/community-monitoring-implementation-plan.md` returned `valid: true`.
+- `helm template community-jhub-test jupyterhub/jupyterhub --version 4.3.4 --namespace jhub --values projects/community/values/base.yaml --values projects/community/values/test.yaml >/tmp/community-jhub-test.yaml` passed.
+- `helm template community-jhub-prod jupyterhub/jupyterhub --version 4.3.4 --namespace jhub --values projects/community/values/base.yaml --values projects/community/values/prod.yaml >/tmp/community-jhub-prod.yaml` passed.
+- `helm template community-registry-cache projects/community/charts/registry-cache --namespace registry-cache --values projects/community/values/registry-cache.yaml >/tmp/community-registry-cache.yaml` passed.
+- `helm lint projects/community/charts/registry-cache --values projects/community/values/registry-cache.yaml` passed with informational notes only.
+- `python3 scripts/validate_image_sources.py /tmp/community-registry-cache.yaml` passed.
+- `terraform -chdir=infrastructure/opentofu/magnum/community validate` passed outside the sandbox after provider plugin execution failed inside the read-only sandbox.
+- `git diff --check` passed.
+- `rg -n 'projects/ancillary|magnum/ancillary|ancillary-community-jhub|ancillary-monitoring|Ancillary community|Zach Graber|JS2-wide' docs projects infrastructure scripts AGENTS.md --glob '!docs/community-hub-rename-implementation-plan.md'` returned no matches.
+- `rg -n 'community-jhub' infrastructure/opentofu/magnum` returned no matches.
+- `glab api markdown -F text=@/tmp/community-hub-config-rename-mr.md -F gfm=true -f project=jetstream-cloud/jetstream2/eot/hubs/config` returned rendered HTML before MR creation.
+- Config MR opened: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/49.
 
 ### Part 4: GitOps Rename
 Goal: Rename GitOps-side paths, ArgoCD identifiers, source paths, and validation
@@ -218,6 +235,11 @@ Validation/Evidence:
 - 2026-05-05T21:48:43Z | removed person-named registry wording from adjacent planning docs | status=active | evidence=docs/community-jupyterhub-plan.md; docs/ancillary-monitoring-implementation-plan.md; projects/ancillary/README.md
 - 2026-05-05T21:49:26Z | narrowed the transitional cluster-name scan to OpenTofu cluster files | status=active | evidence=docs/community-hub-rename-implementation-plan.md
 - 2026-05-05T21:50:13Z | validated and rendered changed Markdown through GitLab | status=active | evidence=plan_doc.py valid true for both plans; git diff --check clean; old registry wording scan no matches; GitLab /markdown rendered all changed Markdown files
+- 2026-05-05T22:30:45Z | started config-side rename worktree, recorded operator live-cluster preflight, and moved config paths | status=active | evidence=worktree feat/community-hub-config-rename; operator confirmed no Ancillary cluster; git mv projects/community, infrastructure/opentofu/magnum/community, docs/community-monitoring-implementation-plan.md
+- 2026-05-05T22:34:00Z | updated config docs, monitoring plan, OpenTofu defaults, README examples, and chart metadata to community naming | status=active | evidence=docs/community-monitoring-implementation-plan.md; docs/community-jupyterhub-plan.md; projects/community/README.md; infrastructure/opentofu/magnum/community; projects/community/charts/registry-cache/Chart.yaml
+- 2026-05-05T22:37:30Z | completed config-side validation for renamed community paths and cluster name | status=active | evidence=plan_doc.py valid true for both plans; Helm test/prod/registry-cache renders passed; helm lint passed with informational notes only; image-source validation passed; terraform validate passed outside sandbox; final stale-name scans returned no matches
+- 2026-05-05T22:39:11Z | fixed review issues found during diff readback before commit | status=active | evidence=removed stale historical ancillary worktree label from docs/community-jupyterhub-plan.md; clarified pending GitOps rename in docs/community-monitoring-implementation-plan.md
+- 2026-05-05T22:43:49Z | pushed config rename branch and opened config MR after GitLab Markdown rendering | status=active | evidence=https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/49; validation=GitLab /markdown API returned rendered HTML before MR creation
 
 ## Validation
 Planned commands:
@@ -248,7 +270,7 @@ rg -n 'ancillary-hubs|ancillary-hub-apps|ancillary-registry-cache|argo/clusters/
 ## Publish Targets
 - Local Markdown: canonical at `docs/community-hub-rename-implementation-plan.md`.
 - Plan MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/48.
-- Future config rename MR: draft from this plan after validation; render Markdown before create or update.
+- Config rename MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/49.
 - Future GitOps rename MR: draft from this plan after config MR merge and validation; render Markdown before create or update.
 
 ## Handoff

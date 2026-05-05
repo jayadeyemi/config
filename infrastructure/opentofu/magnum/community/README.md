@@ -1,7 +1,7 @@
-# Ancillary Community JupyterHub Magnum Cluster
+# Community Hub Magnum Cluster
 
 This OpenTofu/Terraform stack provisions the Magnum cluster for the Jetstream2
-community JupyterHub in the Ancillary OpenStack project.
+Community Hub in the Ancillary OpenStack project.
 
 This scaffold is intentionally CPU-only for the MVP. GPU nodegroups should be
 added only after quota and launch scope are confirmed.
@@ -10,7 +10,7 @@ added only after quota and launch scope are confirmed.
 
 - OpenTofu or Terraform installed locally
 - Ancillary OpenStack application credential exported in the shell (`OS_*` env vars)
-- Existing OpenStack keypair in the Ancillary project
+- Existing OpenStack keypair in the Ancillary OpenStack project
 
 ## 1) Configure Variables
 
@@ -39,7 +39,8 @@ terraform validate
 
 ## 3) Plan And Apply
 
-Do not run this until the Ancillary app credential and keypair are confirmed.
+Do not run this until the Ancillary OpenStack application credential and
+keypair are confirmed.
 
 ```bash
 terraform plan
@@ -57,7 +58,7 @@ If the Magnum API endpoint changes later, refresh kubeconfig with:
 
 ```bash
 tmpdir="$(mktemp -d)"
-openstack coe cluster config --dir "$tmpdir" ancillary-community-jhub
+openstack coe cluster config --dir "$tmpdir" community-hub
 export KUBECONFIG="$tmpdir/config"
 ```
 

@@ -1,0 +1,6 @@
+apiVersion: v2
+name: registry-cache
+description: Temporary pull-through registry cache for the Jetstream2 community hub.
+type: application
+version: 0.1.0
+appVersion: 3.0.0

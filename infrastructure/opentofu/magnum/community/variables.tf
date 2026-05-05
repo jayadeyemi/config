@@ -1,7 +1,7 @@
 variable "cluster_name" {
   description = "Magnum cluster name"
   type        = string
-  default     = "ancillary-community-jhub"
+  default     = "community-hub"
 }
 
 variable "cluster_template_id" {
