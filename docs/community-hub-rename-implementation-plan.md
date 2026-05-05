@@ -4,7 +4,7 @@ plan_id: community-hub-rename
 title: Community Hub Rename
 status: active
 created_at_utc: 2026-05-05T18:23:37Z
-updated_at_utc: 2026-05-05T19:04:14Z
+updated_at_utc: 2026-05-05T21:50:13Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -20,9 +20,9 @@ targets:
 
 ## Summary
 Rename the JS2 community JupyterHub slug from `ancillary` to `community`.
-Use `community` for repo paths, ArgoCD identifiers, Helm release names, and the
-default Magnum cluster name. Preserve `Ancillary` only when it means the
-OpenStack project or Zach Graber's JS2-wide community registry location.
+Use `community` for repo paths, ArgoCD identifiers, and Helm release names.
+Use `community-hub` as the Magnum cluster name. Preserve `Ancillary` only when
+it means the OpenStack project.
 
 ## Problem
 The community JupyterHub is currently named `ancillary` in docs, config paths,
@@ -34,7 +34,7 @@ names confusing.
 ## Success Criteria
 - [ ] Config repo uses `projects/community` for community hub values, charts, and secrets.
 - [ ] Config repo uses `infrastructure/opentofu/magnum/community` for the community hub cluster module.
-- [ ] Default Magnum cluster name is `community-jhub`.
+- [ ] Default Magnum cluster name is `community-hub`.
 - [ ] Monitoring implementation plan is renamed to `docs/community-monitoring-implementation-plan.md` and its frontmatter uses `community-monitoring`.
 - [ ] Docs use "Jetstream2 community hub" for the hub and preserve "Ancillary OpenStack project" only for literal project-location references.
 - [ ] GitOps repo uses `argo/apps/community` and `argo/clusters/community`.
@@ -47,15 +47,15 @@ names confusing.
 - Live ArgoCD sync.
 - Magnum cluster creation, deletion, or rename.
 - Moving workloads between clusters.
-- Replacing the temporary registry cache with the JS2-wide community registry.
-- Changing OpenStack project names, credentials, allocation names, or Zach Graber's registry location.
+- Replacing the temporary registry cache with the Jetstream2 container image registry.
+- Changing OpenStack project names, credentials, allocation names, or Jetstream2 container image registry location.
 - Merging any MR.
 
 ## Constraints
 - Read and follow workspace and repo `AGENTS.md` before editing.
 - Use git worktrees and keep primary checkouts clean except explicit fast-forward pulls.
 - Fast-forward `config/main` and `gitops/main` before starting implementation work.
-- Stop and report if a live Magnum cluster named `ancillary-community-jhub` exists.
+- Stop and report if a live Magnum cluster named `ancillary-community-jhub` or `community-jhub` exists.
 - Do not merge any MR without explicit user instruction.
 - Never use Docker Hub registry for new container image sources.
 - Use repo-relative paths in docs, plan evidence, and MR text.
@@ -77,14 +77,14 @@ Red Test:
 
 Green Test:
 - Config and GitOps main branches are fast-forwarded to remote `main`.
-- No live Magnum cluster named `ancillary-community-jhub` exists, or implementation is stopped with evidence.
-- Every remaining `Ancillary` reference is classified as literal OpenStack project or JS2-wide registry context.
+- No live Magnum cluster named `ancillary-community-jhub` or `community-jhub` exists, or implementation is stopped with evidence.
+- Every remaining `Ancillary` reference is classified as literal OpenStack project context.
 
 Steps:
 - [ ] Fast-forward primary `config/main` and `gitops/main`.
 - [ ] Create implementation worktrees from current `main`.
 - [ ] Verify config MR https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/47 and GitOps MR https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/17 merge commits are present.
-- [ ] Check Magnum clusters for `ancillary-community-jhub`.
+- [ ] Check Magnum clusters for `ancillary-community-jhub` and `community-jhub`.
 - [ ] Inventory `ancillary` and `Ancillary` references in config and gitops.
 - [ ] Record preserved literal `Ancillary OpenStack project` references in this plan.
 
@@ -100,12 +100,14 @@ Status: pending
 Red Test:
 - `test -d projects/ancillary` succeeds and `test -d projects/community` fails.
 - `test -d infrastructure/opentofu/magnum/ancillary` succeeds and `test -d infrastructure/opentofu/magnum/community` fails.
-- `rg -n 'projects/ancillary|magnum/ancillary|ancillary-community-jhub|ancillary-monitoring|Ancillary community' docs projects infrastructure` returns hub-name matches.
+- `rg -n 'projects/ancillary|magnum/ancillary|ancillary-community-jhub|ancillary-monitoring|Ancillary community' docs projects infrastructure --glob '!docs/community-hub-rename-implementation-plan.md'` returns hub-name matches.
+- `rg -n 'community-jhub' infrastructure/opentofu/magnum` returns cluster-name matches if any transitional cluster name was introduced.
 
 Green Test:
 - `test -d projects/community` succeeds and `test -d projects/ancillary` fails.
 - `test -d infrastructure/opentofu/magnum/community` succeeds and `test -d infrastructure/opentofu/magnum/ancillary` fails.
-- `rg -n 'projects/ancillary|magnum/ancillary|ancillary-community-jhub|ancillary-monitoring|Ancillary community' docs projects infrastructure` returns no disallowed matches.
+- `rg -n 'projects/ancillary|magnum/ancillary|ancillary-community-jhub|ancillary-monitoring|Ancillary community' docs projects infrastructure --glob '!docs/community-hub-rename-implementation-plan.md'` returns no disallowed matches.
+- `rg -n 'community-jhub' infrastructure/opentofu/magnum` returns no matches.
 
 Steps:
 - [ ] Move `projects/ancillary` to `projects/community`.
@@ -114,7 +116,7 @@ Steps:
 - [ ] Update monitoring plan frontmatter `plan_id`, title, headings, local path, and commands to use `community`.
 - [ ] Update `docs/community-jupyterhub-plan.md` to use `community` for hub names and paths.
 - [ ] Update `projects/community/README.md` and chart metadata to use community hub language.
-- [ ] Change the default cluster name and examples from `ancillary-community-jhub` to `community-jhub`.
+- [ ] Change the default cluster name and examples from `ancillary-community-jhub` to `community-hub`.
 - [ ] Preserve `Ancillary OpenStack project` wording where it names the infrastructure project.
 
 Validation/Evidence:
@@ -212,12 +214,17 @@ Validation/Evidence:
 - 2026-05-05T19:02:04Z | added repeatable MR review lessons to config AGENTS.md | status=active | evidence=AGENTS.md
 - 2026-05-05T19:02:46Z | validated review fixes and rendered plan Markdown through GitLab | status=active | evidence=plan_doc.py valid true; git diff --check clean; rg review findings no matches; GitLab render resolved GitOps MR URL to the gitops project
 - 2026-05-05T19:04:14Z | rendered revised MR description through GitLab before update | status=active | evidence=GitLab /markdown render found Review Guidelines, valid true, and hubs/gitops
+- 2026-05-05T21:46:44Z | renamed the future registry target and Magnum cluster target | status=active | evidence=docs/community-hub-rename-implementation-plan.md
+- 2026-05-05T21:48:43Z | removed person-named registry wording from adjacent planning docs | status=active | evidence=docs/community-jupyterhub-plan.md; docs/ancillary-monitoring-implementation-plan.md; projects/ancillary/README.md
+- 2026-05-05T21:49:26Z | narrowed the transitional cluster-name scan to OpenTofu cluster files | status=active | evidence=docs/community-hub-rename-implementation-plan.md
+- 2026-05-05T21:50:13Z | validated and rendered changed Markdown through GitLab | status=active | evidence=plan_doc.py valid true for both plans; git diff --check clean; old registry wording scan no matches; GitLab /markdown rendered all changed Markdown files
 
 ## Validation
 Planned commands:
 ```bash
 plan_doc.py validate docs/community-hub-rename-implementation-plan.md
-rg -n 'projects/ancillary|magnum/ancillary|ancillary-community-jhub|ancillary-monitoring|Ancillary community' docs projects infrastructure
+rg -n 'projects/ancillary|magnum/ancillary|ancillary-community-jhub|ancillary-monitoring|Ancillary community' docs projects infrastructure --glob '!docs/community-hub-rename-implementation-plan.md'
+rg -n 'community-jhub' infrastructure/opentofu/magnum
 helm template community-jhub-test jupyterhub/jupyterhub --version 4.3.4 --namespace jhub --values projects/community/values/base.yaml --values projects/community/values/test.yaml
 helm template community-jhub-prod jupyterhub/jupyterhub --version 4.3.4 --namespace jhub --values projects/community/values/base.yaml --values projects/community/values/prod.yaml
 helm template community-registry-cache projects/community/charts/registry-cache --namespace registry-cache --values projects/community/values/registry-cache.yaml > /tmp/community-registry-cache.yaml
@@ -229,7 +236,7 @@ rg -n 'ancillary-hubs|ancillary-hub-apps|ancillary-registry-cache|argo/clusters/
 ```
 
 ## Risks
-- Risk: A live Magnum cluster already uses `ancillary-community-jhub`.
+- Risk: A live Magnum cluster already uses `ancillary-community-jhub` or `community-jhub`.
   Mitigation: Stop before changing cluster identity and ask for an explicit migration or alias decision.
 - Risk: GitOps branch references `projects/community` before config `main` contains that path.
   Mitigation: Merge config MR first, then branch GitOps from current `main`.

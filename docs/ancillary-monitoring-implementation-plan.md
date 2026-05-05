@@ -4,7 +4,7 @@ plan_id: ancillary-monitoring
 title: Ancillary Monitoring GitOps
 status: active
 created_at_utc: 2026-05-05T16:33:48Z
-updated_at_utc: 2026-05-05T17:50:44Z
+updated_at_utc: 2026-05-05T21:46:44Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -47,7 +47,7 @@ persistent storage unless explicitly constrained.
 - Public Grafana ingress, DNS, TLS, or external authentication.
 - Durable Prometheus/Grafana storage, Thanos, object-storage retention, or remote-write.
 - Alertmanager receivers, paging, Slack/email/webhook routing, and alert tuning.
-- Replacing the temporary registry-cache with the JS2-wide registry.
+- Replacing the temporary registry-cache with the Jetstream2 container image registry.
 
 ## Constraints
 - Read and follow the applicable workspace and repo `AGENTS.md` files before editing.
@@ -185,6 +185,8 @@ Validation/Evidence:
 - 2026-05-05T16:34:00Z | Replaced scaffold with decision-complete monitoring tranche plan. | status=active | evidence=local Markdown update pending validation
 - 2026-05-05T16:38:04Z | validated plan structure | status=active | evidence=plan_doc.py validate docs/ancillary-monitoring-implementation-plan.md -> valid true
 - 2026-05-05T17:50:44Z | removed operator-machine hardcoded paths from plan and runbook text | status=active | evidence=portable path scan against edited docs -> no local checkout paths
+- 2026-05-05T21:46:44Z | renamed future registry target to Jetstream2 container image registry | status=active | evidence=docs/ancillary-monitoring-implementation-plan.md
+
 ## Validation
 Planned commands:
 ```bash
