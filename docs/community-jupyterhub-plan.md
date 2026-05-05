@@ -150,16 +150,16 @@ Last updated: 2026-05-05
 ## Monitoring
 - [ ] Add `monitoring` namespace through GitOps.
 - [ ] Add ArgoCD app for `prometheus-community/kube-prometheus-stack`.
-- [ ] Pin `kube-prometheus-stack` chart version `84.3.0` unless superseded by an explicit update.
-- [ ] Enable Prometheus.
-- [ ] Enable Grafana.
-- [ ] Enable node exporter.
-- [ ] Enable kube-state-metrics.
-- [ ] Enable default dashboards.
-- [ ] Keep Prometheus storage ephemeral for v1.
-- [ ] Keep Grafana storage ephemeral for v1.
-- [ ] Disable external Alertmanager routing for v1.
-- [ ] Verify monitoring creates no PVCs.
+- [x] Pin `kube-prometheus-stack` chart version `84.3.0` unless superseded by an explicit update.
+- [x] Enable Prometheus.
+- [x] Enable Grafana.
+- [x] Enable node exporter.
+- [x] Enable kube-state-metrics.
+- [x] Enable default dashboards.
+- [x] Keep Prometheus storage ephemeral for v1.
+- [x] Keep Grafana storage ephemeral for v1.
+- [x] Disable external Alertmanager routing for v1.
+- [x] Verify monitoring creates no PVCs.
 - [ ] Verify cluster, node, pod, and JupyterHub metrics are visible.
 - [ ] Add follow-up for durable metrics through object storage, Thanos, or remote-write.
 
@@ -178,7 +178,7 @@ Last updated: 2026-05-05
 - [x] Run Helm template validation for JupyterHub values.
 - [x] Run Helm template validation for temporary registry-cache values.
 - [x] Run image-source validation for temporary registry-cache manifests.
-- [ ] Run Helm template validation for monitoring values.
+- [x] Run Helm template validation for monitoring values.
 - [ ] Verify no dynamic user PVCs are created.
 - [ ] Verify no monitoring PVCs are created.
 - [ ] Verify the only allowed JupyterHub PVC is the static Hub DB PVC.
@@ -209,4 +209,5 @@ Last updated: 2026-05-05
 - [x] 2026-04-29: Added renderable community JupyterHub values skeleton under `projects/community/`.
 - [x] 2026-04-29: Added CPU-only Community Hub OpenTofu scaffold in `infrastructure/opentofu/magnum/community/`.
 - [x] 2026-05-05: Renamed config-side community hub paths from `ancillary` to `community` and set target Magnum cluster name to `community-hub`.
+- [x] 2026-05-05: Added config-side monitoring values and encrypted Grafana admin values for `kube-prometheus-stack` `84.3.0`.
 - [x] 2026-04-29: Created tracking checklist and recorded current decisions.

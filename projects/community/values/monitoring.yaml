@@ -1,0 +1,54 @@
+crds:
+  enabled: true
+  upgradeJob:
+    enabled: false
+
+alertmanager:
+  enabled: false
+
+defaultRules:
+  rules:
+    alertmanager: false
+
+grafana:
+  enabled: true
+  defaultDashboardsEnabled: true
+  ingress:
+    enabled: false
+  persistence:
+    enabled: false
+  admin:
+    existingSecret: community-monitoring-grafana-admin
+    userKey: admin-user
+    passwordKey: admin-password
+  image:
+    registry: mirror.gcr.io
+    repository: grafana/grafana
+    tag: 13.0.1
+    pullPolicy: IfNotPresent
+  testFramework:
+    enabled: false
+  initChownData:
+    enabled: false
+
+prometheus:
+  enabled: true
+  prometheusSpec:
+    disableAlerting: true
+    retention: 6h
+    storageSpec: {}
+
+kubeStateMetrics:
+  enabled: true
+
+kube-state-metrics:
+  enabled: true
+
+nodeExporter:
+  enabled: true
+
+prometheus-node-exporter:
+  enabled: true
+
+prometheusOperator:
+  enabled: true

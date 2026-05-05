@@ -4,7 +4,7 @@ plan_id: community-monitoring
 title: Community Monitoring GitOps
 status: active
 created_at_utc: 2026-05-05T16:33:48Z
-updated_at_utc: 2026-05-05T22:39:11Z
+updated_at_utc: 2026-05-05T23:40:43Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -27,19 +27,19 @@ credentials.
 
 ## Problem
 The community JupyterHub plan requires cluster monitoring after bootstrap.
-After the pending GitOps rename, the Community Hub root/project will still have
-only the registry-cache application. Monitoring is not yet represented in config values, encrypted
+The Community Hub root/project currently has only the registry-cache
+application. Monitoring is not yet represented in config values, encrypted
 secrets, GitOps applications, or validation. A naive chart install is not
 acceptable because the Grafana dependency defaults to Docker Hub images and
 persistent storage unless explicitly constrained.
 
 ## Success Criteria
-- [ ] `projects/community/values/monitoring.yaml` renders `kube-prometheus-stack` `84.3.0`.
-- [ ] `projects/community/secrets/monitoring.sops.yaml` decrypts and supplies Grafana admin credentials without plaintext secrets in Git.
-- [ ] Rendered monitoring manifests contain no Docker Hub images, no unqualified image names, and no `:latest` tags.
-- [ ] Rendered monitoring manifests create no `PersistentVolumeClaim` resources.
+- [x] `projects/community/values/monitoring.yaml` renders `kube-prometheus-stack` `84.3.0`.
+- [x] `projects/community/secrets/monitoring.sops.yaml` decrypts and supplies Grafana admin credentials without plaintext secrets in Git.
+- [x] Rendered monitoring manifests contain no Docker Hub images, no unqualified image names, and no `:latest` tags.
+- [x] Rendered monitoring manifests create no `PersistentVolumeClaim` resources.
 - [ ] GitOps has a Community Hub monitoring app and `monitoring` namespace destination wired into the cluster root.
-- [ ] `docs/community-jupyterhub-plan.md` reflects completed monitoring scaffold steps and remaining live-sync checks.
+- [x] `docs/community-jupyterhub-plan.md` reflects completed monitoring scaffold steps and remaining live-sync checks.
 - [ ] Both config and gitops MRs have rendered Markdown descriptions verified before publication or update.
 
 ## Out Of Scope
@@ -55,7 +55,7 @@ persistent storage unless explicitly constrained.
 - Do not merge any MR without explicit user instruction.
 - Never use Docker Hub registry for new container image sources.
 - Keep `monitoring_enabled = "false"` in Magnum/OpenTofu; monitoring is GitOps-managed.
-- Use SOPS with existing config repo AGE recipient policy for `projects/*/secrets`.
+- Use SOPS with `sops/.sops.yaml` AGE recipient policy for `projects/*/secrets`.
 - Config MR must merge before GitOps MR because GitOps tracks config `main`.
 - Verify Markdown rendering for MR descriptions/comments before creating or updating them.
 - Update this plan after every small implementation step with exact evidence.
@@ -65,7 +65,7 @@ persistent storage unless explicitly constrained.
 ### Part 1: Config Monitoring Values
 Goal: Add renderable monitoring values with explicit no-PVC and no-Docker-Hub defaults.
 
-Status: pending
+Status: done
 
 Red Test:
 - `test -f projects/community/values/monitoring.yaml` fails.
@@ -77,21 +77,23 @@ Green Test:
 - Rendered YAML has zero `PersistentVolumeClaim` resources.
 
 Steps:
-- [ ] Add `projects/community/values/monitoring.yaml`.
-- [ ] Set `alertmanager.enabled: false`.
-- [ ] Enable Grafana and default dashboards, but disable Grafana ingress and persistence.
-- [ ] Override Grafana image to `mirror.gcr.io/grafana/grafana:13.0.1`.
-- [ ] Disable Grafana test framework and init-chown jobs to avoid Docker Hub helper images.
-- [ ] Enable Prometheus with `retention: 6h` and no `storageSpec`.
-- [ ] Keep `crds.enabled: true` and `crds.upgradeJob.enabled: false`.
+- [x] Add `projects/community/values/monitoring.yaml`.
+- [x] Set `alertmanager.enabled: false`.
+- [x] Enable Grafana and default dashboards, but disable Grafana ingress and persistence.
+- [x] Override Grafana image to `mirror.gcr.io/grafana/grafana:13.0.1`.
+- [x] Disable Grafana test framework and init-chown jobs to avoid Docker Hub helper images.
+- [x] Enable Prometheus with `retention: 6h` and no `storageSpec`.
+- [x] Keep `crds.enabled: true` and `crds.upgradeJob.enabled: false`.
 
 Validation/Evidence:
-- Pending.
+- `helm template community-monitoring prometheus-community/kube-prometheus-stack --version 84.3.0 --namespace monitoring --values projects/community/values/monitoring.yaml --values /tmp/community-monitoring-secret.yaml > /tmp/community-monitoring.yaml` passed.
+- `python3 scripts/validate_image_sources.py /tmp/community-monitoring.yaml` passed.
+- Rendered YAML contained `116` docs and `0` `PersistentVolumeClaim` resources.
 
 ### Part 2: SOPS Grafana Admin Secret
 Goal: Add encrypted Grafana admin credentials consumed by the monitoring values.
 
-Status: pending
+Status: done
 
 Red Test:
 - `sops -d projects/community/secrets/monitoring.sops.yaml` fails because the file does not exist.
@@ -101,18 +103,19 @@ Green Test:
 - Decrypted YAML contains `grafana.admin.existingSecret`, `grafana.admin.userKey`, `grafana.admin.passwordKey`, and an `extraManifests` Secret or equivalent chart-supported secret source.
 
 Steps:
-- [ ] Create `projects/community/secrets/monitoring.sops.yaml`.
-- [ ] Generate a random Grafana admin password locally.
-- [ ] Store only encrypted secret material in Git.
-- [ ] Confirm the rendered Secret name matches `grafana.admin.existingSecret`.
+- [x] Create `projects/community/secrets/monitoring.sops.yaml`.
+- [x] Generate a random Grafana admin password locally.
+- [x] Store only encrypted secret material in Git.
+- [x] Confirm the rendered Secret name matches `grafana.admin.existingSecret`.
 
 Validation/Evidence:
-- Pending.
+- `sops -d projects/community/secrets/monitoring.sops.yaml > /tmp/community-monitoring-secret.yaml` passed.
+- Rendered YAML contained one Secret named `community-monitoring-grafana-admin`.
 
 ### Part 3: CMP And Documentation Updates
 Goal: Make Argo rendering support `prometheus-community/*` charts and keep docs/checklists current.
 
-Status: pending
+Status: done
 
 Red Test:
 - Existing CMP repo-add logic only handles `jupyterhub/*`, so `HELM_CHART=prometheus-community/kube-prometheus-stack` would not have the repo available.
@@ -122,13 +125,16 @@ Green Test:
 - Existing JupyterHub and registry-cache CMP dry-runs still render.
 
 Steps:
-- [ ] Update `docs/runbook.md` CMP snippet to add/update the Prometheus Community Helm repo when `HELM_CHART` starts with `prometheus-community/`.
-- [ ] Update `projects/community/README.md` with monitoring render instructions and credential requirements.
-- [ ] Update `docs/community-jupyterhub-plan.md` monitoring checkboxes and update log.
-- [ ] Run `plan_doc.py append-update` after this part to record evidence.
+- [x] Update `docs/runbook.md` CMP snippet to add/update the Prometheus Community Helm repo when `HELM_CHART` starts with `prometheus-community/`.
+- [x] Update `projects/community/README.md` with monitoring render instructions and credential requirements.
+- [x] Update `docs/community-jupyterhub-plan.md` monitoring checkboxes and update log.
+- [x] Record evidence in this plan after this part.
 
 Validation/Evidence:
-- Pending.
+- CMP-style local render for `HELM_CHART=prometheus-community/kube-prometheus-stack`, `HELM_VERSION=84.3.0`, `VALUES_1=projects/community/values/monitoring.yaml`, and `VALUES_2=projects/community/secrets/monitoring.sops.yaml` passed with local `SOPS_AGE_KEY_FILE`.
+- Existing JupyterHub CMP-style render for `jupyterhub/jupyterhub` chart `4.3.4` passed.
+- Existing registry-cache render passed.
+- GitLab Markdown rendered `docs/community-monitoring-implementation-plan.md`, `docs/community-jupyterhub-plan.md`, `docs/runbook.md`, and `projects/community/README.md`.
 
 ### Part 4: GitOps Monitoring App
 Goal: Add the ArgoCD Application and project/root wiring for monitoring after config support exists on `main`.
@@ -188,6 +194,9 @@ Validation/Evidence:
 - 2026-05-05T21:46:44Z | renamed future registry target to Jetstream2 container image registry | status=active | evidence=docs/community-monitoring-implementation-plan.md
 - 2026-05-05T22:30:45Z | renamed monitoring plan paths and identifiers to community | status=active | evidence=docs/community-monitoring-implementation-plan.md
 - 2026-05-05T22:39:11Z | clarified that GitOps community root/project rename is pending before monitoring work | status=active | evidence=docs/community-monitoring-implementation-plan.md
+- 2026-05-05T23:34:16Z | added config-side monitoring values, generated encrypted Grafana admin values, and updated CMP/docs | status=active | evidence=projects/community/values/monitoring.yaml; projects/community/secrets/monitoring.sops.yaml; docs/runbook.md; projects/community/README.md; docs/community-jupyterhub-plan.md
+- 2026-05-05T23:37:10Z | validated config-side monitoring render, image policy, no-PVC requirement, Grafana admin Secret, and CMP repo handling | status=active | evidence=helm template passed; image-source validation passed; rendered 116 docs with pvc_count=0 and grafana_admin_secret_count=1; CMP-style monitoring, JupyterHub, and registry-cache renders passed
+- 2026-05-05T23:40:43Z | rendered changed config Markdown through GitLab before commit | status=active | evidence=GitLab /markdown API returned non-empty HTML for monitoring plan, community JupyterHub plan, runbook, and community README
 
 ## Validation
 Planned commands:
