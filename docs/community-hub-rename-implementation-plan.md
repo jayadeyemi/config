@@ -4,7 +4,7 @@ plan_id: community-hub-rename
 title: Community Hub Rename
 status: active
 created_at_utc: 2026-05-05T18:23:37Z
-updated_at_utc: 2026-05-05T22:43:49Z
+updated_at_utc: 2026-05-05T23:10:37Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -37,11 +37,11 @@ names confusing.
 - [x] Default Magnum cluster name is `community-hub`.
 - [x] Monitoring implementation plan is renamed to `docs/community-monitoring-implementation-plan.md` and its frontmatter uses `community-monitoring`.
 - [x] Docs use "Jetstream2 community hub" for the hub and preserve "Ancillary OpenStack project" only for literal project-location references.
-- [ ] GitOps repo uses `argo/apps/community` and `argo/clusters/community`.
-- [ ] ArgoCD identifiers use `community-hubs`, `community-hub-apps`, and `community-registry-cache`.
-- [ ] GitOps source paths point to `projects/community/...`.
-- [ ] Validation scripts expect the renamed roots, apps, projects, and paths.
-- [ ] Config and GitOps MRs have Markdown descriptions rendered through GitLab before create or update.
+- [x] GitOps rename MR uses `argo/apps/community` and `argo/clusters/community`.
+- [x] GitOps rename MR uses `community-hubs`, `community-hub-apps`, and `community-registry-cache`.
+- [x] GitOps rename MR source paths point to `projects/community/...`.
+- [x] GitOps rename MR updates validation scripts to expect the renamed roots, apps, projects, and paths.
+- [x] Config and GitOps MRs have Markdown descriptions rendered through GitLab before create or update.
 
 ## Out Of Scope
 - Live ArgoCD sync.
@@ -154,8 +154,8 @@ Steps:
 - [x] Open the config MR and record the URL.
 
 Validation/Evidence:
-- `python3 /home/exouser/.codex/skills/implementation-plan/scripts/plan_doc.py validate docs/community-hub-rename-implementation-plan.md` returned `valid: true`.
-- `python3 /home/exouser/.codex/skills/implementation-plan/scripts/plan_doc.py validate docs/community-monitoring-implementation-plan.md` returned `valid: true`.
+- `plan_doc.py validate docs/community-hub-rename-implementation-plan.md` returned `valid: true`.
+- `plan_doc.py validate docs/community-monitoring-implementation-plan.md` returned `valid: true`.
 - `helm template community-jhub-test jupyterhub/jupyterhub --version 4.3.4 --namespace jhub --values projects/community/values/base.yaml --values projects/community/values/test.yaml >/tmp/community-jhub-test.yaml` passed.
 - `helm template community-jhub-prod jupyterhub/jupyterhub --version 4.3.4 --namespace jhub --values projects/community/values/base.yaml --values projects/community/values/prod.yaml >/tmp/community-jhub-prod.yaml` passed.
 - `helm template community-registry-cache projects/community/charts/registry-cache --namespace registry-cache --values projects/community/values/registry-cache.yaml >/tmp/community-registry-cache.yaml` passed.
@@ -172,7 +172,7 @@ Validation/Evidence:
 Goal: Rename GitOps-side paths, ArgoCD identifiers, source paths, and validation
 expectations after the config MR is merged.
 
-Status: pending
+Status: done
 
 Red Test:
 - `test -d argo/apps/ancillary` succeeds and `test -d argo/apps/community` fails.
@@ -185,22 +185,29 @@ Green Test:
 - `rg -n 'ancillary-hubs|ancillary-hub-apps|ancillary-registry-cache|argo/clusters/ancillary|argo/apps/ancillary|projects/ancillary' argo scripts` returns no matches.
 
 Steps:
-- [ ] Confirm the config MR merged and gitops `main` is current.
-- [ ] Move `argo/apps/ancillary` to `argo/apps/community`.
-- [ ] Move `argo/clusters/ancillary` to `argo/clusters/community`.
-- [ ] Rename root app `ancillary-hub-apps` to `community-hub-apps`.
-- [ ] Rename AppProject `ancillary-hubs` to `community-hubs`.
-- [ ] Rename Application `ancillary-registry-cache` to `community-registry-cache`.
-- [ ] Update GitOps source paths to `projects/community/...`.
-- [ ] Update `scripts/validate_cluster_roots.py` expected roots, projects, app dirs, and cluster bundles.
+- [x] Confirm the config MR merged and gitops `main` is current.
+- [x] Move `argo/apps/ancillary` to `argo/apps/community`.
+- [x] Move `argo/clusters/ancillary` to `argo/clusters/community`.
+- [x] Rename root app `ancillary-hub-apps` to `community-hub-apps`.
+- [x] Rename AppProject `ancillary-hubs` to `community-hubs`.
+- [x] Rename Application `ancillary-registry-cache` to `community-registry-cache`.
+- [x] Update GitOps source paths to `projects/community/...`.
+- [x] Update `scripts/validate_cluster_roots.py` expected roots, projects, app dirs, and cluster bundles.
 
 Validation/Evidence:
-- Pending.
+- Config MR https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/49 is merged.
+- `git -C gitops pull --ff-only` returned already up to date.
+- `test -d argo/apps/community` passed.
+- `test -d argo/clusters/community` passed.
+- `test ! -d argo/apps/ancillary` passed.
+- `test ! -d argo/clusters/ancillary` passed.
+- `rg -n 'ancillary-hubs|ancillary-hub-apps|ancillary-registry-cache|argo/clusters/ancillary|argo/apps/ancillary|projects/ancillary|Ancillary community|Zach Graber|JS2-wide' argo scripts` returned no matches.
+- `rg -n 'ancillary|Ancillary' argo scripts` returned no matches.
 
 ### Part 5: GitOps Validation And MR
 Goal: Prove the GitOps rename is safe and publish a GitOps MR without merging.
 
-Status: pending
+Status: done
 
 Red Test:
 - GitOps rename branch has no MR.
@@ -212,15 +219,24 @@ Green Test:
 - GitOps MR exists against `main`, includes validation evidence, and its Markdown description was rendered through GitLab before create or update.
 
 Steps:
-- [ ] Run `python3 scripts/validate_cluster_roots.py`.
-- [ ] Run `kubectl kustomize argo/clusters/community`.
-- [ ] Run final `rg` scan for disallowed GitOps-side `ancillary` references.
-- [ ] Commit and push the GitOps branch.
-- [ ] Render GitOps MR Markdown through GitLab.
-- [ ] Open the GitOps MR and record the URL.
+- [x] Run `python3 scripts/validate_cluster_roots.py`.
+- [x] Run `kubectl kustomize argo/clusters/community`.
+- [x] Run final `rg` scan for disallowed GitOps-side `ancillary` references.
+- [x] Commit and push the GitOps branch.
+- [x] Render GitOps MR Markdown through GitLab.
+- [x] Open the GitOps MR and record the URL.
 
 Validation/Evidence:
-- Pending.
+- `python3 scripts/validate_cluster_roots.py` passed.
+- `kubectl kustomize argo/clusters/community` rendered `community-hubs` and `community-registry-cache` with `projects/community/...` source paths.
+- `git diff --check` passed.
+- `rg -n 'ancillary-hubs|ancillary-hub-apps|ancillary-registry-cache|argo/clusters/ancillary|argo/apps/ancillary|projects/ancillary|Ancillary community|Zach Graber|JS2-wide' argo scripts` returned no matches.
+- `rg -n 'ancillary|Ancillary' argo scripts` returned no matches.
+- Config checkout: `test -d projects/community` passed.
+- Config checkout: `test -f projects/community/charts/registry-cache/Chart.yaml` passed.
+- Config checkout: `test -f projects/community/values/registry-cache.yaml` passed.
+- `glab api markdown -F text=@/tmp/community-hub-gitops-rename-mr.md -F gfm=true -f project=jetstream-cloud/jetstream2/eot/hubs/gitops` returned rendered HTML before MR creation.
+- GitOps MR opened: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/18.
 
 ## Step Log
 - 2026-05-05T18:23:37Z | Plan created. | status=draft | evidence=local draft
@@ -240,6 +256,7 @@ Validation/Evidence:
 - 2026-05-05T22:37:30Z | completed config-side validation for renamed community paths and cluster name | status=active | evidence=plan_doc.py valid true for both plans; Helm test/prod/registry-cache renders passed; helm lint passed with informational notes only; image-source validation passed; terraform validate passed outside sandbox; final stale-name scans returned no matches
 - 2026-05-05T22:39:11Z | fixed review issues found during diff readback before commit | status=active | evidence=removed stale historical ancillary worktree label from docs/community-jupyterhub-plan.md; clarified pending GitOps rename in docs/community-monitoring-implementation-plan.md
 - 2026-05-05T22:43:49Z | pushed config rename branch and opened config MR after GitLab Markdown rendering | status=active | evidence=https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/49; validation=GitLab /markdown API returned rendered HTML before MR creation
+- 2026-05-05T23:10:37Z | completed GitOps rename branch and opened GitOps MR after GitLab Markdown rendering | status=active | evidence=https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/18; validation=validate_cluster_roots passed; kubectl kustomize argo/clusters/community rendered community-hubs and community-registry-cache; stale-name scans returned no matches; GitLab /markdown API returned rendered HTML before MR creation
 
 ## Validation
 Planned commands:
@@ -271,7 +288,8 @@ rg -n 'ancillary-hubs|ancillary-hub-apps|ancillary-registry-cache|argo/clusters/
 - Local Markdown: canonical at `docs/community-hub-rename-implementation-plan.md`.
 - Plan MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/48.
 - Config rename MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/49.
-- Future GitOps rename MR: draft from this plan after config MR merge and validation; render Markdown before create or update.
+- GitOps rename MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/18.
+- Future plan status MR: record GitOps MR merge after the operator merges it.
 
 ## Handoff
 Next agent must update this plan after every small step, record exact validation
