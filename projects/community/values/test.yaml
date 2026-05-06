@@ -1,6 +1,6 @@
 hub:
   config:
-    GenericOAuthenticator:
+    CILogonOAuthenticator:
       oauth_callback_url: https://hub-test.jetstream-cloud.org/hub/oauth_callback
   loadRoles:
     binder-service-role:

@@ -1,0 +1,34 @@
+To: help@cilogon.org
+Cc: rcsadm@iu.edu, jsadmin@iu.edu
+Subject: ACCESS OIDC client management
+
+Hello CILogon team,
+
+Please grant ACCESS COmanage OIDC client-management access for Jetstream2 DataHub & Workbench.
+
+We are deploying an ACCESS/CILogon-backed Jetstream2 community service.
+
+Service name: Jetstream2 DataHub & Workbench
+Affiliation: Service Provider
+ACCESS IdP: https://access-ci.org/idp
+Scopes: openid, email, org.cilogon.userinfo
+
+Owner of record: jsadmin@iu.edu
+Operational contacts: rcsadm@iu.edu, jsadmin@iu.edu
+
+Test client:
+Name: Jetstream2 DataHub & Workbench Test
+Service URL: https://hub-test.jetstream-cloud.org/
+Callback URL: https://hub-test.jetstream-cloud.org/hub/oauth_callback
+
+Production client:
+Name: Jetstream2 DataHub & Workbench
+Service URL: https://hub.jetstream-cloud.org/
+Callback URL: https://hub.jetstream-cloud.org/hub/oauth_callback
+
+We submitted direct CILogon client registration requests for both clients on 2026-05-06. If those requests are associated with a different initial contact, please set jsadmin@iu.edu as the owner of record for both clients.
+
+We also need ACCESS Registry OIDC Clients menu access / ACCESS OIDC client configuration v1 for ongoing management.
+
+Thank you,
+Jetstream2 team

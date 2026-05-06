@@ -12,19 +12,19 @@ hub:
       allowed_users: []
       allow_all: false
       enable_auth_state: true
-    GenericOAuthenticator:
+    CILogonOAuthenticator:
       login_service: ACCESS
-      authorize_url: https://cilogon.org/authorize
-      token_url: https://cilogon.org/oauth2/token
-      userdata_url: https://cilogon.org/oauth2/userinfo
-      username_claim: sub
       scope:
         - openid
         - email
-        - profile
         - org.cilogon.userinfo
+      idps:
+        https://access-ci.org/idp:
+          default: true
+          username_derivation:
+            username_claim: eppn
     JupyterHub:
-      authenticator_class: generic-oauth
+      authenticator_class: cilogon
   nodeSelector:
     capi.stackhpc.com/node-group: default-worker
 

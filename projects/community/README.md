@@ -1,7 +1,8 @@
-# Community Hub Values
+# Jetstream2 DataHub & Workbench Values
 
 This directory contains the initial JupyterHub values scaffold for the
-Jetstream2 community hub.
+Jetstream2 DataHub & Workbench. JupyterHub is the implementation substrate;
+the user-facing service name is `Jetstream2 DataHub & Workbench`.
 
 The ACCESS-backed scaffold is renderable for review, but it is not deployable
 until the missing external inputs below are supplied through encrypted overlays
@@ -253,8 +254,9 @@ Smoke test after a live upgrade:
 
 ## Required Before Deployment
 
-- ACCESS/CILogon OAuth client ID and client secret in a SOPS-encrypted values
-  file before ACCESS-backed test or prod deploy.
+- CILogon OAuth client ID and client secret in a SOPS-encrypted values file
+  before ACCESS-backed test or prod deploy. Request direct CILogon clients as
+  `Jetstream2 DataHub & Workbench Test` and `Jetstream2 DataHub & Workbench`.
 - ACCESS-backed `hub.cookieSecret` and `proxy.secretToken` in a SOPS-encrypted
   values file before ACCESS-backed test or prod deploy.
 - Manual allowlist and admin user list before ACCESS-backed v1 access control.
