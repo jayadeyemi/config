@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: community-hub-test-hub-db
+  labels:
+    app.kubernetes.io/name: community-jhub-test
+    app.kubernetes.io/component: hub-db
+    jetstream-cloud.org/hub: community
+spec:
+  capacity:
+    storage: 1Gi
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  volumeMode: Filesystem
+  claimRef:
+    namespace: jhub-test
+    name: hub-db-dir
+  csi:
+    driver: cinder.csi.openstack.org
+    volumeHandle: 0745700d-0f04-4d08-9a44-e27705f6d816
+    fsType: ext4

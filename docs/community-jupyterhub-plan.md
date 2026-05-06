@@ -129,15 +129,15 @@ Last updated: 2026-05-06
 - [ ] Run one canary node-level pull through the cache before any image rewrite or runtime mirror adoption.
 
 ## Static Hub DB PVC
-- [ ] Create a small static PV for the Hub SQLite database.
-- [ ] Create a matching PVC in the hub namespace.
-- [ ] Set PVC `storageClassName: ""` so Kubernetes does not dynamically provision it.
+- [x] Create a small static PV for the Hub SQLite database.
+- [x] Create a matching PVC in the hub namespace.
+- [x] Set PVC `storageClassName: ""` so Kubernetes does not dynamically provision it.
 - [x] Configure `hub.db.type: sqlite-pvc`.
 - [x] Configure `hub.db.pvc.storageClassName: ""`.
 - [x] Verify rendered `hub-test` Hub DB PVC is `hub-db-dir` with `storageClassName: ""`.
-- [ ] Create Cinder volume `community-hub-test-hub-db` after kube API reachability is restored.
-- [ ] Bind the Hub DB PVC to the static PV.
-- [ ] Verify only the Hub DB PVC exists after hub deployment.
+- [x] Create Cinder volume `community-hub-test-hub-db` after kube API reachability is restored.
+- [x] Bind the Hub DB PVC to the static PV.
+- [x] Verify only the Hub DB PVC exists after hub deployment.
 - [ ] Add a deferred follow-up item for Litestream replication to object storage.
 
 ## GitOps Wiring
@@ -189,13 +189,13 @@ Last updated: 2026-05-06
 - [x] Run Helm template validation for monitoring values.
 - [ ] Verify no dynamic user PVCs are created.
 - [ ] Verify no monitoring PVCs are created.
-- [ ] Verify the only allowed JupyterHub PVC is the static Hub DB PVC.
+- [x] Verify the only allowed JupyterHub PVC is the static Hub DB PVC.
 - [x] Render `hub-test` Helm smoke values and verify no dynamic user PVCs.
 - [x] Render `hub-test` Helm smoke values and verify the only PVC is `hub-db-dir`.
 - [ ] Verify login with an allowlisted ACCESS/CILogon user.
-- [ ] Verify login with Dummy auth during direct Helm `hub-test` smoke.
+- [x] Verify login with Dummy auth during direct Helm `hub-test` smoke.
 - [ ] Verify non-allowlisted user is denied.
-- [ ] Verify CPU profile spawn.
+- [x] Verify CPU profile spawn.
 - [ ] Verify GPU profile spawn if GPU profile is in launch scope.
 - [ ] Verify notebook save, rename, delete, checkpoint, and reopen.
 - [ ] Verify notebook persistence after user server restart.
@@ -224,4 +224,5 @@ Last updated: 2026-05-06
 - [x] 2026-05-06: Provisioned live `community-hub` Magnum cluster with `3` Ready control-plane nodes, `1` Ready default worker, and `1` Ready `user-cpu` worker.
 - [x] 2026-05-06: Bootstrapped Argo CD; first `community-monitoring` sync found CMP CRD rendering and AppProject destination fixes.
 - [x] 2026-05-06: Added direct Helm `hub-test` smoke overlay with Dummy auth and encrypted smoke secrets; live Helm deploy waits on kube API reachability and static Cinder PV creation.
+- [x] 2026-05-06: Restored Community Hub API FIP association, deployed `community-jhub-test` with Helm, bound static Hub DB PV, and verified public Dummy-auth login plus CPU profile spawn.
 - [x] 2026-04-29: Created tracking checklist and recorded current decisions.
