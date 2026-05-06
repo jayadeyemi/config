@@ -4,7 +4,7 @@ plan_id: community-hub-test-dns-tls
 title: Community Hub Test DNS TLS Smoke
 status: done
 created_at_utc: 2026-05-06T13:32:53Z
-updated_at_utc: 2026-05-06T13:48:37Z
+updated_at_utc: 2026-05-06T13:51:52Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -14,7 +14,7 @@ targets:
   github_issue: null
   gitlab_issue: null
   github_pr: null
-  gitlab_mr: null
+  gitlab_mr: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/57
 ---
 # Community Hub Test DNS TLS Smoke
 
@@ -199,6 +199,7 @@ Validation/Evidence:
 - 2026-05-06T13:46:12Z | fixed URL formatting from writing-style linter warnings | status=done | evidence=URLs use bare GitLab Markdown style instead of code font
 - 2026-05-06T13:46:52Z | fixed remaining backticked URL style warnings in touched docs | status=done | evidence=`docs/community-jupyterhub-plan.md`; `projects/community/README.md`
 - 2026-05-06T13:48:37Z | rendered changed Markdown files and MR description through GitLab Markdown API | status=done | evidence=implementation plan, main tracker, README, and MR description rendered non-empty HTML with expected headings
+- 2026-05-06T13:51:52Z | opened GitLab MR for the DNS/TLS smoke artifacts | status=done | evidence=https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/57
 
 ## Validation
 Completed repo-side commands:
@@ -282,7 +283,7 @@ Live outcomes:
 
 ## Publish Targets
 - Local Markdown: canonical.
-- GitLab MR: pending.
+- GitLab MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/57
 
 ## Handoff
 Current target is a repo MR plus live smoke evidence for
