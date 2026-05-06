@@ -24,6 +24,9 @@ Last updated: 2026-05-06
 - [x] Use a temporary in-cluster registry cache for this hub until the Jetstream2 container image registry is ready to consume.
 - [x] Treat the Jetstream2 container image registry as the future integration target, not as part of this tranche.
 - [x] Ban Docker Hub image sources, unqualified image names, and `:latest` tags in new registry-cache manifests.
+- [x] Deploy `hub-test` with direct Helm until the JupyterHub path is stable enough for GitOps.
+- [x] Use Dummy auth for the first `hub-test` smoke.
+- [x] Use a static Cinder-backed PV for the first `hub-test` Hub DB PVC.
 
 ## Worktree Setup
 - [x] Confirm primary `config` checkout is clean on `main`.
@@ -72,10 +75,13 @@ Last updated: 2026-05-06
 - [x] Add community hub values under a new project directory.
 - [x] Configure ACCESS/CILogon OIDC with `GenericOAuthenticator`.
 - [ ] Store OAuth client ID and client secret in SOPS.
-- [ ] Store `hub.cookieSecret` in SOPS.
-- [ ] Store `proxy.secretToken` in SOPS.
+- [x] Store `hub-test` smoke `hub.cookieSecret` in SOPS.
+- [x] Store `hub-test` smoke `proxy.secretToken` in SOPS.
+- [ ] Store ACCESS-backed `hub.cookieSecret` in SOPS for test and prod.
+- [ ] Store ACCESS-backed `proxy.secretToken` in SOPS for test and prod.
 - [ ] Configure manual allowed users for v1.
 - [ ] Configure admin users for v1.
+- [x] Configure Dummy auth admin and allowed user for Helm-only `hub-test` smoke.
 - [x] Set `singleuser.storage.type: none`.
 - [ ] Make the user home area clearly object-storage-backed, not PVC-backed.
 - [ ] Add user-facing banner or starter notebook that explains persistent object storage versus ephemeral local scratch.
@@ -128,6 +134,8 @@ Last updated: 2026-05-06
 - [ ] Set PVC `storageClassName: ""` so Kubernetes does not dynamically provision it.
 - [x] Configure `hub.db.type: sqlite-pvc`.
 - [x] Configure `hub.db.pvc.storageClassName: ""`.
+- [x] Verify rendered `hub-test` Hub DB PVC is `hub-db-dir` with `storageClassName: ""`.
+- [ ] Create Cinder volume `community-hub-test-hub-db` after kube API reachability is restored.
 - [ ] Bind the Hub DB PVC to the static PV.
 - [ ] Verify only the Hub DB PVC exists after hub deployment.
 - [ ] Add a deferred follow-up item for Litestream replication to object storage.
@@ -182,7 +190,10 @@ Last updated: 2026-05-06
 - [ ] Verify no dynamic user PVCs are created.
 - [ ] Verify no monitoring PVCs are created.
 - [ ] Verify the only allowed JupyterHub PVC is the static Hub DB PVC.
+- [x] Render `hub-test` Helm smoke values and verify no dynamic user PVCs.
+- [x] Render `hub-test` Helm smoke values and verify the only PVC is `hub-db-dir`.
 - [ ] Verify login with an allowlisted ACCESS/CILogon user.
+- [ ] Verify login with Dummy auth during direct Helm `hub-test` smoke.
 - [ ] Verify non-allowlisted user is denied.
 - [ ] Verify CPU profile spawn.
 - [ ] Verify GPU profile spawn if GPU profile is in launch scope.
@@ -212,4 +223,5 @@ Last updated: 2026-05-06
 - [x] 2026-05-05: Added config-side monitoring values and encrypted Grafana admin values for `kube-prometheus-stack` `84.3.0`.
 - [x] 2026-05-06: Provisioned live `community-hub` Magnum cluster with `3` Ready control-plane nodes, `1` Ready default worker, and `1` Ready `user-cpu` worker.
 - [x] 2026-05-06: Bootstrapped Argo CD; first `community-monitoring` sync found CMP CRD rendering and AppProject destination fixes.
+- [x] 2026-05-06: Added direct Helm `hub-test` smoke overlay with Dummy auth and encrypted smoke secrets; live Helm deploy waits on kube API reachability and static Cinder PV creation.
 - [x] 2026-04-29: Created tracking checklist and recorded current decisions.
