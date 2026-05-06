@@ -10,3 +10,49 @@ proxy:
       - hub-test.jetstream-cloud.org
     letsencrypt:
       contactEmail: jupist@iu.edu
+
+singleuser:
+  profileList:
+    - display_name: "CPU Environment"
+      description: "General-purpose CPU environment for the Jetstream2 community hub"
+      default: true
+      kubespawner_override:
+        image: quay.io/jupyter/scipy-notebook:python-3.13.12
+        image_pull_policy: IfNotPresent
+        cpu_guarantee: 1
+        cpu_limit: 2
+        mem_guarantee: 4G
+        mem_limit: 8G
+        extra_pod_config:
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: capi.stackhpc.com/node-group
+                        operator: In
+                        values:
+                          - user-cpu
+    - display_name: "OpenCode Environment"
+      slug: opencode
+      description: "Browser terminal with OpenCode for Jetstream2 models"
+      kubespawner_override:
+        image: registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode@sha256:3c53048098cb3a2acd02f75b2fa65ed8a53cd610c40694b819f0d57f5e492f9f
+        image_pull_policy: IfNotPresent
+        default_url: /proxy/7681/
+        cpu_guarantee: 1
+        cpu_limit: 2
+        mem_guarantee: 4G
+        mem_limit: 8G
+        extra_labels:
+          community-profile: opencode
+        extra_pod_config:
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: capi.stackhpc.com/node-group
+                        operator: In
+                        values:
+                          - user-cpu
