@@ -1,11 +1,12 @@
 # Community Hub Values
 
 This directory contains the initial JupyterHub values scaffold for the
-Jetstream2 community hub in the Ancillary OpenStack project.
+Jetstream2 community hub.
 
-The scaffold is renderable for review, but it is not deployable until the
-missing external inputs below are supplied through encrypted overlays and
-cluster resources.
+The ACCESS-backed scaffold is renderable for review, but it is not deployable
+until the missing external inputs below are supplied through encrypted overlays
+and cluster resources. Use the Helm-only `hub-test` smoke overlay first while
+the JupyterHub path stabilizes.
 
 ## Helm Chart
 
@@ -17,6 +18,7 @@ cluster resources.
 
 - `values/base.yaml`: shared CPU-only hub baseline
 - `values/test.yaml`: `hub-test.jetstream-cloud.org`
+- `values/test-helm-smoke.yaml`: temporary Dummy-auth HTTP smoke overlay
 - `values/prod.yaml`: `hub.jetstream-cloud.org`
 - `values/registry-cache.yaml`: temporary in-cluster registry-cache values
 - `values/monitoring.yaml`: `kube-prometheus-stack` values for cluster monitoring
@@ -24,11 +26,16 @@ cluster resources.
 Render examples:
 
 ```bash
+tmpdir="$(mktemp -d)"
+trap 'rm -rf "$tmpdir"' EXIT
+sops -d projects/community/secrets/test.sops.yaml > "$tmpdir/test-secret.yaml"
 helm template community-jhub-test jupyterhub/jupyterhub \
   --version 4.3.4 \
   --namespace jhub-test \
   --values projects/community/values/base.yaml \
-  --values projects/community/values/test.yaml
+  --values projects/community/values/test.yaml \
+  --values projects/community/values/test-helm-smoke.yaml \
+  --values "$tmpdir/test-secret.yaml"
 
 helm template community-jhub-prod jupyterhub/jupyterhub \
   --version 4.3.4 \
@@ -49,13 +56,33 @@ helm template community-monitoring prometheus-community/kube-prometheus-stack \
   --values /tmp/community-monitoring-secret.yaml
 ```
 
+## Temporary Helm Smoke
+
+Deploy `hub-test` with direct Helm until the JupyterHub path is stable enough
+for GitOps. The smoke overlay uses:
+
+- Dummy auth with one admin and allowed test user.
+- `proxy.https.enabled=false` for LoadBalancer-IP HTTP smoke.
+- `singleuser.storage.type: none`, so user pods do not create PVCs.
+- `hub.db.type: sqlite-pvc` with `storageClassName: ""`, so the Hub DB PVC
+  must bind to a static PV.
+- encrypted smoke secrets in `projects/community/secrets/test.sops.yaml`.
+
+Do not run the live Helm install until these checks pass:
+
+- the refreshed Magnum kubeconfig can reach `/readyz`;
+- Cinder volume `community-hub-test-hub-db` exists;
+- a static PV with the real Cinder volume UUID is applied;
+- rendered manifests pass `scripts/validate_image_sources.py`;
+- rendered manifests contain only the Hub DB PVC.
+
 ## Required Before Deployment
 
 - ACCESS/CILogon OAuth client ID and client secret in a SOPS-encrypted values
-  file.
-- Real `hub.cookieSecret` and `proxy.secretToken` in a SOPS-encrypted values
-  file.
-- Manual allowlist and admin user list for v1 access control.
+  file before ACCESS-backed test or prod deploy.
+- ACCESS-backed `hub.cookieSecret` and `proxy.secretToken` in a SOPS-encrypted
+  values file before ACCESS-backed test or prod deploy.
+- Manual allowlist and admin user list before ACCESS-backed v1 access control.
 - Static PersistentVolume for the Hub SQLite database, matching the Hub DB PVC.
 - Object-storage container/bucket names for test and prod.
 - Rclone sidecar and secret design that prevents notebook containers from

@@ -1,0 +1,16 @@
+# Temporary Helm-only smoke overlay for hub-test.
+# Keep GitOps JupyterHub apps disabled until this path is stable.
+hub:
+  config:
+    Authenticator:
+      enable_auth_state: false
+      admin_users:
+        - admin
+      allowed_users:
+        - admin
+    JupyterHub:
+      authenticator_class: dummy
+
+proxy:
+  https:
+    enabled: false
