@@ -70,9 +70,10 @@ shred -u "$tmp_secrets"
 ## 5) Install ArgoCD
 
 ```bash
+ARGOCD_VERSION=v3.3.9
+
 kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f -
-kubectl create -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/crds/applicationset-crd.yaml || true
-kubectl apply -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
+kubectl apply --server-side=true -n argocd -f "https://raw.githubusercontent.com/argoproj/argo-cd/${ARGOCD_VERSION}/manifests/install.yaml"
 kubectl -n argocd rollout status deploy/argocd-server --timeout=600s
 kubectl -n argocd rollout status deploy/argocd-repo-server --timeout=600s
 ```
@@ -95,7 +96,7 @@ kubectl -n argocd patch deployment argocd-repo-server --type='json' -p='[
   {"op":"add","path":"/spec/template/spec/volumes/-","value":{"name":"sops-age","secret":{"secretName":"sops-age-key"}}},
   {"op":"add","path":"/spec/template/spec/initContainers/-","value":{
     "name":"install-sops",
-    "image":"quay.io/argoproj/argocd:v3.3.0",
+    "image":"quay.io/argoproj/argocd:v3.3.9",
     "securityContext":{"runAsUser":0,"runAsGroup":0},
     "command":["/bin/sh","-c"],
     "args":["set -e; apt-get update; apt-get install -y curl ca-certificates; mkdir -p /home/argocd/.local/bin; curl -L -o /home/argocd/.local/bin/sops https://github.com/getsops/sops/releases/download/v3.9.4/sops-v3.9.4.linux.amd64; chmod +x /home/argocd/.local/bin/sops;"],
@@ -172,7 +173,7 @@ data:
               helm repo add prometheus-community https://prometheus-community.github.io/helm-charts >/dev/null
               helm repo update >/dev/null
             fi
-            helm_args=(template "$ARGOCD_APP_NAME" "$HELM_CHART" --namespace "$ARGOCD_APP_NAMESPACE")
+            helm_args=(template "$ARGOCD_APP_NAME" "$HELM_CHART" --namespace "$ARGOCD_APP_NAMESPACE" --include-crds)
             if [ -n "$HELM_VERSION" ]; then
               helm_args+=(--version "$HELM_VERSION")
             fi
@@ -188,15 +189,16 @@ kubectl -n argocd patch deployment argocd-repo-server --type='json' -p='[
   {"op":"add","path":"/spec/template/spec/volumes/-","value":{"name":"cmp-tmp","emptyDir":{}}},
   {"op":"add","path":"/spec/template/spec/containers/-","value":{
     "name":"argocd-cmp-server",
-    "image":"quay.io/argoproj/argocd:v3.3.0",
-    "command":["/usr/local/bin/argocd-cmp-server"],
+    "image":"quay.io/argoproj/argocd:v3.3.9",
+    "command":["/var/run/argocd/argocd-cmp-server"],
     "securityContext":{"runAsNonRoot":true,"runAsUser":999},
     "volumeMounts":[
       {"name":"cmp-config","mountPath":"/home/argocd/cmp-server/config"},
       {"name":"cmp-tmp","mountPath":"/tmp"},
       {"name":"custom-tools","mountPath":"/home/argocd/.local"},
       {"name":"sops-age","mountPath":"/home/argocd/.config/sops/age","readOnly":true},
-      {"name":"plugins","mountPath":"/home/argocd/cmp-server/plugins"}
+      {"name":"plugins","mountPath":"/home/argocd/cmp-server/plugins"},
+      {"name":"var-files","mountPath":"/var/run/argocd"}
     ]
   }}
 ]'

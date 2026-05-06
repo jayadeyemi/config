@@ -4,7 +4,7 @@ plan_id: community-monitoring
 title: Community Monitoring GitOps
 status: active
 created_at_utc: 2026-05-05T16:33:48Z
-updated_at_utc: 2026-05-06T00:35:47Z
+updated_at_utc: 2026-05-06T02:52:23Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -43,7 +43,6 @@ persistent storage unless explicitly constrained.
 - [x] Both config and gitops MRs have rendered Markdown descriptions verified before publication or update.
 
 ## Out Of Scope
-- Live ArgoCD sync or cluster deployment.
 - Public Grafana ingress, DNS, TLS, or external authentication.
 - Durable Prometheus/Grafana storage, Thanos, object-storage retention, or remote-write.
 - Alertmanager receivers, paging, Slack/email/webhook routing, and alert tuning.
@@ -74,7 +73,7 @@ Red Test:
 - A minimal chart render without overrides would include Docker Hub Grafana image defaults.
 
 Green Test:
-- `helm template community-monitoring prometheus-community/kube-prometheus-stack --version 84.3.0 --namespace monitoring --values projects/community/values/monitoring.yaml --values <decrypted-secret>` succeeds.
+- `helm template community-monitoring prometheus-community/kube-prometheus-stack --version 84.3.0 --namespace monitoring --include-crds --values projects/community/values/monitoring.yaml --values <decrypted-secret>` succeeds.
 - Rendered image scan passes `scripts/validate_image_sources.py`.
 - Rendered YAML has zero `PersistentVolumeClaim` resources.
 
@@ -197,6 +196,35 @@ Validation/Evidence:
 - Commit `7958df0` pushed to `feat/community-monitoring-config`.
 - Commit `e54efa8` pushed to `feat/community-monitoring-gitops`.
 
+### Part 6: Post-Merge Live Sync Fixes
+Goal: Fix blockers found during the first live `community-monitoring` sync.
+
+Status: active
+
+Red Test:
+- Manual `community-monitoring` sync fails with `one or more synchronization tasks are not valid`.
+
+Green Test:
+- `community-monitoring` syncs successfully after CRDs render and `kube-system` resources are permitted.
+
+Steps:
+- [x] Record the failed live sync evidence.
+- [x] Update live CMP rendering to pass `--include-crds`.
+- [x] Update `docs/runbook.md` so future CMP installs include Helm chart CRDs.
+- [x] Add `kube-system` to the Community Hub AppProject destinations in GitOps source.
+- [x] Update `scripts/validate_cluster_roots.py` expected Community Hub destinations.
+- [ ] Merge or otherwise apply the GitOps AppProject fix.
+- [ ] Retry manual `community-monitoring` sync.
+
+Validation/Evidence:
+- Failed sync reported missing `monitoring.coreos.com/PrometheusRule` and `monitoring.coreos.com/ServiceMonitor` CRDs.
+- Failed sync reported `namespace kube-system is not permitted in project 'community-hubs'`.
+- Live `argocd-cmp-cm` now renders with `helm template --include-crds`; `argocd-repo-server` rolled out after the update.
+- Local render with `--include-crds` returned `crds=10`, `servicemonitors=12`, `prometheusrules=34`, and `pvc=0`.
+- GitOps branch `fix/community-monitoring-sync` adds destination namespace `kube-system` to both Community Hub AppProject copies.
+- `python3 scripts/validate_cluster_roots.py` passed after the expected destination set included `kube-system`.
+- `kubectl kustomize argo/clusters/community` rendered destination `namespace: kube-system`.
+
 ## Step Log
 - 2026-05-05T16:33:48Z | Plan scaffold created with `plan_doc.py init`. | status=draft | evidence=docs/community-monitoring-implementation-plan.md
 - 2026-05-05T16:34:00Z | Replaced scaffold with decision-complete monitoring tranche plan. | status=active | evidence=local Markdown update pending validation
@@ -214,13 +242,15 @@ Validation/Evidence:
 - 2026-05-06T00:32:42Z | validated GitOps Community Hub monitoring app wiring | status=active | evidence=python3 scripts/validate_cluster_roots.py passed; kubectl kustomize argo/clusters/community rendered community-monitoring with manual sync
 - 2026-05-06T00:35:01Z | created GitOps monitoring MR and recorded publication evidence | status=active | evidence=https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/19
 - 2026-05-06T00:35:47Z | verified GitOps MR mergeability and pipeline | status=active | evidence=mergeable; pipeline https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/pipelines/2502777038 passed
+- 2026-05-06T02:47:45Z | first live manual sync failed after GitOps MR merge | status=active | evidence=missing Prometheus Operator CRDs and AppProject denied kube-system Services
+- 2026-05-06T02:52:23Z | fixed live CMP CRD rendering and prepared GitOps AppProject source fix | status=active | evidence=argocd-cmp-cm uses --include-crds; render crds=10 and pvc=0; GitOps validator passed with kube-system destination
 
 ## Validation
 Planned commands:
 ```bash
 plan_doc.py validate docs/community-monitoring-implementation-plan.md
 sops -d projects/community/secrets/monitoring.sops.yaml
-helm template community-monitoring prometheus-community/kube-prometheus-stack --version 84.3.0 --namespace monitoring --values projects/community/values/monitoring.yaml --values /tmp/community-monitoring-secret.yaml > /tmp/community-monitoring.yaml
+helm template community-monitoring prometheus-community/kube-prometheus-stack --version 84.3.0 --namespace monitoring --include-crds --values projects/community/values/monitoring.yaml --values /tmp/community-monitoring-secret.yaml > /tmp/community-monitoring.yaml
 python3 scripts/validate_image_sources.py /tmp/community-monitoring.yaml
 python3 - <<'EOF'
 from pathlib import Path
@@ -253,4 +283,6 @@ kubectl kustomize argo/clusters/community
 - Logseq/GitHub/GitLab issue projection: none unless explicitly requested.
 
 ## Handoff
-Next operator action after GitOps MR merge: sync `community-monitoring` in Argo CD, then verify app health, pods, services, CRDs, and absence of monitoring PVCs. Live cluster access is needed for that post-merge validation. OpenStack credentials are needed only if the kubeconfig must be refreshed from Magnum or cluster/nodegroup state must be inspected. Never merge any MR without explicit user instruction.
+Next operator action: merge or deliberately apply the GitOps AppProject fix for
+`kube-system`, then retry `community-monitoring` sync. Live CMP CRD rendering is
+already fixed. Never merge any MR without explicit user instruction.
