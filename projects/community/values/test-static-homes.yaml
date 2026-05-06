@@ -1,0 +1,49 @@
+# Helm-only storage overlay for hub-test.
+# Apply after test.yaml and the temporary Dummy-auth smoke overlay.
+hub:
+  config:
+    Authenticator:
+      allowed_users:
+        - admin
+        - alice
+        - bob
+
+singleuser:
+  storage:
+    type: static
+    static:
+      pvcName: community-jhub-user-homes
+      subPath: "{safe_username}"
+    homeMountPath: /home/jovyan
+  extraFiles:
+    community-storage-readme:
+      mountPath: /usr/local/share/community-jhub/README-community-storage.md
+      stringData: |
+        # Community Hub Storage
+
+        `/home/jovyan` is persistent user home storage. It is mounted from a
+        shared CephFS/Manila-backed filesystem, but each user pod receives only
+        that user's safe subdirectory.
+
+        Object storage is for scratch, export, VM interchange, and later
+        backups. It is not the authoritative notebook home in this test path.
+
+        Planned object-prefix layout:
+
+        - `scratch/users/{safe_username}/`
+        - `scratch/shared/`
+
+        Do not store OpenStack, object-store, or registry credentials in
+        notebooks or dotfiles.
+  lifecycleHooks:
+    postStart:
+      exec:
+        command:
+          - /bin/bash
+          - -lc
+          - |
+            target=/home/jovyan/README-community-storage.md
+            if [ ! -e "$target" ] && [ -w /home/jovyan ]; then
+              cp /usr/local/share/community-jhub/README-community-storage.md "$target"
+            fi
+            exit 0

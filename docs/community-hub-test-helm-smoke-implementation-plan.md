@@ -209,5 +209,5 @@ helm status community-jhub-test -n jhub-test
 
 ## Handoff
 `hub-test` is live through direct Helm at LoadBalancer IP `149.165.172.255`.
-Next work is DNS/TLS, ACCESS/OIDC, object-storage-backed user homes, and a
-GitOps promotion path after the Helm smoke remains stable.
+Next work is ACCESS/OIDC, static CephFS/Manila-backed user homes with object
+scratch/export, and a GitOps promotion path after the Helm smoke remains stable.
