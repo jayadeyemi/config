@@ -109,8 +109,8 @@ Last updated: 2026-05-06
 
 ## Container Image Registry And Cache
 - [x] Record future target: Jetstream2 container image registry.
-- [x] Link source tracking: ADR `https://gitlab.com/jetstream-cloud/jetstream2/project-management/-/wikis/ADRs/js2-container-registry`.
-- [x] Link source tracking: work item `https://gitlab.com/jetstream-cloud/jetstream2/project-management/-/work_items/273`.
+- [x] Link source tracking: ADR https://gitlab.com/jetstream-cloud/jetstream2/project-management/-/wikis/ADRs/js2-container-registry.
+- [x] Link source tracking: work item https://gitlab.com/jetstream-cloud/jetstream2/project-management/-/work_items/273.
 - [x] Defer direct integration with the Jetstream2 container image registry until its endpoint and consumption contract are provided.
 - [x] Add temporary in-cluster pull-through registry-cache chart under `projects/community/charts/registry-cache`.
 - [x] Configure temporary cache for `quay.io` and `ghcr.io`.
@@ -172,13 +172,13 @@ Last updated: 2026-05-06
 - [ ] Add follow-up for durable metrics through object storage, Thanos, or remote-write.
 
 ## DNS, TLS, And OAuth
-- [ ] Request or confirm `hub-test.jetstream-cloud.org` DNS.
+- [x] Request or confirm `hub-test.jetstream-cloud.org` DNS.
 - [ ] Request or confirm `hub.jetstream-cloud.org` DNS.
-- [ ] Point `hub-test.jetstream-cloud.org` at the test ingress/load-balancer target.
+- [x] Point `hub-test.jetstream-cloud.org` at the test ingress/load-balancer target.
 - [ ] Point `hub.jetstream-cloud.org` at the prod ingress/load-balancer target.
-- [ ] Register ACCESS/CILogon OIDC callback for test: `https://hub-test.jetstream-cloud.org/hub/oauth_callback`.
-- [ ] Register ACCESS/CILogon OIDC callback for prod: `https://hub.jetstream-cloud.org/hub/oauth_callback`.
-- [ ] Verify TLS certificate issuance for test.
+- [ ] Register ACCESS/CILogon OIDC callback for test: https://hub-test.jetstream-cloud.org/hub/oauth_callback.
+- [ ] Register ACCESS/CILogon OIDC callback for prod: https://hub.jetstream-cloud.org/hub/oauth_callback.
+- [x] Verify TLS certificate issuance for test.
 - [ ] Verify TLS certificate issuance for prod.
 
 ## Validation
@@ -187,7 +187,7 @@ Last updated: 2026-05-06
 - [x] Run Helm template validation for temporary registry-cache values.
 - [x] Run image-source validation for temporary registry-cache manifests.
 - [x] Run Helm template validation for monitoring values.
-- [ ] Verify no dynamic user PVCs are created.
+- [x] Verify no dynamic user PVCs are created.
 - [ ] Verify no monitoring PVCs are created.
 - [x] Verify the only allowed JupyterHub PVC is the static Hub DB PVC.
 - [x] Render `hub-test` Helm smoke values and verify no dynamic user PVCs.
@@ -203,7 +203,7 @@ Last updated: 2026-05-06
 - [ ] Verify rclone prefix isolation from inside a notebook.
 - [ ] Verify Prometheus targets are healthy.
 - [ ] Verify Grafana dashboards load.
-- [ ] Verify public HTTPS reaches JupyterHub.
+- [x] Verify public HTTPS reaches JupyterHub.
 
 ## Deferred Follow-Ups
 - [ ] Add Litestream replication for Hub SQLite DB to object storage.
@@ -225,4 +225,7 @@ Last updated: 2026-05-06
 - [x] 2026-05-06: Bootstrapped Argo CD; first `community-monitoring` sync found CMP CRD rendering and AppProject destination fixes.
 - [x] 2026-05-06: Added direct Helm `hub-test` smoke overlay with Dummy auth and encrypted smoke secrets; live Helm deploy waits on kube API reachability and static Cinder PV creation.
 - [x] 2026-05-06: Restored Community Hub API FIP association, deployed `community-jhub-test` with Helm, bound static Hub DB PV, and verified public Dummy-auth login plus CPU profile spawn.
+- [x] 2026-05-06: Added `hub-test` DNS/TLS smoke overlay and documented CNAME target `hub-test.ancillary.projects.jetstream-cloud.org` plus desired A target `149.165.172.255`.
+- [x] 2026-05-06: Updated `hub-test.ancillary.projects.jetstream-cloud.org` Designate A record to the live LoadBalancer IP `149.165.172.255`.
+- [x] 2026-05-06: Enabled Helm autohttps for `hub-test` and verified public HTTPS plus Dummy-auth login at https://hub-test.jetstream-cloud.org/user/admin/lab.
 - [x] 2026-04-29: Created tracking checklist and recorded current decisions.
