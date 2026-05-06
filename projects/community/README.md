@@ -22,6 +22,7 @@ the JupyterHub path stabilizes.
 - `values/prod.yaml`: `hub.jetstream-cloud.org`
 - `values/registry-cache.yaml`: temporary in-cluster registry-cache values
 - `values/monitoring.yaml`: `kube-prometheus-stack` values for cluster monitoring
+- `storage/hub-test-hub-db-pv.yaml`: static Cinder PV for `hub-test` Hub DB
 
 Render examples:
 
@@ -36,6 +37,19 @@ helm template community-jhub-test jupyterhub/jupyterhub \
   --values projects/community/values/test.yaml \
   --values projects/community/values/test-helm-smoke.yaml \
   --values "$tmpdir/test-secret.yaml"
+
+kubectl apply -f projects/community/storage/hub-test-hub-db-pv.yaml
+
+helm upgrade --install community-jhub-test jupyterhub/jupyterhub \
+  --version 4.3.4 \
+  --namespace jhub-test \
+  --create-namespace \
+  --values projects/community/values/base.yaml \
+  --values projects/community/values/test.yaml \
+  --values projects/community/values/test-helm-smoke.yaml \
+  --values "$tmpdir/test-secret.yaml" \
+  --wait \
+  --timeout 10m
 
 helm template community-jhub-prod jupyterhub/jupyterhub \
   --version 4.3.4 \
@@ -67,14 +81,26 @@ for GitOps. The smoke overlay uses:
 - `hub.db.type: sqlite-pvc` with `storageClassName: ""`, so the Hub DB PVC
   must bind to a static PV.
 - encrypted smoke secrets in `projects/community/secrets/test.sops.yaml`.
+- smoke-only anonymous XSRF source-IP CIDR handling, because Octavia and
+  kube-proxy can present different private source IPs between anonymous
+  `GET /hub/login` and `POST /hub/login`.
 
-Do not run the live Helm install until these checks pass:
+Do not run or repeat the live Helm install until these checks pass:
 
 - the refreshed Magnum kubeconfig can reach `/readyz`;
 - Cinder volume `community-hub-test-hub-db` exists;
 - a static PV with the real Cinder volume UUID is applied;
 - rendered manifests pass `scripts/validate_image_sources.py`;
 - rendered manifests contain only the Hub DB PVC.
+
+Current live smoke evidence:
+
+- Helm release `community-jhub-test` is deployed in namespace `jhub-test`.
+- Service `proxy-public` has LoadBalancer IP `149.165.172.255`.
+- PVC `jhub-test/hub-db-dir` is Bound to PV `community-hub-test-hub-db`.
+- The Cinder volume UUID is `0745700d-0f04-4d08-9a44-e27705f6d816`.
+- Dummy-auth login as `admin` works through the public LoadBalancer.
+- The CPU profile spawned pod `jupyter-admin` on node group `user-cpu`.
 
 ## Required Before Deployment
 

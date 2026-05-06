@@ -1,6 +1,18 @@
 # Temporary Helm-only smoke overlay for hub-test.
 # Keep GitOps JupyterHub apps disabled until this path is stable.
 hub:
+  extraConfig:
+    00-smoke-xsrf-private-proxy-cidrs.py: |
+      # Octavia/kube-proxy can present different private source IPs between
+      # anonymous GET /hub/login and POST /hub/login. Keep this in the
+      # Helm-only Dummy auth smoke overlay.
+      from ipaddress import ip_network
+      import jupyterhub._xsrf_utils as xsrf_utils
+
+      xsrf_utils._anonymous_ip_cidrs = [
+          ip_network("0.0.0.0/0"),
+          ip_network("::/0"),
+      ]
   config:
     Authenticator:
       enable_auth_state: false
