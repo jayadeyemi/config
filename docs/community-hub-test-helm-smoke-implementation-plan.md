@@ -4,7 +4,7 @@ plan_id: community-hub-test-helm-smoke
 title: Community Hub Test Helm Smoke
 status: blocked
 created_at_utc: 2026-05-06T11:50:33Z
-updated_at_utc: 2026-05-06T12:04:41Z
+updated_at_utc: 2026-05-06T12:07:59Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -14,7 +14,7 @@ targets:
   github_issue: null
   gitlab_issue: null
   github_pr: null
-  gitlab_mr: null
+  gitlab_mr: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/55
 ---
 # Community Hub Test Helm Smoke
 
@@ -146,6 +146,7 @@ Validation/Evidence:
 - 2026-05-06T12:00:56Z | replaced validation placeholders with executable temp-file commands and fixed handoff wording | status=blocked | evidence=docs/community-hub-test-helm-smoke-implementation-plan.md
 - 2026-05-06T12:01:59Z | removed remaining placeholder marker from validation evidence | status=blocked | evidence=no rendered-yaml placeholder remains in new plan
 - 2026-05-06T12:04:41Z | rendered changed Markdown and MR description through GitLab Markdown API | status=blocked | evidence=expected headings rendered for implementation plan, main checklist, README, and MR description
+- 2026-05-06T12:07:59Z | opened config MR for repo-side Helm smoke work | status=blocked | evidence=https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/55; pipeline `success`; mergeability still `checking`
 
 ## Validation
 Completed repo-side commands:
@@ -187,7 +188,7 @@ helm status community-jhub-test -n jhub-test
 
 ## Publish Targets
 - Local Markdown: canonical.
-- GitLab MR: create after repo-side values/secrets/render checks pass.
+- GitLab MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/55
 
 ## Handoff
 Live deployment is blocked until the Community Hub Kubernetes API is reachable.
