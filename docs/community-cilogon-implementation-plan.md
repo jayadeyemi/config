@@ -4,7 +4,7 @@ plan_id: community-cilogon
 title: Jetstream2 DataHub & Workbench CILogon
 status: blocked
 created_at_utc: 2026-05-06T12:46:56Z
-updated_at_utc: 2026-05-06T21:34:08Z
+updated_at_utc: 2026-05-06T21:35:34Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -231,7 +231,7 @@ Steps:
 - [x] Scan for leaked client secrets and stale legacy hub paths, excluding historical rename plan docs.
 - [x] Update `docs/community-jupyterhub-plan.md` CILogon/SOPS checkboxes.
 - [x] Validate this plan with `plan_doc.py`.
-- [ ] Commit and push branch.
+- [x] Commit and push branch.
 - [ ] Render MR description Markdown through GitLab.
 - [ ] Create or hand off MR.
 
@@ -242,6 +242,7 @@ Validation/Evidence:
 - Test/prod rendered image-source validation passed.
 - Plaintext secret scan found no matches outside SOPS files.
 - Current OAuth credential sanity check failed; rerun renders after approved values replace malformed placeholders.
+- Rebased branch pushed to `origin/feat/community-cilogon-access` with `--force-with-lease`; no MR was created or merged.
 
 ## Step Log
 - 2026-05-06T12:46:56Z | created community ACCESS/CILogon implementation plan from latest community-named config main | status=active | evidence=config main c3d42c6; gitops main 23c3694; worktree feat/community-cilogon-access
@@ -252,6 +253,7 @@ Validation/Evidence:
 - 2026-05-06T15:07:43Z | validated SOPS overlays, ACCESS Helm renders, image sources, plan Markdown, and plaintext secret scan | status=active | evidence=plan_doc.py valid; git diff --check clean; SOPS shape checks true; Helm/image-source validation passed; plaintext scan clean
 - 2026-05-06T21:25:39Z | recorded CILogon client approval, added `9` test allowed/admin users, and blocked live upgrade on malformed stored OAuth values | status=blocked | evidence=SOPS runtime secrets valid; allowed/admin counts are 9; client_id/client_secret sanity checks failed; kube API ready; jhub-test running; DNS points to 149.165.172.255; external HTTP/HTTPS fail
 - 2026-05-06T21:34:08Z | rebased CILogon branch onto latest `origin/main` and preserved live `hub-test` smoke/TLS evidence while keeping ACCESS rollout blocked | status=blocked | evidence=`git rebase origin/main`; conflict markers scan clean; branch awaits push with rewritten history
+- 2026-05-06T21:35:34Z | pushed rebased CILogon branch and kept live rollout/MR creation blocked pending credential repair and Markdown render review | status=blocked | evidence=`git push --force-with-lease origin feat/community-cilogon-access`
 
 ## Validation
 Planned commands:
