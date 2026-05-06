@@ -4,7 +4,7 @@ plan_id: community-monitoring
 title: Community Monitoring GitOps
 status: active
 created_at_utc: 2026-05-05T16:33:48Z
-updated_at_utc: 2026-05-06T02:52:23Z
+updated_at_utc: 2026-05-06T02:58:29Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -244,6 +244,7 @@ Validation/Evidence:
 - 2026-05-06T00:35:47Z | verified GitOps MR mergeability and pipeline | status=active | evidence=mergeable; pipeline https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/pipelines/2502777038 passed
 - 2026-05-06T02:47:45Z | first live manual sync failed after GitOps MR merge | status=active | evidence=missing Prometheus Operator CRDs and AppProject denied kube-system Services
 - 2026-05-06T02:52:23Z | fixed live CMP CRD rendering and prepared GitOps AppProject source fix | status=active | evidence=argocd-cmp-cm uses --include-crds; render crds=10 and pvc=0; GitOps validator passed with kube-system destination
+- 2026-05-06T02:58:29Z | opened GitOps monitoring sync fix MR | status=active | evidence=https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/20
 
 ## Validation
 Planned commands:
@@ -283,6 +284,7 @@ kubectl kustomize argo/clusters/community
 - Logseq/GitHub/GitLab issue projection: none unless explicitly requested.
 
 ## Handoff
-Next operator action: merge or deliberately apply the GitOps AppProject fix for
-`kube-system`, then retry `community-monitoring` sync. Live CMP CRD rendering is
-already fixed. Never merge any MR without explicit user instruction.
+Next operator action: merge or deliberately apply GitOps MR
+https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/20,
+then retry `community-monitoring` sync. Live CMP CRD rendering is already fixed.
+Never merge any MR without explicit user instruction.

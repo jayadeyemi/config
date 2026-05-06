@@ -4,7 +4,7 @@ plan_id: community-hub-provisioning
 title: Community Hub Provisioning And Monitoring Sync
 status: active
 created_at_utc: 2026-05-06T01:19:51Z
-updated_at_utc: 2026-05-06T02:52:23Z
+updated_at_utc: 2026-05-06T02:58:29Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -14,7 +14,7 @@ targets:
   github_issue: null
   gitlab_issue: null
   github_pr: null
-  gitlab_mr: null
+  gitlab_mr: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/54
 ---
 # Community Hub Provisioning And Monitoring Sync
 
@@ -238,6 +238,7 @@ Validation/Evidence:
 - 2026-05-06T02:39:43Z | completed clean Community Hub provisioning retry with intended topology | status=active | evidence=terraform apply passed; Magnum UPDATE_COMPLETE; all 5 Kubernetes nodes Ready; fallback not needed
 - 2026-05-06T02:47:45Z | bootstrapped Argo CD and found monitoring sync blockers | status=active | evidence=Argo CD pods Running; community-hub-apps Synced/Healthy; community-monitoring manual sync failed because CRDs were omitted and kube-system destination was denied
 - 2026-05-06T02:52:23Z | fixed monitoring sync blockers in live CMP and GitOps source | status=active | evidence=live CMP now uses --include-crds; render count crds=10 and pvc=0; GitOps validator passed with kube-system destination
+- 2026-05-06T02:58:29Z | recovered missed live-bootstrap docs into follow-up config MR and opened GitOps sync fix MR | status=active | evidence=config MR https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/54; gitops MR https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/20
 
 ## Validation
 Planned commands:
@@ -275,7 +276,7 @@ kubectl -n monitoring get pods,svc,pvc
 
 ## Handoff
 Community Hub provisioning is complete with the intended topology. Argo CD is
-bootstrapped. CMP CRD rendering is fixed live. The AppProject source fix is
-ready in GitOps branch `fix/community-monitoring-sync`; retry monitoring sync
-after the durable GitOps fix is merged or deliberately applied for live test.
-Do not merge any MR without explicit operator instruction.
+bootstrapped. CMP CRD rendering is fixed live. The AppProject source fix is in
+GitOps MR https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/20.
+Retry monitoring sync after that MR is merged or deliberately applied for live
+test. Do not merge any MR without explicit operator instruction.
