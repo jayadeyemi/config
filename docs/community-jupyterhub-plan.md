@@ -13,9 +13,10 @@ Last updated: 2026-05-06
 - [x] Keep `monitoring_enabled = "false"` explicit in OpenTofu; monitoring is GitOps-managed after bootstrap.
 - [x] Start with ACCESS/CILogon OIDC plus a manual allowlist.
 - [x] Do not use dynamic per-user PVCs.
-- [x] Use object storage for persistent user notebook/file content.
-- [x] Require hard per-user object-prefix isolation in v1.
-- [x] Use an rclone sidecar or equivalent prefix-enforcing proxy so notebook containers do not receive upstream object-store credentials.
+- [x] Use CephFS/Manila-backed POSIX storage for persistent user home content.
+- [x] Use object storage for scratch, export, VM interchange, and later backups.
+- [x] Require hard per-user home isolation through a KubeSpawner safe subPath.
+- [x] Defer rclone or S3 proxy work to object scratch/export, not authoritative user homes.
 - [x] Use a static Hub DB PVC for v1.
 - [x] Defer Litestream replication of the Hub SQLite DB to object storage.
 - [x] Deploy monitoring through ArgoCD using `kube-prometheus-stack`.
@@ -82,30 +83,38 @@ Last updated: 2026-05-06
 - [ ] Configure manual allowed users for v1.
 - [ ] Configure admin users for v1.
 - [x] Configure Dummy auth admin and allowed user for Helm-only `hub-test` smoke.
-- [x] Set `singleuser.storage.type: none`.
-- [ ] Make the user home area clearly object-storage-backed, not PVC-backed.
-- [ ] Add user-facing banner or starter notebook that explains persistent object storage versus ephemeral local scratch.
+- [x] Set `singleuser.storage.type: none` for the first Helm-only smoke.
+- [x] Add static shared-home overlay with `singleuser.storage.type: static`.
+- [x] Configure static shared-home overlay to use PVC `community-jhub-user-homes`.
+- [x] Configure static shared-home overlay to mount only `{safe_username}`.
+- [x] Add user-facing storage README that explains persistent CephFS/Manila home storage and object scratch/export.
 - [x] Set idle culling to one hour unless a different production policy is approved.
 - [x] Pin the JupyterHub chart version before first deploy.
 
-## Object Storage User Homes
-- [ ] Create or select object-storage container/bucket for test.
-- [ ] Create or select object-storage container/bucket for prod.
-- [ ] Define user prefix format: `users/<escaped-access-username>/`.
-- [ ] Define shared prefix format: `shared/`.
-- [ ] Define scratch export prefix format: `scratch-export/<escaped-access-username>/`.
-- [ ] Build or select a singleuser image with `s3contents`, `boto3`, `s3fs` or `fsspec`, `openstackclient`, and rclone support.
-- [ ] Add rclone sidecar to each singleuser pod.
-- [ ] Mount upstream object-store credentials only into the rclone sidecar.
-- [ ] Bind rclone only to localhost inside the pod.
-- [ ] Configure rclone to serve only the authenticated user's prefix.
-- [ ] Configure notebook-side `s3contents` to talk to the local rclone endpoint.
-- [ ] Ensure notebook containers do not receive upstream object-store credentials.
-- [ ] Add helper commands or docs for explicit import/export between local scratch and object storage.
-- [ ] Verify notebooks and files persist after server stop/start.
-- [ ] Verify user A cannot list user B's prefix.
-- [ ] Verify user A cannot read user B's objects.
-- [ ] Verify user A cannot write or delete user B's objects.
+## Shared POSIX Homes And Object Scratch
+- [x] Select CephFS/Manila-backed POSIX storage as authoritative user home storage.
+- [x] Keep object storage scoped to scratch/export, VM interchange, and later backups.
+- [x] Discover live Manila share type `cephfsnativetype`.
+- [x] Discover live Manila quota and existing share state.
+- [x] Discover live cluster CSI state.
+- [x] Add CephFS CSI Helm values with no StorageClass creation.
+- [x] Add static home overlay for `hub-test`.
+- [x] Define user home subPath format: `{safe_username}`.
+- [x] Define scratch export prefix format: `scratch/users/{safe_username}/`.
+- [x] Define shared scratch prefix format: `scratch/shared/`.
+- [x] Create Manila share `community-jhub-user-homes`.
+- [x] Create CephX access for the Manila share.
+- [x] Populate real Ceph monitor config.
+- [x] Populate encrypted CephX Secret.
+- [x] Populate real static CephFS PV.
+- [x] Install CephFS CSI driver.
+- [x] Apply static home PVC in namespace `jhub-test`.
+- [x] Upgrade `hub-test` with static homes overlay.
+- [x] Verify notebooks and files persist after server stop/start.
+- [x] Verify user A cannot list user B's home.
+- [x] Verify user A cannot read user B's home.
+- [x] Verify user A cannot write or delete user B's home.
+- [ ] Add helper commands or docs for explicit import/export between home storage and object scratch/export.
 
 ## Container Image Registry And Cache
 - [x] Record future target: Jetstream2 container image registry.
@@ -189,7 +198,8 @@ Last updated: 2026-05-06
 - [x] Run Helm template validation for monitoring values.
 - [x] Verify no dynamic user PVCs are created.
 - [ ] Verify no monitoring PVCs are created.
-- [x] Verify the only allowed JupyterHub PVC is the static Hub DB PVC.
+- [x] Verify the only allowed JupyterHub PVC in the first smoke is the static Hub DB PVC.
+- [x] Verify the only allowed JupyterHub PVCs after static-home adoption are the static Hub DB PVC and static shared-home PVC.
 - [x] Render `hub-test` Helm smoke values and verify no dynamic user PVCs.
 - [x] Render `hub-test` Helm smoke values and verify the only PVC is `hub-db-dir`.
 - [ ] Verify login with an allowlisted ACCESS/CILogon user.
@@ -197,9 +207,9 @@ Last updated: 2026-05-06
 - [ ] Verify non-allowlisted user is denied.
 - [x] Verify CPU profile spawn.
 - [ ] Verify GPU profile spawn if GPU profile is in launch scope.
-- [ ] Verify notebook save, rename, delete, checkpoint, and reopen.
-- [ ] Verify notebook persistence after user server restart.
-- [ ] Verify local scratch loss is documented and expected.
+- [x] Verify notebook save, rename, delete, checkpoint, and reopen.
+- [x] Verify notebook persistence after user server restart.
+- [x] Verify local scratch loss is documented and expected.
 - [ ] Verify rclone prefix isolation from inside a notebook.
 - [ ] Verify Prometheus targets are healthy.
 - [ ] Verify Grafana dashboards load.
@@ -228,4 +238,6 @@ Last updated: 2026-05-06
 - [x] 2026-05-06: Added `hub-test` DNS/TLS smoke overlay and documented CNAME target `hub-test.ancillary.projects.jetstream-cloud.org` plus desired A target `149.165.172.255`.
 - [x] 2026-05-06: Updated `hub-test.ancillary.projects.jetstream-cloud.org` Designate A record to the live LoadBalancer IP `149.165.172.255`.
 - [x] 2026-05-06: Enabled Helm autohttps for `hub-test` and verified public HTTPS plus Dummy-auth login at https://hub-test.jetstream-cloud.org/user/admin/lab.
+- [x] 2026-05-06: Added Helm-only static shared-home overlay, CephFS CSI values, and CephFS/Manila storage templates; initial live discovery confirmed the Manila share type and missing CephFS CSI driver before creation.
+- [x] 2026-05-06: Created Manila share `community-jhub-user-homes`, installed CephFS CSI, bound static PVC `jhub-test/community-jhub-user-homes`, upgraded `hub-test` to Helm revision `5`, and verified two-user persistence/isolation smoke.
 - [x] 2026-04-29: Created tracking checklist and recorded current decisions.

@@ -20,10 +20,13 @@ the JupyterHub path stabilizes.
 - `values/test.yaml`: `hub-test.jetstream-cloud.org`
 - `values/test-helm-smoke.yaml`: temporary Dummy-auth HTTP smoke overlay
 - `values/test-helm-tls-smoke.yaml`: Helm-only DNS/TLS smoke overlay for `hub-test`
+- `values/test-static-homes.yaml`: Helm-only static CephFS/Manila home overlay
+- `values/ceph-csi-cephfs.yaml`: Helm-only CephFS CSI driver values
 - `values/prod.yaml`: `hub.jetstream-cloud.org`
 - `values/registry-cache.yaml`: temporary in-cluster registry-cache values
 - `values/monitoring.yaml`: `kube-prometheus-stack` values for cluster monitoring
 - `storage/hub-test-hub-db-pv.yaml`: static Cinder PV for `hub-test` Hub DB
+- `storage/ceph/`: CephFS/Manila shared-home docs and templates
 
 Render examples:
 
@@ -62,6 +65,21 @@ helm upgrade community-jhub-test jupyterhub/jupyterhub \
   --values "$tmpdir/test-secret.yaml" \
   --wait \
   --timeout 10m
+
+helm template community-ceph-csi-cephfs ceph-csi/ceph-csi-cephfs \
+  --version 3.16.2 \
+  --namespace ceph-csi-cephfs \
+  --values projects/community/values/ceph-csi-cephfs.yaml
+
+helm template community-jhub-test jupyterhub/jupyterhub \
+  --version 4.3.4 \
+  --namespace jhub-test \
+  --values projects/community/values/base.yaml \
+  --values projects/community/values/test.yaml \
+  --values projects/community/values/test-helm-smoke.yaml \
+  --values projects/community/values/test-helm-tls-smoke.yaml \
+  --values projects/community/values/test-static-homes.yaml \
+  --values "$tmpdir/test-secret.yaml"
 
 helm template community-jhub-prod jupyterhub/jupyterhub \
   --version 4.3.4 \
@@ -169,7 +187,7 @@ bucket and required Secrets are present.
 
 ## Storage Model
 
-User pods do not use dynamic PVC-backed home directories:
+The first Helm smoke intentionally used no user PVCs:
 
 ```yaml
 singleuser:
@@ -181,9 +199,38 @@ The Hub control-plane database remains SQLite-on-PVC for v1, but the PVC is
 configured with `storageClassName: ""` so it must bind to a pre-created static
 PV rather than dynamically provisioning storage.
 
-Object storage is the planned authoritative store for notebook and file-browser
-content. That integration is intentionally left to the next MR because per-user
-prefix isolation needs separate review.
+The next storage tranche uses a static CephFS/Manila-backed PVC for
+`/home/jovyan` and mounts only each user's KubeSpawner safe subPath:
+
+```yaml
+singleuser:
+  storage:
+    type: static
+    static:
+      pvcName: community-jhub-user-homes
+      subPath: "{safe_username}"
+```
+
+Object storage is for scratch, export, VM interchange, and later backups. It is
+not the authoritative notebook home in this path.
+
+Live storage state on 2026-05-06:
+
+- Manila share type `cephfsnativetype` exists.
+- Manila share `community-jhub-user-homes` exists with UUID
+  `ce32b9ba-1925-47ea-b51a-64f119d49f2c` and size `400Gi`.
+- CephX access rule `e0d44777-cf3b-44cc-b4dd-12483949325b` is active.
+- CephFS CSI release `community-ceph-csi-cephfs` is deployed in namespace
+  `ceph-csi-cephfs`.
+- Static PVC `jhub-test/community-jhub-user-homes` is `Bound` to PV
+  `community-jhub-user-homes-test`.
+- Helm release `community-jhub-test` is deployed at revision `5` with static
+  homes enabled.
+- Two-user smoke passed for `alice` and `bob`; test user pods were deleted after
+  validation.
+
+See `storage/ceph/README.md` before changing, recreating, or troubleshooting
+the Manila share or CephFS CSI driver.
 
 ## Temporary Registry Cache
 

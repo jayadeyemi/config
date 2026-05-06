@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ceph-csi-config
+  namespace: ceph-csi-cephfs
+data:
+  config.json: |-
+    [
+      {
+        "clusterID": "community-hub-manila-cephfs",
+        "monitors": [
+          "REPLACE_CEPH_MONITOR_1:6789",
+          "REPLACE_CEPH_MONITOR_2:6789",
+          "REPLACE_CEPH_MONITOR_3:6789"
+        ]
+      }
+    ]
