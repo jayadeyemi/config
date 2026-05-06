@@ -4,7 +4,7 @@ plan_id: community-hub-static-homes
 title: Community Hub Static Homes
 status: done
 created_at_utc: 2026-05-06T22:11:52Z
-updated_at_utc: 2026-05-06T22:29:36Z
+updated_at_utc: 2026-05-06T22:36:31Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -14,7 +14,7 @@ targets:
   github_issue: null
   gitlab_issue: null
   github_pr: null
-  gitlab_mr: null
+  gitlab_mr: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/58
 ---
 
 # Community Hub Static Homes
@@ -157,6 +157,7 @@ Validation/Evidence:
 - 2026-05-06T22:21:42Z | Applied encrypted CephX Secret, static PV, and static PVC; PVC bound in namespace jhub-test. | status=active | evidence=kubectl -n jhub-test get pvc community-jhub-user-homes -> Bound
 - 2026-05-06T22:23:39Z | Upgraded hub-test with static-home overlay and two Dummy-auth smoke users. | status=active | evidence=helm release community-jhub-test revision 5
 - 2026-05-06T22:29:36Z | Completed live two-user storage smoke and cleaned up test user pods. | status=done | evidence=alice/bob subPath mounts; persistence_ok; final pods omit jupyter-alice and jupyter-bob
+- 2026-05-06T22:36:31Z | Opened GitLab MR after rendering the MR description through GitLab Markdown API. | status=done | evidence=https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/58
 
 ## Validation
 
@@ -205,7 +206,7 @@ Observed:
 ## Publish Targets
 
 - Local Markdown is canonical.
-- GitLab MR description should use this plan after Markdown rendering.
+- GitLab MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/58
 - Work item update should be drafted from `Summary`, `Success Criteria`,
   `Validation`, and `Risks` after operator review.
 
