@@ -2,9 +2,9 @@
 schema_version: 1
 plan_id: community-cilogon
 title: Jetstream2 DataHub & Workbench CILogon
-status: active
+status: blocked
 created_at_utc: 2026-05-06T12:46:56Z
-updated_at_utc: 2026-05-06T15:07:43Z
+updated_at_utc: 2026-05-06T21:25:39Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -19,33 +19,38 @@ targets:
 # Jetstream2 DataHub & Workbench CILogon
 
 ## Summary
-Request test and prod CILogon OIDC clients together for the public service
-`Jetstream2 DataHub & Workbench`. Use direct CILogon registration now so auth
-can proceed without ACCESS Registry `OIDC Clients` permission. Request ACCESS
-COmanage OIDC client-management access in parallel as the preferred future path.
+Use approved test and prod CILogon OIDC clients for the public service
+`Jetstream2 DataHub & Workbench`. Start with `hub-test` only, then promote prod
+after ACCESS login and spawn are verified. Current blocker: encrypted OAuth
+fields in the saved overlays are malformed placeholders and must be replaced
+with the approved client ID/secret values before live Helm upgrade.
 
 ## Problem
-The community hub values define test/prod callback URLs and need ACCESS-backed
-OIDC credentials before live test or prod auth. ACCESS Registry login works, but
-the logged-in account does not expose the `OIDC Clients` menu. Direct CILogon
-registration can still request confidential clients for both callbacks. The
-existing `projects/community/secrets/test.sops.yaml` is for Dummy-auth Helm
+The community hub has a live `jhub-test` Helm release with static Hub DB storage
+and DNS pointed at the current LoadBalancer IP. The approved CILogon clients can
+replace Dummy auth after the encrypted client ID/secret values are repaired.
+The existing `projects/community/secrets/test.sops.yaml` remains Dummy-auth
 smoke and must not be overwritten.
 
 ## Success Criteria
-- [x] Direct CILogon test client request exists for `Jetstream2 DataHub & Workbench Test`.
-- [x] Direct CILogon prod client request exists for `Jetstream2 DataHub & Workbench`.
+- [x] Direct CILogon test client is approved for `Jetstream2 DataHub & Workbench Test`.
+- [x] Direct CILogon prod client is approved for `Jetstream2 DataHub & Workbench`.
 - [x] ACCESS COmanage OIDC client-management access request is drafted.
 - [x] Hub values target `CILogonOAuthenticator` with ACCESS IdP `https://access-ci.org/idp`.
-- [x] `projects/community/secrets/test-access.sops.yaml` decrypts and supplies test OAuth/runtime/access-control values.
-- [x] `projects/community/secrets/prod-access.sops.yaml` decrypts and supplies prod OAuth/runtime/access-control values.
+- [ ] `projects/community/secrets/test-access.sops.yaml` decrypts and supplies approved test OAuth/runtime/access-control values.
+- [ ] `projects/community/secrets/prod-access.sops.yaml` decrypts and supplies approved prod OAuth/runtime values.
 - [x] Existing Dummy smoke `projects/community/secrets/test.sops.yaml` remains intact.
-- [x] Test and prod ACCESS-backed Helm renders pass.
+- [x] Test ACCESS allowlist/admin users are configured.
+- [ ] Test ACCESS-backed Helm render passes with approved OAuth values.
+- [ ] Live `hub-test` upgrade to ACCESS/CILogon succeeds.
+- [ ] `hub-test` public HTTP/HTTPS path works.
+- [ ] Allowlisted ACCESS user logs in and spawns CPU profile.
+- [ ] Non-allowlisted ACCESS user is denied.
 - [x] `docs/community-jupyterhub-plan.md` reflects completed CILogon plan progress.
 - [ ] MR description/comment Markdown is rendered through GitLab before create/update.
 
 ## Out Of Scope
-- Live JupyterHub deployment or Argo CD JupyterHub Application sync.
+- Prod JupyterHub deployment or Argo CD JupyterHub Application sync.
 - DNS, TLS issuance, static Hub DB PV creation, and object-storage user homes.
 - Replacing Dummy auth smoke overlay.
 - Keystone allocation/group lookup or self-service access workflow.
@@ -55,6 +60,7 @@ smoke and must not be overwritten.
 - Operator completes ACCESS login and MFA in the visible browser.
 - Do not print, paste, log, or commit client secrets in plaintext.
 - Never send email directly from automation; write drafts for operator send.
+- Do not deploy live ACCESS auth until encrypted client ID and client secret sanity checks pass.
 - Use separate OIDC clients for test and prod.
 - Use user-facing service name `Jetstream2 DataHub & Workbench`; if a form rejects `&`, use `Jetstream2 DataHub and Workbench`.
 - Keep `JupyterHub` as implementation detail, not the public service name.
@@ -70,7 +76,7 @@ smoke and must not be overwritten.
 ### Part 1: Browser And Docs Prep
 Goal: Confirm browser path, direct CILogon path, and provider-specific Hub auth shape.
 
-Status: done
+Status: active
 
 Red Test:
 - Direct CILogon registration path and `CILogonOAuthenticator.idps` support are not verified.
@@ -156,21 +162,59 @@ Green Test:
 Steps:
 - [x] Generate 64-hex `hub.cookieSecret` and `proxy.secretToken` for test ACCESS overlay.
 - [x] Generate 64-hex `hub.cookieSecret` and `proxy.secretToken` for prod ACCESS overlay.
-- [x] Add `hub.config.CILogonOAuthenticator.client_id` and `client_secret` for test.
-- [x] Add `hub.config.CILogonOAuthenticator.client_id` and `client_secret` for prod.
-- [ ] Add manual `Authenticator.allowed_users` and `Authenticator.admin_users` for v1 access control.
+- [ ] Replace malformed `hub.config.CILogonOAuthenticator.client_id` and `client_secret` for test with approved values.
+- [ ] Replace malformed `hub.config.CILogonOAuthenticator.client_id` and `client_secret` for prod with approved values.
+- [x] Add manual `Authenticator.allowed_users` and `Authenticator.admin_users` for v1 test access control.
 - [x] Encrypt `projects/community/secrets/test-access.sops.yaml`.
 - [x] Encrypt `projects/community/secrets/prod-access.sops.yaml`.
 - [x] Confirm `projects/community/secrets/test.sops.yaml` remains Dummy smoke only.
 
 Validation/Evidence:
-- `projects/community/secrets/test-access.sops.yaml` and `projects/community/secrets/prod-access.sops.yaml` decrypt and contain 64-hex runtime secrets plus CILogon client credentials.
+- `projects/community/secrets/test-access.sops.yaml` decrypts and contains 64-hex runtime secrets plus `9` allowed/admin users.
+- `projects/community/secrets/prod-access.sops.yaml` decrypts and contains 64-hex runtime secrets.
+- Sanity check found test and prod `client_id` / `client_secret` values do not look like real OAuth values; do not deploy until repaired.
 - `git diff -- projects/community/secrets/test.sops.yaml` is empty; Dummy smoke secret is unchanged.
 
-### Part 5: Render, Docs, And MR
+### Part 5: Hub-Test ACCESS Rollout
+Goal: Upgrade live `community-jhub-test` from Dummy auth to approved ACCESS/CILogon auth.
+
+Status: blocked
+
+Red Test:
+- Current Helm release uses `authenticator_class: dummy`.
+- `curl -I http://hub-test.jetstream-cloud.org/hub/` and `curl -kI https://hub-test.jetstream-cloud.org/hub/` fail to connect.
+
+Green Test:
+- `community-jhub-test` uses `authenticator_class: cilogon`.
+- Public HTTP/HTTPS reaches `/hub/`.
+- Allowlisted ACCESS admin user logs in and spawns CPU profile.
+- No dynamic user PVCs are created.
+
+Steps:
+- [x] Verify kube API is reachable.
+- [x] Verify `jhub-test` pods are Running.
+- [x] Verify static Hub DB PVC is Bound to `community-hub-test-hub-db`.
+- [x] Verify DNS for `hub-test.jetstream-cloud.org` points to `149.165.172.255`.
+- [ ] Repair encrypted OAuth client ID/secret values.
+- [ ] Render `hub-test` with base, test, and decrypted `test-access.sops.yaml`.
+- [ ] Run image-source validation and PVC inspection.
+- [ ] Debug external LoadBalancer/Octavia path if HTTP/HTTPS still fail.
+- [ ] Upgrade `community-jhub-test` without `values/test-helm-smoke.yaml`.
+- [ ] Verify login, spawn, and access-control behavior.
+
+Validation/Evidence:
+- `kubectl get --raw=/readyz` returned `ok`.
+- `kubectl get nodes -o wide` showed `3` Ready control-plane nodes, `1` Ready default worker, and `1` Ready `user-cpu` worker.
+- `jhub-test` has Running hub, proxy, autohttps, user-scheduler, and placeholder pods.
+- `jhub-test/hub-db-dir` is Bound to PV `community-hub-test-hub-db`.
+- `proxy-public` LoadBalancer IP is `149.165.172.255`.
+- DNS `hub-test.jetstream-cloud.org` resolves through `hub-test.ancillary.projects.jetstream-cloud.org` to `149.165.172.255`.
+- HTTP and HTTPS external checks currently fail to connect.
+
+### Part 6: Render, Docs, And MR
 Goal: Validate ACCESS-backed manifests, update durable docs, and publish an MR without merging.
 
-Status: pending
+Status: blocked
 
 Red Test:
 - Helm renders do not include ACCESS secret overlays.
@@ -197,6 +241,7 @@ Validation/Evidence:
 - Test/prod Helm render with decrypted ACCESS overlays passed.
 - Test/prod rendered image-source validation passed.
 - Plaintext secret scan found no matches outside SOPS files.
+- Current OAuth credential sanity check failed; rerun renders after approved values replace malformed placeholders.
 
 ## Step Log
 - 2026-05-06T12:46:56Z | created community ACCESS/CILogon implementation plan from latest community-named config main | status=active | evidence=config main c3d42c6; gitops main 23c3694; worktree feat/community-cilogon-access
@@ -205,6 +250,7 @@ Validation/Evidence:
 - 2026-05-06T14:26:33Z | revised plan to hybrid direct CILogon plus ACCESS COmanage request and adopted service name `Jetstream2 DataHub & Workbench` | status=active | evidence=OAuthenticator CILogon docs; CILogon direct registration docs; pinned hub image reports oauthenticator 17.4.0 with idps support
 - 2026-05-06T15:05:18Z | saved ACCESS COmanage email draft for operator send and recorded `jsadmin@iu.edu` as owner of record | status=active | evidence=docs/community-cilogon-access-request-email.txt
 - 2026-05-06T15:07:43Z | validated SOPS overlays, ACCESS Helm renders, image sources, plan Markdown, and plaintext secret scan | status=active | evidence=plan_doc.py valid; git diff --check clean; SOPS shape checks true; Helm/image-source validation passed; plaintext scan clean
+- 2026-05-06T21:25:39Z | recorded CILogon client approval, added `9` test allowed/admin users, and blocked live upgrade on malformed stored OAuth values | status=blocked | evidence=SOPS runtime secrets valid; allowed/admin counts are 9; client_id/client_secret sanity checks failed; kube API ready; jhub-test running; DNS points to 149.165.172.255; external HTTP/HTTPS fail
 
 ## Validation
 Planned commands:
@@ -244,10 +290,14 @@ has_idps True
   Mitigation: Pause before SOPS overlay completion if no operator-approved v1 users are available.
 - Risk: Direct CILogon and ACCESS COmanage named config return different claim shapes.
   Mitigation: Use `eppn` through ACCESS IdP for direct path, and revisit username mapping when ACCESS named config is granted.
+- Risk: Saved encrypted OAuth values are malformed because the one-time CILogon success page was parsed incorrectly.
+  Mitigation: Do not deploy; replace from approved client records or re-register if the approved secret cannot be recovered.
+- Risk: DNS points at the correct LoadBalancer IP but external traffic still cannot connect.
+  Mitigation: debug Octavia/load balancer security path before login validation.
 
 ## Publish Targets
 - Local Markdown: canonical at `docs/community-cilogon-implementation-plan.md`.
 - GitLab config MR: draft from this plan after validation passes and Markdown rendering is verified.
 
 ## Handoff
-Operator sends the ACCESS COmanage request manually from `docs/community-cilogon-access-request-email.txt`. Continue with allowlist/admin user selection and render validation in `worktrees/config-community-cilogon-access`. Never expose client secrets in logs, chat, plan evidence, or MR text.
+Next step is credential repair. Replace the malformed encrypted CILogon client ID/secret values in `test-access.sops.yaml` and `prod-access.sops.yaml` using local secure input, not chat. Then render and upgrade `hub-test` only. Never expose client secrets in logs, chat, plan evidence, or MR text.
