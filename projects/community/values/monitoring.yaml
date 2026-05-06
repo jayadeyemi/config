@@ -26,6 +26,16 @@ grafana:
     repository: grafana/grafana
     tag: 13.0.1
     pullPolicy: IfNotPresent
+  sidecar:
+    # Community Hub API cert lacks an Authority Key Identifier. Keep this local
+    # to Grafana sidecars until the cluster CA path is fixed upstream.
+    skipTlsVerify: true
+    dashboards:
+      env:
+        HEALTH_PORT: "8083"
+    datasources:
+      env:
+        HEALTH_PORT: "8081"
   testFramework:
     enabled: false
   initChownData:

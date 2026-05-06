@@ -96,6 +96,7 @@ sops -d projects/community/secrets/monitoring.sops.yaml > /tmp/community-monitor
 helm template community-monitoring prometheus-community/kube-prometheus-stack \
   --version 84.3.0 \
   --namespace monitoring \
+  --include-crds \
   --values projects/community/values/monitoring.yaml \
   --values /tmp/community-monitoring-secret.yaml
 ```
@@ -263,4 +264,11 @@ The first deployment is dashboard-only and cluster-local:
 - Grafana ingress is disabled.
 - Grafana admin credentials come from
   `projects/community/secrets/monitoring.sops.yaml`.
+- Grafana sidecars skip Kubernetes API TLS verification for now because the
+  Magnum API certificate chain lacks the Authority Key Identifier required by
+  the sidecar client. Remove this override when the cluster CA path is fixed.
+- Grafana dashboard and datasource sidecars use distinct health ports to avoid
+  binding the same default port in one pod.
 - Rendered manifests must pass image-source validation and create no PVCs.
+  Use a non-CRD render for image-source validation because CRD OpenAPI schema
+  descriptions include `image` fields that are not container image references.

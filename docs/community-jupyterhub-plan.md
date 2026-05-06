@@ -165,7 +165,7 @@ Last updated: 2026-05-06
 - [ ] Promote to prod only after test acceptance.
 
 ## Monitoring
-- [ ] Add `monitoring` namespace through GitOps.
+- [x] Add `monitoring` namespace through GitOps.
 - [x] Add ArgoCD app for `prometheus-community/kube-prometheus-stack`.
 - [x] Pin `kube-prometheus-stack` chart version `84.3.0` unless superseded by an explicit update.
 - [x] Enable Prometheus.
@@ -197,7 +197,7 @@ Last updated: 2026-05-06
 - [x] Run image-source validation for temporary registry-cache manifests.
 - [x] Run Helm template validation for monitoring values.
 - [x] Verify no dynamic user PVCs are created.
-- [ ] Verify no monitoring PVCs are created.
+- [x] Verify no monitoring PVCs are created.
 - [x] Verify the only allowed JupyterHub PVC in the first smoke is the static Hub DB PVC.
 - [x] Verify the only allowed JupyterHub PVCs after static-home adoption are the static Hub DB PVC and static shared-home PVC.
 - [x] Render `hub-test` Helm smoke values and verify no dynamic user PVCs.
@@ -240,4 +240,5 @@ Last updated: 2026-05-06
 - [x] 2026-05-06: Enabled Helm autohttps for `hub-test` and verified public HTTPS plus Dummy-auth login at https://hub-test.jetstream-cloud.org/user/admin/lab.
 - [x] 2026-05-06: Added Helm-only static shared-home overlay, CephFS CSI values, and CephFS/Manila storage templates; initial live discovery confirmed the Manila share type and missing CephFS CSI driver before creation.
 - [x] 2026-05-06: Created Manila share `community-jhub-user-homes`, installed CephFS CSI, bound static PVC `jhub-test/community-jhub-user-homes`, upgraded `hub-test` to Helm revision `5`, and verified two-user persistence/isolation smoke.
+- [x] 2026-05-06: Confirmed live `monitoring` namespace has no PVCs; second `community-monitoring` sync is blocked on Prometheus CRD server-side apply and Grafana sidecar TLS/health-port fixes.
 - [x] 2026-04-29: Created tracking checklist and recorded current decisions.

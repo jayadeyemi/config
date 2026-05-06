@@ -4,7 +4,7 @@ plan_id: community-monitoring
 title: Community Monitoring GitOps
 status: active
 created_at_utc: 2026-05-05T16:33:48Z
-updated_at_utc: 2026-05-06T02:58:29Z
+updated_at_utc: 2026-05-06T22:59:34Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -41,6 +41,9 @@ persistent storage unless explicitly constrained.
 - [x] GitOps has a Community Hub monitoring app and `monitoring` namespace destination wired into the cluster root.
 - [x] `docs/community-jupyterhub-plan.md` reflects completed monitoring scaffold steps and remaining live-sync checks.
 - [x] Both config and gitops MRs have rendered Markdown descriptions verified before publication or update.
+- [x] Post-merge AppProject fix allows chart-owned `kube-system` Services.
+- [x] Rendered Grafana sidecars have `SKIP_TLS_VERIFY=true` and unique health ports.
+- [ ] `community-monitoring` uses server-side apply for large CRDs and syncs `Synced` and `Healthy`.
 
 ## Out Of Scope
 - Public Grafana ingress, DNS, TLS, or external authentication.
@@ -199,7 +202,7 @@ Validation/Evidence:
 ### Part 6: Post-Merge Live Sync Fixes
 Goal: Fix blockers found during the first live `community-monitoring` sync.
 
-Status: active
+Status: done
 
 Red Test:
 - Manual `community-monitoring` sync fails with `one or more synchronization tasks are not valid`.
@@ -213,8 +216,8 @@ Steps:
 - [x] Update `docs/runbook.md` so future CMP installs include Helm chart CRDs.
 - [x] Add `kube-system` to the Community Hub AppProject destinations in GitOps source.
 - [x] Update `scripts/validate_cluster_roots.py` expected Community Hub destinations.
-- [ ] Merge or otherwise apply the GitOps AppProject fix.
-- [ ] Retry manual `community-monitoring` sync.
+- [x] Merge or otherwise apply the GitOps AppProject fix.
+- [x] Retry manual `community-monitoring` sync.
 
 Validation/Evidence:
 - Failed sync reported missing `monitoring.coreos.com/PrometheusRule` and `monitoring.coreos.com/ServiceMonitor` CRDs.
@@ -224,6 +227,46 @@ Validation/Evidence:
 - GitOps branch `fix/community-monitoring-sync` adds destination namespace `kube-system` to both Community Hub AppProject copies.
 - `python3 scripts/validate_cluster_roots.py` passed after the expected destination set included `kube-system`.
 - `kubectl kustomize argo/clusters/community` rendered destination `namespace: kube-system`.
+- GitOps MR https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/20 merged.
+- Live AppProject `community-hubs` now allows destination namespace `kube-system`.
+- Retry progressed past the AppProject denial and exposed CRD annotation-size and Grafana sidecar blockers.
+
+### Part 7: CRD Apply And Grafana Sidecar Fix
+Goal: Fix blockers found after the AppProject fix merged.
+
+Status: active
+
+Red Test:
+- `community-monitoring` is `OutOfSync` and `Progressing`.
+- Argo CD fails several Prometheus Operator CRDs with `metadata.annotations: Too long`.
+- Grafana sidecars crash with Kubernetes API TLS verification errors and duplicate default health port binding.
+
+Green Test:
+- GitOps `community-monitoring` apps render `ServerSideApply=true`.
+- Monitoring values render Grafana sidecars with `SKIP_TLS_VERIFY=true`, dashboard `HEALTH_PORT=8083`, and datasource `HEALTH_PORT=8081`.
+- After operator merge and manual sync, `community-monitoring` reports `Synced` and `Healthy`.
+
+Steps:
+- [x] Record live CRD and Grafana sidecar failure evidence.
+- [x] Add Grafana sidecar TLS and health-port overrides to `projects/community/values/monitoring.yaml`.
+- [x] Validate CRD-inclusive monitoring render returns `10` CRDs.
+- [x] Validate workload render has zero PVCs and corrected Grafana sidecar environment.
+- [x] Validate workload render image sources.
+- [x] Add `ServerSideApply=true` to both GitOps `community-monitoring` application copies.
+- [x] Validate GitOps cluster root render.
+- [ ] Publish config MR.
+- [ ] Publish GitOps MR.
+- [ ] After operator merge, refresh `community-hub-apps` and manually sync `community-monitoring`.
+- [ ] Verify monitoring pods, services, Prometheus targets, Grafana health, and zero PVCs.
+
+Validation/Evidence:
+- Live `community-monitoring` operation failed CRDs with `metadata.annotations: Too long`.
+- Live Grafana dashboard and datasource sidecars failed with `SSLCertVerificationError: Missing Authority Key Identifier`; datasource sidecar also hit `OSError: [Errno 98] Address in use`.
+- `helm template ... --include-crds` passed and rendered `crds=10`.
+- Non-CRD workload render passed `scripts/validate_image_sources.py`.
+- Workload invariant check returned `docs=116 pvc_count=0 grafana_sidecar_env=ok`.
+- GitOps validator returned `cluster-root validation passed`.
+- `kubectl kustomize argo/clusters/community` rendered `ServerSideApply=true` on `community-monitoring`.
 
 ## Step Log
 - 2026-05-05T16:33:48Z | Plan scaffold created with `plan_doc.py init`. | status=draft | evidence=docs/community-monitoring-implementation-plan.md
@@ -245,6 +288,7 @@ Validation/Evidence:
 - 2026-05-06T02:47:45Z | first live manual sync failed after GitOps MR merge | status=active | evidence=missing Prometheus Operator CRDs and AppProject denied kube-system Services
 - 2026-05-06T02:52:23Z | fixed live CMP CRD rendering and prepared GitOps AppProject source fix | status=active | evidence=argocd-cmp-cm uses --include-crds; render crds=10 and pvc=0; GitOps validator passed with kube-system destination
 - 2026-05-06T02:58:29Z | opened GitOps monitoring sync fix MR | status=active | evidence=https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/20
+- 2026-05-06T22:59:34Z | found and fixed second monitoring sync blockers in source | status=active | evidence=CRD client-side apply annotations too large; Grafana sidecar TLS and health-port failures; config render and GitOps render validations passed
 
 ## Validation
 Planned commands:
@@ -276,6 +320,10 @@ kubectl kustomize argo/clusters/community
   Mitigation: Merge config first and note dependency explicitly in the gitops MR.
 - Risk: Chart defaults can introduce images not visible from values inspection.
   Mitigation: Validate rendered manifests, not only values files.
+- Risk: CRD-inclusive renders contain OpenAPI schema `image` fields that are not container images.
+  Mitigation: Use CRD-inclusive render for CRD count and non-CRD workload render for image-source validation.
+- Risk: `skipTlsVerify` weakens Grafana sidecar Kubernetes API verification.
+  Mitigation: Scope it to Grafana sidecars and remove it when the Magnum API certificate chain has the required Authority Key Identifier.
 
 ## Publish Targets
 - Local Markdown: canonical at `docs/community-monitoring-implementation-plan.md`.
@@ -284,7 +332,7 @@ kubectl kustomize argo/clusters/community
 - Logseq/GitHub/GitLab issue projection: none unless explicitly requested.
 
 ## Handoff
-Next operator action: merge or deliberately apply GitOps MR
-https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/20,
-then retry `community-monitoring` sync. Live CMP CRD rendering is already fixed.
-Never merge any MR without explicit user instruction.
+Next operator action: review and merge the config and GitOps follow-up MRs, then
+refresh `community-hub-apps` and manually sync `community-monitoring`. Live CMP
+CRD rendering and AppProject destination fixes are already present. Never merge
+any MR without explicit user instruction.
