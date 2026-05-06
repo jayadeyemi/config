@@ -75,6 +75,7 @@ Last updated: 2026-05-07
 ## JupyterHub Configuration
 - [x] Add community hub values under a new project directory.
 - [x] Configure ACCESS/CILogon OIDC with `GenericOAuthenticator`.
+- [ ] Obtain ACCESS Registry OIDC client-management access; current logged-in account lacks the `OIDC Clients` menu.
 - [ ] Store ACCESS/CILogon test OAuth client ID and client secret in `projects/community/secrets/test-access.sops.yaml`.
 - [ ] Store ACCESS/CILogon prod OAuth client ID and client secret in `projects/community/secrets/prod-access.sops.yaml`.
 - [x] Store `hub-test` smoke `hub.cookieSecret` in SOPS.
@@ -187,8 +188,9 @@ Last updated: 2026-05-07
 - [ ] Request or confirm `hub.jetstream-cloud.org` DNS.
 - [x] Point `hub-test.jetstream-cloud.org` at the test ingress/load-balancer target.
 - [ ] Point `hub.jetstream-cloud.org` at the prod ingress/load-balancer target.
-- [ ] Register ACCESS/CILogon OIDC callback for test: https://hub-test.jetstream-cloud.org/hub/oauth_callback.
-- [ ] Register ACCESS/CILogon OIDC callback for prod: https://hub.jetstream-cloud.org/hub/oauth_callback.
+- [ ] Obtain CILogon OIDC client-management invitation/permission, or use an authorized ACCESS account with the `OIDC Clients` menu.
+- [ ] Register ACCESS/CILogon OIDC callback for test: `https://hub-test.jetstream-cloud.org/hub/oauth_callback`.
+- [ ] Register ACCESS/CILogon OIDC callback for prod: `https://hub.jetstream-cloud.org/hub/oauth_callback`.
 - [x] Verify TLS certificate issuance for test.
 - [ ] Verify TLS certificate issuance for prod.
 
@@ -242,6 +244,7 @@ Last updated: 2026-05-07
 - [x] 2026-05-06: Updated `hub-test.ancillary.projects.jetstream-cloud.org` Designate A record to the live LoadBalancer IP `149.165.172.255`.
 - [x] 2026-05-06: Enabled Helm autohttps for `hub-test` and verified public HTTPS plus Dummy-auth login at https://hub-test.jetstream-cloud.org/user/admin/lab.
 - [x] 2026-05-06: Added community ACCESS/CILogon implementation plan using `projects/community` paths and separate ACCESS overlays from the Dummy smoke secret.
+- [x] 2026-05-06: Confirmed ACCESS Registry login; CILogon client registration is blocked because the current account lacks the `OIDC Clients` menu and needs documented client-management access.
 - [x] 2026-05-06: Added Helm-only static shared-home overlay, CephFS CSI values, and CephFS/Manila storage templates; initial live discovery confirmed the Manila share type and missing CephFS CSI driver before creation.
 - [x] 2026-05-06: Created Manila share `community-jhub-user-homes`, installed CephFS CSI, bound static PVC `jhub-test/community-jhub-user-homes`, upgraded `hub-test` to Helm revision `5`, and verified two-user persistence/isolation smoke.
 - [x] 2026-05-06: Confirmed live `monitoring` namespace has no PVCs; second `community-monitoring` sync is blocked on Prometheus CRD server-side apply and Grafana sidecar TLS/health-port fixes.

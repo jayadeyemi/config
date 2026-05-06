@@ -2,9 +2,9 @@
 schema_version: 1
 plan_id: community-cilogon
 title: Community ACCESS CILogon
-status: active
+status: blocked
 created_at_utc: 2026-05-06T12:46:56Z
-updated_at_utc: 2026-05-06T12:51:56Z
+updated_at_utc: 2026-05-06T13:31:23Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -23,6 +23,9 @@ Register ACCESS/CILogon OIDC clients for the Jetstream2 community hub and
 store the resulting test and prod OAuth credentials in SOPS overlays under
 `projects/community/secrets`. Use the existing visible research browser on
 `127.0.0.1:9444` for operator-assisted ACCESS login and app registration.
+Current state: ACCESS Registry login succeeds, but the logged-in account does
+not expose the `OIDC Clients` menu. CILogon must grant OIDC client-management
+access, or registration must use a different authorized ACCESS account.
 
 ## Problem
 The community hub values already configure `GenericOAuthenticator` for
@@ -35,6 +38,7 @@ Dummy-auth Helm smoke and must not be overwritten.
 ## Success Criteria
 - [ ] ACCESS/CILogon test client exists for `https://hub-test.jetstream-cloud.org/hub/oauth_callback`.
 - [ ] ACCESS/CILogon prod client exists for `https://hub.jetstream-cloud.org/hub/oauth_callback`.
+- [ ] Operator account has ACCESS Registry OIDC client-management access.
 - [ ] `projects/community/secrets/test-access.sops.yaml` decrypts and supplies test OAuth/runtime/access-control values.
 - [ ] `projects/community/secrets/prod-access.sops.yaml` decrypts and supplies prod OAuth/runtime/access-control values.
 - [ ] Existing Dummy smoke `projects/community/secrets/test.sops.yaml` remains intact.
@@ -57,6 +61,7 @@ Dummy-auth Helm smoke and must not be overwritten.
 - Preserve `Ancillary OpenStack project` only where it names the OpenStack project location.
 - Do not merge any MR without explicit operator instruction.
 - Verify GitLab Markdown rendering before MR descriptions/comments are created or updated.
+- ACCESS Registry OIDC client registration requires the `OIDC Clients` menu or a CILogon invitation/permission grant.
 - Update this plan after every small step.
 
 ## Parts
@@ -64,7 +69,7 @@ Dummy-auth Helm smoke and must not be overwritten.
 ### Part 1: Browser Registration Prep
 Goal: Attach to the existing research browser and open the ACCESS app registration flow.
 
-Status: active
+Status: blocked
 
 Red Test:
 - `browser_state.py doctor --visible-only --preferred-port 9444` cannot confirm a usable CDP endpoint.
@@ -75,19 +80,22 @@ Green Test:
 Steps:
 - [x] Confirm `http://127.0.0.1:9444` is the active research browser endpoint.
 - [x] Open `https://operations.access-ci.org/identity/register-app` in the visible browser.
-- [ ] Wait for operator login/MFA if required.
-- [ ] Record only non-secret registration metadata in this plan.
+- [x] Wait for operator login/MFA if required.
+- [x] Record only non-secret registration metadata in this plan.
 
 Validation/Evidence:
 - `browser_state.py doctor --visible-only --preferred-port 9444` returned `status=ready`.
 - Opened `https://operations.access-ci.org/identity/register-app`; page directed client management to `https://registry.access-ci.org/`.
 - Opened `https://registry.access-ci.org/registry/` and clicked login.
-- CILogon login page is visible and waiting for the operator to choose the correct IdP and complete login/MFA.
+- Operator completed ACCESS/CILogon login in the visible browser.
+- Logged-in dashboard URL: `https://registry.access-ci.org/registry/co_dashboards/dashboard/co:2`.
+- Dashboard, Services page, and dashboard search expose account, groups, and services links only; no `OIDC Clients` or configuration menu is present.
+- ACCESS app-registration docs say to contact `help@cilogon.org` with subject `ACCESS OIDC client management` when the `OIDC Clients` menu item is absent.
 
 ### Part 2: Register Test Client
 Goal: Create the ACCESS/CILogon client for `hub-test`.
 
-Status: pending
+Status: blocked
 
 Red Test:
 - No test client ID/secret exists for `https://hub-test.jetstream-cloud.org/hub/oauth_callback`.
@@ -96,18 +104,19 @@ Green Test:
 - ACCESS registration returns a client ID and secret for the test callback.
 
 Steps:
+- [ ] Obtain CILogon OIDC client-management invitation/permission for the logged-in ACCESS account, or use an account that already has the `OIDC Clients` menu.
 - [ ] Create a confidential OIDC client for `hub-test.jetstream-cloud.org`.
 - [ ] Set callback URL to `https://hub-test.jetstream-cloud.org/hub/oauth_callback`.
 - [ ] Use scopes `openid`, `email`, `profile`, and `org.cilogon.userinfo`.
 - [ ] Capture client ID/secret into a local temp file or direct SOPS input only.
 
 Validation/Evidence:
-- Pending.
+- Blocked: ACCESS Registry does not expose OIDC client management for the logged-in account.
 
 ### Part 3: Register Prod Client
 Goal: Create the ACCESS/CILogon client for `hub.jetstream-cloud.org`.
 
-Status: pending
+Status: blocked
 
 Red Test:
 - No prod client ID/secret exists for `https://hub.jetstream-cloud.org/hub/oauth_callback`.
@@ -116,13 +125,14 @@ Green Test:
 - ACCESS registration returns a client ID and secret for the prod callback.
 
 Steps:
+- [ ] Obtain CILogon OIDC client-management invitation/permission for the logged-in ACCESS account, or use an account that already has the `OIDC Clients` menu.
 - [ ] Create a confidential OIDC client for `hub.jetstream-cloud.org`.
 - [ ] Set callback URL to `https://hub.jetstream-cloud.org/hub/oauth_callback`.
 - [ ] Use scopes `openid`, `email`, `profile`, and `org.cilogon.userinfo`.
 - [ ] Capture client ID/secret into a local temp file or direct SOPS input only.
 
 Validation/Evidence:
-- Pending.
+- Blocked: ACCESS Registry does not expose OIDC client management for the logged-in account.
 
 ### Part 4: ACCESS SOPS Overlays
 Goal: Store OAuth/runtime/access-control values in encrypted overlays without changing the Dummy smoke secret.
@@ -178,6 +188,7 @@ Validation/Evidence:
 ## Step Log
 - 2026-05-06T12:46:56Z | created community ACCESS/CILogon implementation plan from latest community-named config main | status=active | evidence=config main c3d42c6; gitops main 23c3694; worktree feat/community-cilogon-access
 - 2026-05-06T12:51:56Z | opened ACCESS registry login flow in visible research browser | status=active | evidence=research browser 127.0.0.1:9444 ready; CILogon login page visible
+- 2026-05-06T13:31:23Z | confirmed operator ACCESS login and recorded OIDC registration blocker | status=blocked | evidence=ACCESS Registry dashboard/services/search expose no OIDC client-management links; ACCESS docs direct absent-menu cases to help@cilogon.org with subject `ACCESS OIDC client management`
 
 ## Validation
 Planned commands:
@@ -201,10 +212,12 @@ rg -n 'projects/ancillary|ancillary-monitoring|Ancillary community' docs project
   Mitigation: Use new `test-access.sops.yaml` and keep `test.sops.yaml` unchanged.
 - Risk: User allowlist/admin identifiers are not known.
   Mitigation: Pause before SOPS overlay completion if no operator-approved v1 users are available.
+- Risk: The logged-in ACCESS account lacks OIDC client-management permission.
+  Mitigation: Request the documented CILogon invitation/permission grant, or repeat registration with an account that already has the `OIDC Clients` menu.
 
 ## Publish Targets
 - Local Markdown: canonical at `docs/community-cilogon-implementation-plan.md`.
 - GitLab config MR: draft from this plan after validation passes and Markdown rendering is verified.
 
 ## Handoff
-Continue with Part 1 in `worktrees/config-community-cilogon-access`. Use the visible research browser on `9444` for registration. Do not proceed past ACCESS login/MFA without operator interaction. Never expose client secrets in logs, chat, plan evidence, or MR text.
+Current blocker: the logged-in ACCESS account does not have OIDC client-management access. Request access from `help@cilogon.org` with subject `ACCESS OIDC client management`, or use an authorized ACCESS account that has the `OIDC Clients` menu. When access exists, resume Part 2 in `worktrees/config-community-cilogon-access`. Never expose client secrets in logs, chat, plan evidence, or MR text.
