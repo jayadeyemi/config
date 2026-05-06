@@ -4,7 +4,7 @@ plan_id: community-monitoring
 title: Community Monitoring GitOps
 status: active
 created_at_utc: 2026-05-05T16:33:48Z
-updated_at_utc: 2026-05-05T23:45:28Z
+updated_at_utc: 2026-05-06T00:35:47Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -14,7 +14,7 @@ targets:
   github_issue: null
   gitlab_issue: null
   github_pr: null
-  gitlab_mr: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/51
+  gitlab_mr: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/19
 ---
 # Community Monitoring GitOps
 
@@ -38,9 +38,9 @@ persistent storage unless explicitly constrained.
 - [x] `projects/community/secrets/monitoring.sops.yaml` decrypts and supplies Grafana admin credentials without plaintext secrets in Git.
 - [x] Rendered monitoring manifests contain no Docker Hub images, no unqualified image names, and no `:latest` tags.
 - [x] Rendered monitoring manifests create no `PersistentVolumeClaim` resources.
-- [ ] GitOps has a Community Hub monitoring app and `monitoring` namespace destination wired into the cluster root.
+- [x] GitOps has a Community Hub monitoring app and `monitoring` namespace destination wired into the cluster root.
 - [x] `docs/community-jupyterhub-plan.md` reflects completed monitoring scaffold steps and remaining live-sync checks.
-- [ ] Both config and gitops MRs have rendered Markdown descriptions verified before publication or update.
+- [x] Both config and gitops MRs have rendered Markdown descriptions verified before publication or update.
 
 ## Out Of Scope
 - Live ArgoCD sync or cluster deployment.
@@ -57,6 +57,8 @@ persistent storage unless explicitly constrained.
 - Keep `monitoring_enabled = "false"` in Magnum/OpenTofu; monitoring is GitOps-managed.
 - Use SOPS with `sops/.sops.yaml` AGE recipient policy for `projects/*/secrets`.
 - Config MR must merge before GitOps MR because GitOps tracks config `main`.
+- Live cluster access starts after the GitOps MR merges, when an operator syncs and validates the Argo CD application.
+- OpenStack credentials are not needed for this MR; use them only for Magnum state, kubeconfig refresh, or cluster/nodegroup operations.
 - Verify Markdown rendering for MR descriptions/comments before creating or updating them.
 - Update this plan after every small implementation step with exact evidence.
 
@@ -139,7 +141,7 @@ Validation/Evidence:
 ### Part 4: GitOps Monitoring App
 Goal: Add the ArgoCD Application and project/root wiring for monitoring after config support exists on `main`.
 
-Status: pending
+Status: done
 
 Red Test:
 - `argo/apps/community/monitoring.yaml` and `argo/clusters/community/monitoring.yaml` do not exist.
@@ -151,20 +153,22 @@ Green Test:
 - The monitoring app uses `helm-secrets` with `HELM_CHART=prometheus-community/kube-prometheus-stack`, `HELM_VERSION=84.3.0`, `VALUES_1=projects/community/values/monitoring.yaml`, and `VALUES_2=projects/community/secrets/monitoring.sops.yaml`.
 
 Steps:
-- [ ] Add `monitoring` to Community Hub AppProject destinations in both project copies.
-- [ ] Add Community Hub monitoring application under `argo/apps/community/`.
-- [ ] Add matching cluster-bundled application under `argo/clusters/community/`.
-- [ ] Add `monitoring.yaml` to `argo/clusters/community/kustomization.yaml`.
-- [ ] Update `scripts/validate_cluster_roots.py` expected app/resource sets.
-- [ ] Keep automated sync policy consistent with monitoring readiness decision in the MR description.
+- [x] Add `monitoring` to Community Hub AppProject destinations in both project copies.
+- [x] Add Community Hub monitoring application under `argo/apps/community/`.
+- [x] Add matching cluster-bundled application under `argo/clusters/community/`.
+- [x] Add `monitoring.yaml` to `argo/clusters/community/kustomization.yaml`.
+- [x] Update `scripts/validate_cluster_roots.py` expected app/resource sets.
+- [x] Keep automated sync policy consistent with monitoring readiness decision in the MR description.
 
 Validation/Evidence:
-- Pending.
+- `python3 scripts/validate_cluster_roots.py` passed on GitOps branch `feat/community-monitoring-gitops`.
+- `kubectl kustomize argo/clusters/community` rendered AppProject plus `community-monitoring` and `community-registry-cache`.
+- Rendered `community-monitoring` app uses manual sync with `CreateNamespace=true` and no `automated` sync policy.
 
 ### Part 5: MR Publication And Review Readiness
 Goal: Publish reviewable config and gitops MRs without merging and with validated Markdown.
 
-Status: active
+Status: done
 
 Red Test:
 - No MR exists for the monitoring config/gitops branches.
@@ -178,15 +182,20 @@ Steps:
 - [x] Commit and push config branch first.
 - [x] Verify config MR description Markdown rendering before MR create/update.
 - [x] Create config MR and record URL.
-- [ ] After config MR merge by user, rebase or branch gitops from current `main`.
-- [ ] Commit and push gitops branch.
-- [ ] Verify gitops MR description Markdown rendering before MR create/update.
-- [ ] Create gitops MR and record URL.
+- [x] After config MR merge by user, rebase or branch gitops from current `main`.
+- [x] Commit and push gitops branch.
+- [x] Verify gitops MR description Markdown rendering before MR create/update.
+- [x] Create gitops MR and record URL.
 
 Validation/Evidence:
 - Config MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/51
+- Config MR merged by user before GitOps work.
+- GitOps MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/19
+- GitOps MR is mergeable with pipeline https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/pipelines/2502777038 passed.
 - GitLab Markdown rendered the config MR description before MR creation.
+- GitLab Markdown rendered the gitops MR description before MR creation.
 - Commit `7958df0` pushed to `feat/community-monitoring-config`.
+- Commit `e54efa8` pushed to `feat/community-monitoring-gitops`.
 
 ## Step Log
 - 2026-05-05T16:33:48Z | Plan scaffold created with `plan_doc.py init`. | status=draft | evidence=docs/community-monitoring-implementation-plan.md
@@ -201,6 +210,10 @@ Validation/Evidence:
 - 2026-05-05T23:40:43Z | rendered changed config Markdown through GitLab before commit | status=active | evidence=GitLab /markdown API returned non-empty HTML for monitoring plan, community JupyterHub plan, runbook, and community README
 - 2026-05-05T23:44:41Z | created config monitoring MR and recorded publication evidence | status=active | evidence=https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/51
 - 2026-05-05T23:45:28Z | corrected plan part statuses after GitLab Markdown render review | status=active | evidence=Part 4 remains pending; Part 5 is active for MR publication tracking
+- 2026-05-06T00:31:48Z | started GitOps monitoring branch after config MR merge and added Community Hub monitoring app wiring | status=active | evidence=gitops branch feat/community-monitoring-gitops; manual-sync app wiring pending validation
+- 2026-05-06T00:32:42Z | validated GitOps Community Hub monitoring app wiring | status=active | evidence=python3 scripts/validate_cluster_roots.py passed; kubectl kustomize argo/clusters/community rendered community-monitoring with manual sync
+- 2026-05-06T00:35:01Z | created GitOps monitoring MR and recorded publication evidence | status=active | evidence=https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/19
+- 2026-05-06T00:35:47Z | verified GitOps MR mergeability and pipeline | status=active | evidence=mergeable; pipeline https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/pipelines/2502777038 passed
 
 ## Validation
 Planned commands:
@@ -236,8 +249,8 @@ kubectl kustomize argo/clusters/community
 ## Publish Targets
 - Local Markdown: canonical at `docs/community-monitoring-implementation-plan.md`.
 - GitLab config MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/51
-- GitLab gitops MR: draft from this plan after config MR is merged and gitops validation passes; publish only after Markdown render verification.
+- GitLab gitops MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/19
 - Logseq/GitHub/GitLab issue projection: none unless explicitly requested.
 
 ## Handoff
-Start with Part 1 in a config worktree from current `main`. Update this plan after every completed checkbox and before each commit. Do not start the gitops MR until the config MR is merged or the user explicitly asks for a parallel review with a documented dependency. Never merge any MR without explicit user instruction.
+Next operator action after GitOps MR merge: sync `community-monitoring` in Argo CD, then verify app health, pods, services, CRDs, and absence of monitoring PVCs. Live cluster access is needed for that post-merge validation. OpenStack credentials are needed only if the kubeconfig must be refreshed from Magnum or cluster/nodegroup state must be inspected. Never merge any MR without explicit user instruction.
