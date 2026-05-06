@@ -2,9 +2,9 @@
 schema_version: 1
 plan_id: community-hub-provisioning
 title: Community Hub Provisioning And Monitoring Sync
-status: blocked
+status: active
 created_at_utc: 2026-05-06T01:19:51Z
-updated_at_utc: 2026-05-06T01:51:29Z
+updated_at_utc: 2026-05-06T02:58:29Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -14,7 +14,7 @@ targets:
   github_issue: null
   gitlab_issue: null
   github_pr: null
-  gitlab_mr: null
+  gitlab_mr: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/54
 ---
 # Community Hub Provisioning And Monitoring Sync
 
@@ -37,9 +37,9 @@ before clean provisioning.
 - [x] Existing test Magnum cluster `community-hub` is deleted and absent.
 - [x] OpenStack preflight passes for token, keypair `user-at-projects`, Magnum template, and network.
 - [x] `terraform.tfvars` exists locally and is untracked.
-- [ ] Terraform initializes, validates, plans, and applies with `-parallelism=1`.
+- [x] Terraform initializes, validates, plans, and applies with `-parallelism=1`.
 - [x] Temporary kubeconfig is exported and `kubectl get nodes -o wide` succeeds.
-- [ ] Argo CD is installed or verified and `community-hub-apps` exists.
+- [x] Argo CD is installed or verified and `community-hub-apps` exists.
 - [ ] `community-monitoring` is manually synced and reports `Synced` and `Healthy`.
 - [ ] Monitoring namespace has expected pods/services and zero PVCs.
 - [ ] `docs/community-jupyterhub-plan.md` and related plan docs reflect live evidence.
@@ -118,7 +118,7 @@ Validation/Evidence:
 ### Part 3: Provision Clean Magnum Cluster
 Goal: Provision `community-hub` from the repo OpenTofu module.
 
-Status: blocked
+Status: done
 
 Red Test:
 - No local `terraform.tfvars`, Terraform state, or `kubeconfig-community-hub` exists in the community module.
@@ -133,11 +133,15 @@ Steps:
 - [x] Run `terraform init`.
 - [x] Run `terraform validate`.
 - [x] Run `terraform plan`.
-- [ ] Run `terraform apply -parallelism=1`.
+- [x] Run `terraform apply -parallelism=1`.
 - [x] Export temporary kubeconfig with `openstack coe cluster config`.
 - [x] Verify `kubectl get nodes -o wide`.
 - [x] Apply documented Calico recovery for `NetworkPluginNotReady`.
-- [ ] Decide recovery for stale Magnum/CAPI create.
+- [x] Delete stale retry cluster and confirm absence.
+- [x] Remove deleted cluster from local Terraform state.
+- [x] Retry intended `3` control-plane, `1` worker topology.
+- [x] Run early Calico watcher during retry.
+- [x] Decide fallback only if retry stalls again.
 
 Validation/Evidence:
 - `openstack token issue -f value -c id >/dev/null` passed.
@@ -154,11 +158,20 @@ Validation/Evidence:
 - Node diagnostics showed `NetworkPluginNotReady` before Calico recovery.
 - `kubectl apply -f https://raw.githubusercontent.com/projectcalico/calico/v3.29.2/manifests/calico.yaml` passed and changed the first control-plane node from `NotReady` to `Ready`.
 - Final status still showed only one OpenStack server, only one Kubernetes node, Magnum `CREATE_IN_PROGRESS`, nodegroups `CREATE_IN_PROGRESS`, and unchanged `updated_at=2026-05-06T01:27:27+00:00`.
+- Recovery retry started after `openstack coe cluster delete community-hub` was accepted, `openstack coe cluster show community-hub` reported absent, no `community-hub` servers remained, `terraform state rm openstack_containerinfra_cluster_v1.main` removed the tainted cluster, and stale `tfplan` was deleted.
+- Retry `terraform plan -out=tfplan` passed with `3` to add, `0` to change, and `0` to destroy.
+- Retry `terraform apply -parallelism=1 tfplan` passed with `3` added, `0` changed, and `0` destroyed.
+- Magnum cluster UUID is `87e07c1d-3f4c-4ce6-bc59-e22060a8905c`.
+- Magnum status is `UPDATE_COMPLETE`; nodegroups `default-master`, `default-worker`, and `user-cpu` are `CREATE_COMPLETE`.
+- Generated kubeconfig `infrastructure/opentofu/magnum/community/kubeconfig-community-hub` works.
+- `kubectl --kubeconfig ./kubeconfig-community-hub get nodes -o wide` showed `3` Ready control-plane nodes, `1` Ready default worker, and `1` Ready `user-cpu` worker.
+- `kubectl --kubeconfig ./kubeconfig-community-hub get pods -A -o wide` showed core system, Calico, OpenStack CSI, metrics-server, node-problem-detector, and node-feature-discovery pods running.
+- Fallback to a smaller topology was not needed.
 
 ### Part 4: Bootstrap Argo CD And Sync Monitoring
 Goal: Make GitOps root and monitoring app live on `community-hub`.
 
-Status: pending
+Status: active
 
 Red Test:
 - `kubectl -n argocd get application community-monitoring` fails.
@@ -168,17 +181,31 @@ Green Test:
 - Monitoring namespace has expected pods/services and zero PVCs.
 
 Steps:
-- [ ] Install or verify Argo CD in namespace `argocd`.
-- [ ] Install or verify SOPS AGE secret and `helm-secrets` CMP support.
-- [ ] Apply `gitops/argo/root/community-hub-apps.yaml`.
-- [ ] Verify child apps `community-registry-cache` and `community-monitoring` exist.
-- [ ] Verify `community-monitoring` has no automated sync policy.
-- [ ] Manually sync `community-monitoring`.
+- [x] Install or verify Argo CD in namespace `argocd`.
+- [x] Install or verify SOPS AGE secret and `helm-secrets` CMP support.
+- [x] Apply `gitops/argo/root/community-hub-apps.yaml`.
+- [x] Verify child apps `community-registry-cache` and `community-monitoring` exist.
+- [x] Verify `community-monitoring` has no automated sync policy.
+- [x] Manually sync `community-monitoring`.
+- [x] Fix CMP rendering so `kube-prometheus-stack` CRDs are included.
+- [x] Fix Community Hub AppProject destinations so chart-owned `kube-system` Services are allowed.
+- [ ] Retry manual sync after source fixes merge.
 - [ ] Verify monitoring pods/services.
 - [ ] Verify zero monitoring PVCs.
 
 Validation/Evidence:
-- Pending.
+- `kubectl --kubeconfig ./kubeconfig-community-hub -n argocd get pods -o wide` showed all Argo CD pods Running; `argocd-repo-server` is `2/2` with the CMP sidecar.
+- `argocd-repo-server` uses `quay.io/argoproj/argocd:v3.3.9` for the repo-server, CMP sidecar, `copyutil`, and `install-sops` init containers.
+- `kubectl apply -n argocd -f argo/root/community-hub-apps.yaml` created `community-hub-apps`.
+- `community-hub-apps` is `Synced` and `Healthy`.
+- `community-monitoring` and `community-registry-cache` exist and have only `syncOptions`; no automated sync policy is present.
+- Manual `community-monitoring` sync failed with `one or more synchronization tasks are not valid`.
+- Failure causes: `PrometheusRule` and `ServiceMonitor` CRDs were missing because the CMP `helm template` command did not include chart CRDs; `kube-system` Service resources were denied because `community-hubs` AppProject did not allow destination namespace `kube-system`.
+- Live `argocd-cmp-cm` was updated so CMP renders use `helm template --include-crds`; `argocd-repo-server` was restarted and rolled out.
+- Local monitoring render with `--include-crds` returned `crds=10`, `servicemonitors=12`, `prometheusrules=34`, and `pvc=0`.
+- GitOps source fix in branch `fix/community-monitoring-sync` adds `kube-system` to both Community Hub AppProject copies.
+- `python3 scripts/validate_cluster_roots.py` passed after updating the expected Community Hub destinations.
+- `kubectl kustomize argo/clusters/community` rendered `community-hubs`, `community-monitoring`, and destination `namespace: kube-system`.
 
 ### Part 5: Documentation And MR Publication
 Goal: Commit encrypted credentials and live evidence without leaking secrets.
@@ -207,6 +234,11 @@ Validation/Evidence:
 - 2026-05-06T01:23:05Z | deleted operator-approved test Magnum cluster named community-hub | status=active | evidence=openstack coe cluster delete community-hub accepted; subsequent poll reported cluster_absent
 - 2026-05-06T01:24:05Z | completed OpenStack preflight and created local ignored terraform.tfvars | status=active | evidence=token, keypair, template, network, and flavor checks passed; terraform.tfvars sets user-at-projects
 - 2026-05-06T01:51:29Z | blocked clean provisioning on stale Magnum/CAPI create after Calico recovery | status=blocked | evidence=terraform apply interrupted after about 24m40s; only one Ready control-plane node exists; nodegroups remain CREATE_IN_PROGRESS; Magnum updated_at unchanged since 2026-05-06T01:27:27+00:00
+- 2026-05-06T02:20:55Z | deleted stale retry cluster and cleaned local Terraform state for intended topology retry | status=active | evidence=cluster_absent; no community-hub servers; terraform state contains only network data source
+- 2026-05-06T02:39:43Z | completed clean Community Hub provisioning retry with intended topology | status=active | evidence=terraform apply passed; Magnum UPDATE_COMPLETE; all 5 Kubernetes nodes Ready; fallback not needed
+- 2026-05-06T02:47:45Z | bootstrapped Argo CD and found monitoring sync blockers | status=active | evidence=Argo CD pods Running; community-hub-apps Synced/Healthy; community-monitoring manual sync failed because CRDs were omitted and kube-system destination was denied
+- 2026-05-06T02:52:23Z | fixed monitoring sync blockers in live CMP and GitOps source | status=active | evidence=live CMP now uses --include-crds; render count crds=10 and pvc=0; GitOps validator passed with kube-system destination
+- 2026-05-06T02:58:29Z | recovered missed live-bootstrap docs into follow-up config MR and opened GitOps sync fix MR | status=active | evidence=config MR https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/54; gitops MR https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/20
 
 ## Validation
 Planned commands:
@@ -243,4 +275,8 @@ kubectl -n monitoring get pods,svc,pvc
 - GitLab MR: create after encrypted credentials and validation evidence are ready.
 
 ## Handoff
-Provisioning is blocked on stale Magnum/CAPI orchestration. Recovery options are: delete and retry the same topology with earlier Calico recovery, delete and retry a smaller one-control-plane topology, or inspect the CAPI management plane before deleting. Do not merge any MR without explicit operator instruction.
+Community Hub provisioning is complete with the intended topology. Argo CD is
+bootstrapped. CMP CRD rendering is fixed live. The AppProject source fix is in
+GitOps MR https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/20.
+Retry monitoring sync after that MR is merged or deliberately applied for live
+test. Do not merge any MR without explicit operator instruction.

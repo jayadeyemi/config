@@ -2,7 +2,7 @@
 
 Work item: https://gitlab.com/jetstream-cloud/jetstream2/project-management/-/work_items/272
 
-Last updated: 2026-05-05
+Last updated: 2026-05-06
 
 ## Decisions
 - [x] Target deployment is a new Community Hub Magnum cluster in the Ancillary OpenStack project.
@@ -52,7 +52,7 @@ Last updated: 2026-05-05
 - [x] Model the module after existing `infrastructure/opentofu/magnum/*` stacks.
 - [x] Set `cluster_template_id = "ce4a54dd-7d3d-486c-ab61-71d7a02b3076"`.
 - [x] Set cluster name for the community JupyterHub cluster.
-- [ ] Set keypair name to the selected Ancillary OpenStack project keypair.
+- [x] Set keypair name to the selected Ancillary OpenStack project keypair.
 - [x] Set master and worker flavors.
 - [x] Add default/user CPU nodegroup.
 - [x] Defer GPU nodegroup until project quota and community launch scope require it.
@@ -61,11 +61,11 @@ Last updated: 2026-05-05
 - [x] Set `monitoring_enabled = "false"`.
 - [x] Run `terraform init` or `tofu init`.
 - [x] Run `terraform validate` or `tofu validate`.
-- [ ] Run `terraform plan` or `tofu plan`.
-- [ ] Apply with `terraform apply -parallelism=1` or `tofu apply -parallelism=1`.
-- [ ] Export kubeconfig from Magnum.
-- [ ] Verify at least one control-plane node and one worker node are `Ready`.
-- [ ] If CNI stalls, inspect Calico and apply the documented recovery path.
+- [x] Run `terraform plan` or `tofu plan`.
+- [x] Apply with `terraform apply -parallelism=1` or `tofu apply -parallelism=1`.
+- [x] Export kubeconfig from Magnum.
+- [x] Verify at least one control-plane node and one worker node are `Ready`.
+- [x] If CNI stalls, inspect Calico and apply the documented recovery path.
 - [ ] If pod DNS fails, verify Calico routing and use the documented VXLAN recovery path if needed.
 
 ## JupyterHub Configuration
@@ -149,7 +149,7 @@ Last updated: 2026-05-05
 
 ## Monitoring
 - [ ] Add `monitoring` namespace through GitOps.
-- [ ] Add ArgoCD app for `prometheus-community/kube-prometheus-stack`.
+- [x] Add ArgoCD app for `prometheus-community/kube-prometheus-stack`.
 - [x] Pin `kube-prometheus-stack` chart version `84.3.0` unless superseded by an explicit update.
 - [x] Enable Prometheus.
 - [x] Enable Grafana.
@@ -210,4 +210,6 @@ Last updated: 2026-05-05
 - [x] 2026-04-29: Added CPU-only Community Hub OpenTofu scaffold in `infrastructure/opentofu/magnum/community/`.
 - [x] 2026-05-05: Renamed config-side community hub paths from `ancillary` to `community` and set target Magnum cluster name to `community-hub`.
 - [x] 2026-05-05: Added config-side monitoring values and encrypted Grafana admin values for `kube-prometheus-stack` `84.3.0`.
+- [x] 2026-05-06: Provisioned live `community-hub` Magnum cluster with `3` Ready control-plane nodes, `1` Ready default worker, and `1` Ready `user-cpu` worker.
+- [x] 2026-05-06: Bootstrapped Argo CD; first `community-monitoring` sync found CMP CRD rendering and AppProject destination fixes.
 - [x] 2026-04-29: Created tracking checklist and recorded current decisions.
