@@ -4,7 +4,7 @@ plan_id: community-cilogon
 title: Jetstream2 DataHub & Workbench CILogon
 status: blocked
 created_at_utc: 2026-05-06T12:46:56Z
-updated_at_utc: 2026-05-06T21:35:34Z
+updated_at_utc: 2026-05-06T22:02:12Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -23,7 +23,10 @@ Use approved test and prod CILogon OIDC clients for the public service
 `Jetstream2 DataHub & Workbench`. Start with `hub-test` only, then promote prod
 after ACCESS login and spawn are verified. Current blocker: encrypted OAuth
 fields in the saved overlays are malformed placeholders and must be replaced
-with the approved client ID/secret values before live Helm upgrade.
+with the approved client ID/secret values before live Helm upgrade. The test
+client ID is known, but its one-time secret was not recovered. `hub-test`
+therefore stays on Dummy auth until CILogon reissues, regenerates, or replaces
+the test client.
 
 ## Problem
 The community hub has a live `jhub-test` Helm release with static Hub DB storage
@@ -61,6 +64,7 @@ smoke and must not be overwritten.
 - Do not print, paste, log, or commit client secrets in plaintext.
 - Never send email directly from automation; write drafts for operator send.
 - Do not deploy live ACCESS auth until encrypted client ID and client secret sanity checks pass.
+- Keep `hub-test` on Dummy auth while the test CILogon secret is missing.
 - Use separate OIDC clients for test and prod.
 - Use user-facing service name `Jetstream2 DataHub & Workbench`; if a form rejects `&`, use `Jetstream2 DataHub and Workbench`.
 - Keep `JupyterHub` as implementation detail, not the public service name.
@@ -124,6 +128,7 @@ Steps:
 Validation/Evidence:
 - CILogon returned `Registration Successful` for test and prod on 2026-05-06.
 - Returned credentials were captured from browser directly into SOPS-encrypted overlays without printing secret values.
+- Later validation showed the test captured secret was malformed and the real test secret was not recoverable from local browser state, temp files, repo files, or Codex session logs.
 
 ### Part 3: Request ACCESS COmanage Permission
 Goal: Request the preferred ACCESS OIDC client-management path in parallel.
@@ -171,6 +176,7 @@ Steps:
 
 Validation/Evidence:
 - `projects/community/secrets/test-access.sops.yaml` decrypts and contains 64-hex runtime secrets plus `9` allowed/admin users.
+- Test client ID is `cilogon:/client_id/2a1f2c0d8e36f00890e80853a01cc6c0`; test client secret is missing and cannot be reconstructed.
 - `projects/community/secrets/prod-access.sops.yaml` decrypts and contains 64-hex runtime secrets.
 - Sanity check found test and prod `client_id` / `client_secret` values do not look like real OAuth values; do not deploy until repaired.
 - `git diff -- projects/community/secrets/test.sops.yaml` is empty; Dummy smoke secret is unchanged.
@@ -254,6 +260,7 @@ Validation/Evidence:
 - 2026-05-06T21:25:39Z | recorded CILogon client approval, added `9` test allowed/admin users, and blocked live upgrade on malformed stored OAuth values | status=blocked | evidence=SOPS runtime secrets valid; allowed/admin counts are 9; client_id/client_secret sanity checks failed; kube API ready; jhub-test running; DNS points to 149.165.172.255; external HTTP/HTTPS fail
 - 2026-05-06T21:34:08Z | rebased CILogon branch onto latest `origin/main` and preserved live `hub-test` smoke/TLS evidence while keeping ACCESS rollout blocked | status=blocked | evidence=`git rebase origin/main`; conflict markers scan clean; branch awaits push with rewritten history
 - 2026-05-06T21:35:34Z | pushed rebased CILogon branch and kept live rollout/MR creation blocked pending credential repair and Markdown render review | status=blocked | evidence=`git push --force-with-lease origin feat/community-cilogon-access`
+- 2026-05-06T22:02:12Z | recorded operator email to CILogon for missing test client secret and confirmed `hub-test` remains on Dummy auth | status=blocked | evidence=test client ID known; secret unavailable locally; CILogon response required
 
 ## Validation
 Planned commands:
@@ -295,6 +302,8 @@ has_idps True
   Mitigation: Use `eppn` through ACCESS IdP for direct path, and revisit username mapping when ACCESS named config is granted.
 - Risk: Saved encrypted OAuth values are malformed because the one-time CILogon success page was parsed incorrectly.
   Mitigation: Do not deploy; replace from approved client records or re-register if the approved secret cannot be recovered.
+- Risk: Test CILogon client secret is unrecoverable.
+  Mitigation: Operator emailed CILogon to ask for reissue/regeneration or replacement; keep `hub-test` on Dummy auth until a valid secret is escrowed.
 - Risk: DNS points at the correct LoadBalancer IP but external traffic still cannot connect.
   Mitigation: debug Octavia/load balancer security path before login validation.
 
@@ -303,4 +312,4 @@ has_idps True
 - GitLab config MR: draft from this plan after validation passes and Markdown rendering is verified.
 
 ## Handoff
-Next step is credential repair. Replace the malformed encrypted CILogon client ID/secret values in `test-access.sops.yaml` and `prod-access.sops.yaml` using local secure input, not chat. Then render and upgrade `hub-test` only. Never expose client secrets in logs, chat, plan evidence, or MR text.
+Next step is waiting for CILogon response on the missing test client secret. If CILogon reissues/regenerates the secret, store it through local secure input and update `test-access.sops.yaml`. If CILogon requires replacement, register a new test client and escrow the new secret immediately. Keep `hub-test` on Dummy auth until then. Never expose client secrets in logs, chat, plan evidence, or MR text.
