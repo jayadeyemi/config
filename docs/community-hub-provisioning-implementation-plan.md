@@ -2,9 +2,9 @@
 schema_version: 1
 plan_id: community-hub-provisioning
 title: Community Hub Provisioning And Monitoring Sync
-status: active
+status: blocked
 created_at_utc: 2026-05-06T01:19:51Z
-updated_at_utc: 2026-05-06T01:19:51Z
+updated_at_utc: 2026-05-06T01:51:29Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -34,11 +34,11 @@ before clean provisioning.
 - [x] Ancillary OpenStack `clouds.yaml` and OpenRC are SOPS-encrypted in `secrets/openstack`.
 - [x] Encrypted credentials decrypt successfully without printing secrets.
 - [x] Plaintext source directory `/home/exouser/.config/openstack/ancillary-community-hub` is deleted.
-- [ ] Existing test Magnum cluster `community-hub` is deleted and absent.
-- [ ] OpenStack preflight passes for token, keypair `user-at-projects`, Magnum template, and network.
-- [ ] `terraform.tfvars` exists locally and is untracked.
+- [x] Existing test Magnum cluster `community-hub` is deleted and absent.
+- [x] OpenStack preflight passes for token, keypair `user-at-projects`, Magnum template, and network.
+- [x] `terraform.tfvars` exists locally and is untracked.
 - [ ] Terraform initializes, validates, plans, and applies with `-parallelism=1`.
-- [ ] Kubeconfig is exported and `kubectl get nodes -o wide` succeeds.
+- [x] Temporary kubeconfig is exported and `kubectl get nodes -o wide` succeeds.
 - [ ] Argo CD is installed or verified and `community-hub-apps` exists.
 - [ ] `community-monitoring` is manually synced and reports `Synced` and `Healthy`.
 - [ ] Monitoring namespace has expected pods/services and zero PVCs.
@@ -94,7 +94,7 @@ Validation/Evidence:
 ### Part 2: Delete Existing Test Cluster
 Goal: Remove the operator-approved test Magnum cluster named `community-hub`.
 
-Status: pending
+Status: done
 
 Red Test:
 - `openstack coe cluster show community-hub` succeeds.
@@ -103,19 +103,22 @@ Green Test:
 - `openstack coe cluster show community-hub` fails because the cluster is absent.
 
 Steps:
-- [ ] Decrypt and source the encrypted Ancillary OpenRC in a secure temp dir.
-- [ ] Verify OpenStack token works.
-- [ ] Record current `community-hub` status without printing secrets.
-- [ ] Delete the existing `community-hub` Magnum cluster.
-- [ ] Wait until `openstack coe cluster show community-hub` reports absent.
+- [x] Decrypt and source the encrypted Ancillary OpenRC in a secure temp dir.
+- [x] Verify OpenStack token works.
+- [x] Record current `community-hub` status without printing secrets.
+- [x] Delete the existing `community-hub` Magnum cluster.
+- [x] Wait until `openstack coe cluster show community-hub` reports absent.
 
 Validation/Evidence:
-- Pending.
+- `openstack token issue -f value -c id >/dev/null` passed.
+- `openstack coe cluster show community-hub -f value -c status -c health_status -c uuid` showed `CREATE_IN_PROGRESS`, `None`, and UUID `79203c72-f4f0-4ae3-985c-474a76b5bb28`.
+- `openstack coe cluster delete community-hub` was accepted.
+- Polling reported `DELETE_IN_PROGRESS`, then `cluster_absent`.
 
 ### Part 3: Provision Clean Magnum Cluster
 Goal: Provision `community-hub` from the repo OpenTofu module.
 
-Status: pending
+Status: blocked
 
 Red Test:
 - No local `terraform.tfvars`, Terraform state, or `kubeconfig-community-hub` exists in the community module.
@@ -124,18 +127,33 @@ Green Test:
 - Terraform apply succeeds and kubeconfig works.
 
 Steps:
-- [ ] Create local untracked `terraform.tfvars` from `terraform.tfvars.example`.
-- [ ] Set `keypair_name = "user-at-projects"`.
-- [ ] Run OpenStack preflight for token, keypair, template, and network.
-- [ ] Run `terraform init`.
-- [ ] Run `terraform validate`.
-- [ ] Run `terraform plan`.
+- [x] Create local untracked `terraform.tfvars` from `terraform.tfvars.example`.
+- [x] Set `keypair_name = "user-at-projects"`.
+- [x] Run OpenStack preflight for token, keypair, template, and network.
+- [x] Run `terraform init`.
+- [x] Run `terraform validate`.
+- [x] Run `terraform plan`.
 - [ ] Run `terraform apply -parallelism=1`.
-- [ ] Export kubeconfig from `terraform output -raw kubeconfig_path`.
-- [ ] Verify `kubectl get nodes -o wide`.
+- [x] Export temporary kubeconfig with `openstack coe cluster config`.
+- [x] Verify `kubectl get nodes -o wide`.
+- [x] Apply documented Calico recovery for `NetworkPluginNotReady`.
+- [ ] Decide recovery for stale Magnum/CAPI create.
 
 Validation/Evidence:
-- Pending.
+- `openstack token issue -f value -c id >/dev/null` passed.
+- `openstack keypair show user-at-projects -f value -c name` returned `user-at-projects`.
+- `openstack coe cluster template show ce4a54dd-7d3d-486c-ab61-71d7a02b3076 -f value -c name -c uuid` returned `kubernetes-1-33-jammy-fixed-labels`.
+- `openstack network show auto_allocated_network -f value -c name -c id` returned the network ID and name.
+- `openstack flavor show m3.quad -f value -c name -c id` returned ID/name with a non-blocking flavor-access policy warning.
+- Local ignored `infrastructure/opentofu/magnum/community/terraform.tfvars` created with `keypair_name = "user-at-projects"`.
+- `terraform init` passed.
+- `terraform validate` passed.
+- `terraform plan -out=tfplan` passed with `3` to add, `0` to change, and `0` to destroy.
+- `terraform apply -parallelism=1 tfplan` was interrupted after about `24m40s` because Magnum/CAPI stopped progressing.
+- Temporary kubeconfig worked and `kubectl get nodes -o wide` showed one `Ready` control-plane node.
+- Node diagnostics showed `NetworkPluginNotReady` before Calico recovery.
+- `kubectl apply -f https://raw.githubusercontent.com/projectcalico/calico/v3.29.2/manifests/calico.yaml` passed and changed the first control-plane node from `NotReady` to `Ready`.
+- Final status still showed only one OpenStack server, only one Kubernetes node, Magnum `CREATE_IN_PROGRESS`, nodegroups `CREATE_IN_PROGRESS`, and unchanged `updated_at=2026-05-06T01:27:27+00:00`.
 
 ### Part 4: Bootstrap Argo CD And Sync Monitoring
 Goal: Make GitOps root and monitoring app live on `community-hub`.
@@ -186,6 +204,9 @@ Validation/Evidence:
 
 ## Step Log
 - 2026-05-06T01:19:51Z | created provisioning implementation plan after encrypting Ancillary credentials and deleting plaintext source | status=active | evidence=secrets/openstack/ancillary-community-hub-clouds.yaml; secrets/openstack/app-cred-ancillary-community-hub-openrc.sh; plaintext source deleted
+- 2026-05-06T01:23:05Z | deleted operator-approved test Magnum cluster named community-hub | status=active | evidence=openstack coe cluster delete community-hub accepted; subsequent poll reported cluster_absent
+- 2026-05-06T01:24:05Z | completed OpenStack preflight and created local ignored terraform.tfvars | status=active | evidence=token, keypair, template, network, and flavor checks passed; terraform.tfvars sets user-at-projects
+- 2026-05-06T01:51:29Z | blocked clean provisioning on stale Magnum/CAPI create after Calico recovery | status=blocked | evidence=terraform apply interrupted after about 24m40s; only one Ready control-plane node exists; nodegroups remain CREATE_IN_PROGRESS; Magnum updated_at unchanged since 2026-05-06T01:27:27+00:00
 
 ## Validation
 Planned commands:
@@ -222,4 +243,4 @@ kubectl -n monitoring get pods,svc,pvc
 - GitLab MR: create after encrypted credentials and validation evidence are ready.
 
 ## Handoff
-Continue with Part 2 by sourcing the encrypted Ancillary OpenRC from a secure temp directory. Delete the operator-approved test cluster `community-hub`, wait for absence, then provision the clean cluster. Do not merge any MR without explicit operator instruction.
+Provisioning is blocked on stale Magnum/CAPI orchestration. Recovery options are: delete and retry the same topology with earlier Calico recovery, delete and retry a smaller one-control-plane topology, or inspect the CAPI management plane before deleting. Do not merge any MR without explicit operator instruction.
