@@ -4,7 +4,7 @@ plan_id: community-cilogon
 title: Jetstream2 DataHub & Workbench CILogon
 status: blocked
 created_at_utc: 2026-05-06T12:46:56Z
-updated_at_utc: 2026-05-06T21:25:39Z
+updated_at_utc: 2026-05-06T21:34:08Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -251,6 +251,7 @@ Validation/Evidence:
 - 2026-05-06T15:05:18Z | saved ACCESS COmanage email draft for operator send and recorded `jsadmin@iu.edu` as owner of record | status=active | evidence=docs/community-cilogon-access-request-email.txt
 - 2026-05-06T15:07:43Z | validated SOPS overlays, ACCESS Helm renders, image sources, plan Markdown, and plaintext secret scan | status=active | evidence=plan_doc.py valid; git diff --check clean; SOPS shape checks true; Helm/image-source validation passed; plaintext scan clean
 - 2026-05-06T21:25:39Z | recorded CILogon client approval, added `9` test allowed/admin users, and blocked live upgrade on malformed stored OAuth values | status=blocked | evidence=SOPS runtime secrets valid; allowed/admin counts are 9; client_id/client_secret sanity checks failed; kube API ready; jhub-test running; DNS points to 149.165.172.255; external HTTP/HTTPS fail
+- 2026-05-06T21:34:08Z | rebased CILogon branch onto latest `origin/main` and preserved live `hub-test` smoke/TLS evidence while keeping ACCESS rollout blocked | status=blocked | evidence=`git rebase origin/main`; conflict markers scan clean; branch awaits push with rewritten history
 
 ## Validation
 Planned commands:
