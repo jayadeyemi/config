@@ -19,6 +19,7 @@ the JupyterHub path stabilizes.
 - `values/base.yaml`: shared CPU-only hub baseline
 - `values/test.yaml`: `hub-test.jetstream-cloud.org`
 - `values/test-helm-smoke.yaml`: temporary Dummy-auth HTTP smoke overlay
+- `values/test-helm-tls-smoke.yaml`: Helm-only DNS/TLS smoke overlay for `hub-test`
 - `values/prod.yaml`: `hub.jetstream-cloud.org`
 - `values/registry-cache.yaml`: temporary in-cluster registry-cache values
 - `values/monitoring.yaml`: `kube-prometheus-stack` values for cluster monitoring
@@ -47,6 +48,17 @@ helm upgrade --install community-jhub-test jupyterhub/jupyterhub \
   --values projects/community/values/base.yaml \
   --values projects/community/values/test.yaml \
   --values projects/community/values/test-helm-smoke.yaml \
+  --values "$tmpdir/test-secret.yaml" \
+  --wait \
+  --timeout 10m
+
+helm upgrade community-jhub-test jupyterhub/jupyterhub \
+  --version 4.3.4 \
+  --namespace jhub-test \
+  --values projects/community/values/base.yaml \
+  --values projects/community/values/test.yaml \
+  --values projects/community/values/test-helm-smoke.yaml \
+  --values projects/community/values/test-helm-tls-smoke.yaml \
   --values "$tmpdir/test-secret.yaml" \
   --wait \
   --timeout 10m
@@ -101,6 +113,37 @@ Current live smoke evidence:
 - The Cinder volume UUID is `0745700d-0f04-4d08-9a44-e27705f6d816`.
 - Dummy-auth login as `admin` works through the public LoadBalancer.
 - The CPU profile spawned pod `jupyter-admin` on node group `user-cpu`.
+- `hub-test.jetstream-cloud.org` resolves to `149.165.172.255`.
+- HTTPS login works through https://hub-test.jetstream-cloud.org/user/admin/lab.
+
+## DNS And TLS Smoke
+
+Use `values/test-helm-tls-smoke.yaml` only after the HTTP LoadBalancer smoke
+is healthy. Apply it after `values/test-helm-smoke.yaml` so the final overlay
+re-enables JupyterHub chart autohttps.
+
+Current DNS targets:
+
+- user-facing host: `hub-test.jetstream-cloud.org`
+- CNAME target: `hub-test.ancillary.projects.jetstream-cloud.org`
+- desired A record target: `149.165.172.255`
+- Designate zone: `ancillary.projects.jetstream-cloud.org.`
+- Designate recordset: `hub-test.ancillary.projects.jetstream-cloud.org.`
+
+Current live TLS evidence:
+
+- Helm release `community-jhub-test` is deployed at revision `3`.
+- `autohttps` is Running in namespace `jhub-test`.
+- `proxy-public` exposes `443` and `80` on LoadBalancer IP `149.165.172.255`.
+- Public HTTPS works without `curl -k`.
+- Dummy-auth login as `admin` reaches `/user/admin/lab` through HTTPS.
+
+Validation:
+
+- `dig +short hub-test.jetstream-cloud.org CNAME` returns the CNAME target.
+- `dig +short hub-test.jetstream-cloud.org A` returns `149.165.172.255`.
+- `curl -I https://hub-test.jetstream-cloud.org/hub/login` succeeds without
+  `-k`.
 
 ## Required Before Deployment
 
@@ -153,7 +196,7 @@ Current cache scope:
 - `quay.io` through service `community-registry-cache-quay`
 - `ghcr.io` through service `community-registry-cache-ghcr`
 - backing storage through the JS2 S3-compatible object-store endpoint
-  `https://js2.jetstream-cloud.org:8001`
+  https://js2.jetstream-cloud.org:8001
 - no PVCs and no Docker Hub image sources
 - no debug service port unless `debug.enabled` is explicitly set to `true`
 

@@ -1,0 +1,5 @@
+# Final Helm-only smoke overlay for hub-test DNS/TLS validation.
+# Apply after test-helm-smoke.yaml so it re-enables autohttps.
+proxy:
+  https:
+    enabled: true
