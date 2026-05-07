@@ -343,6 +343,7 @@ Validation/Evidence:
 - 2026-05-07T03:23:26Z | published config docs MR with monitoring live evidence | status=active | evidence=https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/62
 - 2026-05-07T03:28:00Z | fixed GitOps MR CUE validation after CI caught schema drift | status=active | evidence=`cue/argo.cue` now permits `DisableClientSideApplyMigration=true`; `scripts/validate_cue.sh` passed; MR !23 description updated after GitLab Markdown render
 - 2026-05-07T03:57:03Z | salvaged unique CRD-bootstrap evidence from superseded MR !63 and verified merged GitOps durability live | status=done | evidence=MR !63 conflict reviewed; live `community-hub-apps` Synced/Healthy at revision `837ad5292b87af1f71a7d60e6a132f9823e4a807`; live sync options include `DisableClientSideApplyMigration=true`
+- 2026-05-07T04:00:23Z | opened replacement docs MR and closed superseded MR !63 | status=done | evidence=replacement MR https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/64; MR !63 closed after rendered superseded comment
 
 ## Validation
 Planned commands:
@@ -387,11 +388,13 @@ kubectl kustomize argo/clusters/community
 - GitLab GitOps follow-up MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/21
 - GitLab GitOps client-side apply migration follow-up MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/23
 - GitLab config live evidence follow-up MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/62
+- GitLab CRD-bootstrap evidence follow-up MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/64
 - Superseded GitLab config live-sync MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/63
 - Logseq/GitHub/GitLab issue projection: none unless explicitly requested.
 
 ## Handoff
 Monitoring is live and durable in source. `community-monitoring` is `Synced`
 and `Healthy`; GitOps `main` includes `DisableClientSideApplyMigration=true`
-and matching CUE validation. Superseded MR !63 has been reviewed for unique
-evidence. Never merge any MR without explicit user instruction.
+and matching CUE validation. Config MR !64 carries the salvaged CRD-bootstrap
+evidence, and superseded MR !63 is closed. Never merge any MR without explicit
+user instruction.

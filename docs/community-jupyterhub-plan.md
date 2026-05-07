@@ -248,4 +248,5 @@ Last updated: 2026-05-07
 - [x] 2026-05-07: Merged GitOps durability fix MR https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/23 to add `DisableClientSideApplyMigration=true` and update CUE validation for future Prometheus Operator CRD syncs.
 - [x] 2026-05-07: Merged config live-evidence MR https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/62.
 - [x] 2026-05-07: Salvaged the unique manual CRD-bootstrap and Prometheus Operator restart evidence from superseded config MR https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/63.
+- [x] 2026-05-07: Opened replacement config MR https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/64 and closed superseded config MR https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/63.
 - [x] 2026-04-29: Created tracking checklist and recorded current decisions.

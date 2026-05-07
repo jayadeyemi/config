@@ -273,6 +273,7 @@ Validation/Evidence:
 - 2026-05-07T03:23:26Z | published docs MR with monitoring live evidence | status=active | evidence=https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/62
 - 2026-05-07T03:28:00Z | fixed GitOps MR CUE validation after CI caught schema drift | status=active | evidence=`cue/argo.cue` now permits `DisableClientSideApplyMigration=true`; `scripts/validate_cue.sh` passed
 - 2026-05-07T03:57:03Z | salvaged CRD-bootstrap evidence from superseded MR !63 and verified merged GitOps durability live | status=done | evidence=MR !63 conflict reviewed; live `community-hub-apps` Synced/Healthy at revision `837ad5292b87af1f71a7d60e6a132f9823e4a807`; live sync options include `DisableClientSideApplyMigration=true`
+- 2026-05-07T04:00:23Z | opened replacement docs MR and closed superseded MR !63 | status=done | evidence=replacement MR https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/64; MR !63 closed after rendered superseded comment
 
 ## Validation
 Planned commands:
@@ -308,6 +309,7 @@ kubectl -n monitoring get pods,svc,pvc
 - Local Markdown: canonical at `docs/community-hub-provisioning-implementation-plan.md`.
 - GitLab provisioning evidence MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/54
 - GitLab monitoring live evidence MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/62
+- GitLab CRD-bootstrap evidence MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/64
 
 ## Handoff
 Community Hub provisioning is complete with the intended topology. Argo CD is
@@ -315,5 +317,5 @@ bootstrapped. `community-monitoring` is `Synced` and `Healthy` with no
 monitoring PVCs. Config MR !62 records the live evidence. GitOps MR !23 persists
 `DisableClientSideApplyMigration=true` and updates CUE validation so future
 large-CRD syncs do not depend on a manual sync option. Superseded MR !63 has
-been reviewed for unique evidence. Do not merge any MR without explicit operator
-instruction.
+been reviewed for unique evidence and closed; config MR !64 carries the salvage
+patch. Do not merge any MR without explicit operator instruction.
