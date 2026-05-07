@@ -2,9 +2,9 @@
 schema_version: 1
 plan_id: community-hub-provisioning
 title: Community Hub Provisioning And Monitoring Sync
-status: active
+status: done
 created_at_utc: 2026-05-06T01:19:51Z
-updated_at_utc: 2026-05-07T03:14:41Z
+updated_at_utc: 2026-05-07T03:57:03Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -33,7 +33,7 @@ before clean provisioning.
 - [x] Plaintext Ancillary OpenStack credential files are permission-restricted before encryption.
 - [x] Ancillary OpenStack `clouds.yaml` and OpenRC are SOPS-encrypted in `secrets/openstack`.
 - [x] Encrypted credentials decrypt successfully without printing secrets.
-- [x] Plaintext source directory `/home/exouser/.config/openstack/ancillary-community-hub` is deleted.
+- [x] Plaintext source directory `~/.config/openstack/ancillary-community-hub` is deleted.
 - [x] Existing test Magnum cluster `community-hub` is deleted and absent.
 - [x] OpenStack preflight passes for token, keypair `user-at-projects`, Magnum template, and network.
 - [x] `terraform.tfvars` exists locally and is untracked.
@@ -69,7 +69,7 @@ Goal: Preserve the Ancillary credential only as SOPS-encrypted repo material.
 Status: done
 
 Red Test:
-- `find /home/exouser/.config/openstack/ancillary-community-hub -maxdepth 1 -printf '%M %p\n'` shows directory mode `755` and file modes `644`.
+- `find ~/.config/openstack/ancillary-community-hub -maxdepth 1 -printf '%M %p\n'` shows directory mode `755` and file modes `644`.
 
 Green Test:
 - SOPS decrypt succeeds for both encrypted credential files.
@@ -89,7 +89,7 @@ Validation/Evidence:
 - `sops -d secrets/openstack/app-cred-ancillary-community-hub-openrc.sh >/dev/null` passed.
 - OpenRC decrypt comparison returned `openrc_cmp=0`.
 - `clouds.yaml` semantic comparison returned `clouds_semantic_equal=true`.
-- `test ! -e /home/exouser/.config/openstack/ancillary-community-hub` passed.
+- `test ! -e ~/.config/openstack/ancillary-community-hub` passed.
 
 ### Part 2: Delete Existing Test Cluster
 Goal: Remove the operator-approved test Magnum cluster named `community-hub`.
@@ -219,6 +219,7 @@ Validation/Evidence:
 - GitOps MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/21
 - Config MR !60 and GitOps MR !21 merged by the operator.
 - A source-only `ServerSideApply=true` sync still failed large Prometheus Operator CRDs because Argo CD client-side apply migration tried to write the last-applied annotation.
+- Superseded MR https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/63 recorded the emergency CRD bootstrap used before the durable GitOps fix merged: CRDs came from `kube-prometheus-stack` chart `84.3.0`, were applied with server-side apply and force conflicts, `10` CRDs were applied, and the Prometheus Operator pod was restarted so it rediscovered the CRDs.
 - Manual sync with `ServerSideApply=true` and `DisableClientSideApplyMigration=true` succeeded.
 - `kubectl get application community-hub-apps community-monitoring -n argocd -o wide` returned both apps `Synced` and `Healthy`.
 - `kubectl get prometheus -n monitoring -o wide` returned `READY=1`, `RECONCILED=True`, and `AVAILABLE=True`.
@@ -271,6 +272,8 @@ Validation/Evidence:
 - 2026-05-07T03:21:37Z | published GitOps durability follow-up MR | status=active | evidence=https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/23
 - 2026-05-07T03:23:26Z | published docs MR with monitoring live evidence | status=active | evidence=https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/62
 - 2026-05-07T03:28:00Z | fixed GitOps MR CUE validation after CI caught schema drift | status=active | evidence=`cue/argo.cue` now permits `DisableClientSideApplyMigration=true`; `scripts/validate_cue.sh` passed
+- 2026-05-07T03:57:03Z | salvaged CRD-bootstrap evidence from superseded MR !63 and verified merged GitOps durability live | status=done | evidence=MR !63 conflict reviewed; live `community-hub-apps` Synced/Healthy at revision `837ad5292b87af1f71a7d60e6a132f9823e4a807`; live sync options include `DisableClientSideApplyMigration=true`
+- 2026-05-07T04:00:23Z | opened replacement docs MR and closed superseded MR !63 | status=done | evidence=replacement MR https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/64; MR !63 closed after rendered superseded comment
 
 ## Validation
 Planned commands:
@@ -306,11 +309,13 @@ kubectl -n monitoring get pods,svc,pvc
 - Local Markdown: canonical at `docs/community-hub-provisioning-implementation-plan.md`.
 - GitLab provisioning evidence MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/54
 - GitLab monitoring live evidence MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/62
+- GitLab CRD-bootstrap evidence MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/64
 
 ## Handoff
 Community Hub provisioning is complete with the intended topology. Argo CD is
 bootstrapped. `community-monitoring` is `Synced` and `Healthy` with no
 monitoring PVCs. Config MR !62 records the live evidence. GitOps MR !23 persists
 `DisableClientSideApplyMigration=true` and updates CUE validation so future
-large-CRD syncs do not depend on a manual sync option. Do not merge any MR
-without explicit operator instruction.
+large-CRD syncs do not depend on a manual sync option. Superseded MR !63 has
+been reviewed for unique evidence and closed; config MR !64 carries the salvage
+patch. Do not merge any MR without explicit operator instruction.

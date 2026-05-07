@@ -2,9 +2,9 @@
 schema_version: 1
 plan_id: community-monitoring
 title: Community Monitoring GitOps
-status: active
+status: done
 created_at_utc: 2026-05-05T16:33:48Z
-updated_at_utc: 2026-05-07T03:14:41Z
+updated_at_utc: 2026-05-07T03:57:03Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -45,7 +45,7 @@ persistent storage unless explicitly constrained.
 - [x] Rendered Grafana sidecars have `SKIP_TLS_VERIFY=true` and unique health ports.
 - [x] Follow-up config and GitOps MRs are published with rendered Markdown.
 - [x] `community-monitoring` uses server-side apply for large CRDs and syncs `Synced` and `Healthy`.
-- [ ] GitOps source disables Argo CD client-side apply migration so future CRD syncs do not depend on manual sync options.
+- [x] GitOps source disables Argo CD client-side apply migration so future CRD syncs do not depend on manual sync options.
 
 ## Out Of Scope
 - Public Grafana ingress, DNS, TLS, or external authentication.
@@ -274,6 +274,7 @@ Validation/Evidence:
 - GitLab Markdown rendered changed plan docs, `projects/community/README.md`, and both MR descriptions.
 - Config MR !60 and GitOps MR !21 merged by the operator.
 - A source-only `ServerSideApply=true` sync still failed large Prometheus Operator CRDs because Argo CD client-side apply migration tried to write the last-applied annotation.
+- Superseded MR https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/63 recorded the emergency CRD bootstrap used before the durable GitOps fix merged: CRDs came from `kube-prometheus-stack` chart `84.3.0`, were applied with server-side apply and force conflicts, `10` CRDs were applied, and the Prometheus Operator pod was restarted so it rediscovered the CRDs.
 - Manual sync with `ServerSideApply=true` and `DisableClientSideApplyMigration=true` succeeded.
 - `kubectl get application community-monitoring -n argocd -o wide` returned `Synced` and `Healthy` at config revision `b83b6b64c36cfd6d20e3826ebf08811b01eb8670`.
 - `kubectl get prometheus -n monitoring -o wide` returned `READY=1`, `RECONCILED=True`, and `AVAILABLE=True`.
@@ -287,7 +288,7 @@ Validation/Evidence:
 ### Part 8: Persist Client-Side Apply Migration Disable
 Goal: Make the successful large-CRD sync option durable in GitOps source.
 
-Status: active
+Status: done
 
 Red Test:
 - Both GitOps `community-monitoring` Application copies contain `ServerSideApply=true` but not `DisableClientSideApplyMigration=true`.
@@ -295,7 +296,7 @@ Red Test:
 Green Test:
 - Both GitOps `community-monitoring` Application copies render `DisableClientSideApplyMigration=true`.
 - GitOps validation passes.
-- MR is published without merging.
+- MR is merged by the operator.
 
 Steps:
 - [x] Add `DisableClientSideApplyMigration=true` to `argo/apps/community/monitoring.yaml`.
@@ -310,6 +311,9 @@ Validation/Evidence:
 - `kubectl kustomize argo/clusters/community` rendered `DisableClientSideApplyMigration=true` on `community-monitoring`.
 - GitLab Markdown rendered the GitOps MR description before MR creation.
 - GitOps MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/23
+- GitOps MR !23 merged by the operator.
+- Live `community-hub-apps` is `Synced` and `Healthy` at revision `837ad5292b87af1f71a7d60e6a132f9823e4a807`.
+- Live `community-monitoring` sync options are `CreateNamespace=true`, `ServerSideApply=true`, and `DisableClientSideApplyMigration=true`.
 
 ## Step Log
 - 2026-05-05T16:33:48Z | Plan scaffold created with `plan_doc.py init`. | status=draft | evidence=docs/community-monitoring-implementation-plan.md
@@ -338,6 +342,8 @@ Validation/Evidence:
 - 2026-05-07T03:21:37Z | published GitOps client-side apply migration follow-up MR | status=active | evidence=https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/23
 - 2026-05-07T03:23:26Z | published config docs MR with monitoring live evidence | status=active | evidence=https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/62
 - 2026-05-07T03:28:00Z | fixed GitOps MR CUE validation after CI caught schema drift | status=active | evidence=`cue/argo.cue` now permits `DisableClientSideApplyMigration=true`; `scripts/validate_cue.sh` passed; MR !23 description updated after GitLab Markdown render
+- 2026-05-07T03:57:03Z | salvaged unique CRD-bootstrap evidence from superseded MR !63 and verified merged GitOps durability live | status=done | evidence=MR !63 conflict reviewed; live `community-hub-apps` Synced/Healthy at revision `837ad5292b87af1f71a7d60e6a132f9823e4a807`; live sync options include `DisableClientSideApplyMigration=true`
+- 2026-05-07T04:00:23Z | opened replacement docs MR and closed superseded MR !63 | status=done | evidence=replacement MR https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/64; MR !63 closed after rendered superseded comment
 
 ## Validation
 Planned commands:
@@ -382,10 +388,13 @@ kubectl kustomize argo/clusters/community
 - GitLab GitOps follow-up MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/21
 - GitLab GitOps client-side apply migration follow-up MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/23
 - GitLab config live evidence follow-up MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/62
+- GitLab CRD-bootstrap evidence follow-up MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/64
+- Superseded GitLab config live-sync MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/63
 - Logseq/GitHub/GitLab issue projection: none unless explicitly requested.
 
 ## Handoff
-Next operator action: review config MR !62 and GitOps MR !23. Live
-`community-monitoring` is `Synced` and `Healthy`; MR !23 makes that sync
-behavior durable in source and updates the CUE validation contract. Never merge
-any MR without explicit user instruction.
+Monitoring is live and durable in source. `community-monitoring` is `Synced`
+and `Healthy`; GitOps `main` includes `DisableClientSideApplyMigration=true`
+and matching CUE validation. Config MR !64 carries the salvaged CRD-bootstrap
+evidence, and superseded MR !63 is closed. Never merge any MR without explicit
+user instruction.
