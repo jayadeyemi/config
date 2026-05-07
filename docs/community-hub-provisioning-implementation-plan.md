@@ -270,6 +270,7 @@ Validation/Evidence:
 - 2026-05-07T03:14:41Z | identified one durability follow-up for future CRD syncs | status=active | evidence=GitOps source needs DisableClientSideApplyMigration=true because source-only ServerSideApply sync still triggered Argo CD client-side apply migration
 - 2026-05-07T03:21:37Z | published GitOps durability follow-up MR | status=active | evidence=https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/23
 - 2026-05-07T03:23:26Z | published docs MR with monitoring live evidence | status=active | evidence=https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/62
+- 2026-05-07T03:28:00Z | fixed GitOps MR CUE validation after CI caught schema drift | status=active | evidence=`cue/argo.cue` now permits `DisableClientSideApplyMigration=true`; `scripts/validate_cue.sh` passed
 
 ## Validation
 Planned commands:
@@ -310,6 +311,6 @@ kubectl -n monitoring get pods,svc,pvc
 Community Hub provisioning is complete with the intended topology. Argo CD is
 bootstrapped. `community-monitoring` is `Synced` and `Healthy` with no
 monitoring PVCs. Config MR !62 records the live evidence. GitOps MR !23 persists
-`DisableClientSideApplyMigration=true` so future large-CRD syncs do not depend
-on a manual sync option. Do not merge any MR without explicit operator
-instruction.
+`DisableClientSideApplyMigration=true` and updates CUE validation so future
+large-CRD syncs do not depend on a manual sync option. Do not merge any MR
+without explicit operator instruction.

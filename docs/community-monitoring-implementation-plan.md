@@ -306,6 +306,7 @@ Steps:
 
 Validation/Evidence:
 - `python3 scripts/validate_cluster_roots.py` passed.
+- `scripts/validate_cue.sh` passed after `cue/argo.cue` allowed `DisableClientSideApplyMigration=true` for `#CommunityMonitoringApp`.
 - `kubectl kustomize argo/clusters/community` rendered `DisableClientSideApplyMigration=true` on `community-monitoring`.
 - GitLab Markdown rendered the GitOps MR description before MR creation.
 - GitOps MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/23
@@ -336,6 +337,7 @@ Validation/Evidence:
 - 2026-05-07T03:14:41Z | started durable GitOps source fix for Argo CD client-side apply migration | status=active | evidence=added DisableClientSideApplyMigration=true to both community-monitoring Application copies
 - 2026-05-07T03:21:37Z | published GitOps client-side apply migration follow-up MR | status=active | evidence=https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/23
 - 2026-05-07T03:23:26Z | published config docs MR with monitoring live evidence | status=active | evidence=https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/62
+- 2026-05-07T03:28:00Z | fixed GitOps MR CUE validation after CI caught schema drift | status=active | evidence=`cue/argo.cue` now permits `DisableClientSideApplyMigration=true`; `scripts/validate_cue.sh` passed; MR !23 description updated after GitLab Markdown render
 
 ## Validation
 Planned commands:
@@ -385,5 +387,5 @@ kubectl kustomize argo/clusters/community
 ## Handoff
 Next operator action: review config MR !62 and GitOps MR !23. Live
 `community-monitoring` is `Synced` and `Healthy`; MR !23 makes that sync
-behavior durable in source. Never merge any MR without explicit user
-instruction.
+behavior durable in source and updates the CUE validation contract. Never merge
+any MR without explicit user instruction.
