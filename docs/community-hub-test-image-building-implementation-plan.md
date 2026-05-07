@@ -4,7 +4,7 @@ plan_id: community-hub-test-image-building
 title: Add Hub-Test Image Building
 status: active
 created_at_utc: 2026-05-07T23:35:37Z
-updated_at_utc: 2026-05-07T23:38:23Z
+updated_at_utc: 2026-05-07T23:41:32Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -14,7 +14,7 @@ targets:
   github_issue: null
   gitlab_issue: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/work_items/5
   github_pr: null
-  gitlab_mr: null
+  gitlab_mr: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/66
 ---
 
 ## Summary
@@ -154,6 +154,7 @@ Validation/Evidence: pending.
 
 - 2026-05-07T23:35:37Z | Drafted implementation plan from operator-approved scope: copy enclave BinderHub/fancy-profiles image-building pattern into `hub-test`. | status=draft | evidence=local plan file
 - 2026-05-07T23:38:23Z | Created GitLab issue and verified stored issue text. | status=active | evidence=https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/work_items/5
+- 2026-05-07T23:41:32Z | Pushed plan branch and opened MR with reviewer `julianpistorius`. | status=active | evidence=https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/66
 
 ## Validation
 
@@ -209,6 +210,7 @@ helm --kubeconfig <community-kubeconfig> history community-jhub-test -n jhub-tes
 
 - Canonical local plan: `docs/community-hub-test-image-building-implementation-plan.md`.
 - GitLab issue: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/work_items/5.
+- GitLab MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/66.
 
 ## Handoff
 
