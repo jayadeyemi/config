@@ -335,6 +335,7 @@ Validation/Evidence:
 - 2026-05-07T03:14:41Z | verified live monitoring healthy after merged follow-up MRs and manual sync with client-side apply migration disabled | status=active | evidence=community-monitoring Synced/Healthy; Prometheus reconciled and available; Grafana health ok; Prometheus targets count=44 and unhealthy count=0; monitoring pvc_count=0
 - 2026-05-07T03:14:41Z | started durable GitOps source fix for Argo CD client-side apply migration | status=active | evidence=added DisableClientSideApplyMigration=true to both community-monitoring Application copies
 - 2026-05-07T03:21:37Z | published GitOps client-side apply migration follow-up MR | status=active | evidence=https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/23
+- 2026-05-07T03:23:26Z | published config docs MR with monitoring live evidence | status=active | evidence=https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/62
 
 ## Validation
 Planned commands:
@@ -378,10 +379,11 @@ kubectl kustomize argo/clusters/community
 - GitLab config follow-up MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/60
 - GitLab GitOps follow-up MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/21
 - GitLab GitOps client-side apply migration follow-up MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/23
+- GitLab config live evidence follow-up MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/62
 - Logseq/GitHub/GitLab issue projection: none unless explicitly requested.
 
 ## Handoff
-Next operator action: review the GitOps client-side apply migration follow-up
-MR !23. Live `community-monitoring` is `Synced` and `Healthy`;
-the follow-up makes that sync behavior durable in source. Never merge any MR
-without explicit user instruction.
+Next operator action: review config MR !62 and GitOps MR !23. Live
+`community-monitoring` is `Synced` and `Healthy`; MR !23 makes that sync
+behavior durable in source. Never merge any MR without explicit user
+instruction.

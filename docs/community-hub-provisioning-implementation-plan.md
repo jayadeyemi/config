@@ -232,7 +232,7 @@ Validation/Evidence:
 ### Part 5: Documentation And MR Publication
 Goal: Commit encrypted credentials and live evidence without leaking secrets.
 
-Status: pending
+Status: done
 
 Red Test:
 - No MR records encrypted Ancillary credential files or live provisioning evidence.
@@ -241,15 +241,18 @@ Green Test:
 - MR exists with rendered Markdown, validation evidence, and no plaintext secret material.
 
 Steps:
-- [ ] Commit encrypted credentials and this plan.
-- [ ] Update `docs/community-jupyterhub-plan.md` checkboxes after live validation.
-- [ ] Update monitoring plan with live sync evidence after monitoring is healthy.
-- [ ] Scan for plaintext secret values and local hardcoded paths before commit.
-- [ ] Render changed Markdown through GitLab before MR creation.
-- [ ] Create MR and record URL.
+- [x] Commit encrypted credentials and this plan.
+- [x] Update `docs/community-jupyterhub-plan.md` checkboxes after live validation.
+- [x] Update monitoring plan with live sync evidence after monitoring is healthy.
+- [x] Scan for plaintext secret values and local checkout paths before commit.
+- [x] Render changed Markdown through GitLab before MR creation.
+- [x] Create MR and record URL.
 
 Validation/Evidence:
-- Pending.
+- Config MR https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/54 recorded encrypted credential and provisioning evidence.
+- Config MR https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/62 records final monitoring live evidence.
+- `python3 $CODEX_HOME/skills/implementation-plan/scripts/plan_doc.py validate docs/community-hub-provisioning-implementation-plan.md` passed.
+- GitLab Markdown rendered changed docs and the MR description before MR creation.
 
 ## Step Log
 - 2026-05-06T01:19:51Z | created provisioning implementation plan after encrypting Ancillary credentials and deleting plaintext source | status=active | evidence=secrets/openstack/ancillary-community-hub-clouds.yaml; secrets/openstack/app-cred-ancillary-community-hub-openrc.sh; plaintext source deleted
@@ -266,6 +269,7 @@ Validation/Evidence:
 - 2026-05-07T03:14:41Z | verified Community Hub monitoring live health after merged follow-up MRs | status=active | evidence=community-hub-apps and community-monitoring Synced/Healthy; Prometheus reconciled and available; Grafana health ok; Prometheus targets count=44 and unhealthy count=0; monitoring pvc_count=0
 - 2026-05-07T03:14:41Z | identified one durability follow-up for future CRD syncs | status=active | evidence=GitOps source needs DisableClientSideApplyMigration=true because source-only ServerSideApply sync still triggered Argo CD client-side apply migration
 - 2026-05-07T03:21:37Z | published GitOps durability follow-up MR | status=active | evidence=https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/23
+- 2026-05-07T03:23:26Z | published docs MR with monitoring live evidence | status=active | evidence=https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/62
 
 ## Validation
 Planned commands:
@@ -299,12 +303,13 @@ kubectl -n monitoring get pods,svc,pvc
 
 ## Publish Targets
 - Local Markdown: canonical at `docs/community-hub-provisioning-implementation-plan.md`.
-- GitLab MR: create after encrypted credentials and validation evidence are ready.
+- GitLab provisioning evidence MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/54
+- GitLab monitoring live evidence MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/62
 
 ## Handoff
 Community Hub provisioning is complete with the intended topology. Argo CD is
 bootstrapped. `community-monitoring` is `Synced` and `Healthy` with no
-monitoring PVCs. GitOps MR !23 persists
+monitoring PVCs. Config MR !62 records the live evidence. GitOps MR !23 persists
 `DisableClientSideApplyMigration=true` so future large-CRD syncs do not depend
 on a manual sync option. Do not merge any MR without explicit operator
 instruction.

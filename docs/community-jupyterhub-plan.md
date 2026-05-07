@@ -246,4 +246,5 @@ Last updated: 2026-05-07
 - [x] 2026-05-06: Added test-only `OpenCode Environment` profile, upgraded `hub-test` to Helm revision `6`, and verified `/proxy/7681/` loads `ttyd - Terminal` from the digest-pinned OpenCode image.
 - [x] 2026-05-07: Verified `community-monitoring` is `Synced` and `Healthy`, Prometheus is ready with `44` targets and no unhealthy `up` targets, Grafana health is `ok`, and the `monitoring` namespace has no PVCs.
 - [x] 2026-05-07: Published GitOps durability fix MR https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/23 to add `DisableClientSideApplyMigration=true` for future Prometheus Operator CRD syncs.
+- [x] 2026-05-07: Published config live-evidence MR https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/62.
 - [x] 2026-04-29: Created tracking checklist and recorded current decisions.
