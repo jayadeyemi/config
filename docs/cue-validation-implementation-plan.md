@@ -4,7 +4,7 @@ plan_id: cue-validation
 title: CUE Validation Pilot
 status: active
 created_at_utc: 2026-05-07T01:02:19Z
-updated_at_utc: 2026-05-07T01:23:53Z
+updated_at_utc: 2026-05-07T01:26:20Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -39,7 +39,7 @@ Important invariants include ArgoCD app-of-apps wiring, AppProject destinations,
 - [x] `config` CI runs CUE validation without using Docker Hub images.
 - [x] Existing Python validations still run.
 - [x] Local validation passes in both worktrees.
-- [ ] Markdown rendering is checked before any MR or work item text is published.
+- [x] Markdown rendering is checked before any MR or work item text is published.
 - [x] Plan evidence is updated after each implementation step.
 
 ## Out Of Scope
@@ -73,7 +73,7 @@ Green Test: Both repos use clean task worktrees and this plan exists.
 - [x] Pull latest `config` and `gitops` main branches.
 - [x] Create isolated task worktrees.
 - [x] Create this durable implementation plan.
-- [ ] Validate Markdown rendering for this plan before publishing it in an MR.
+- [x] Validate Markdown rendering for this plan before publishing it in an MR.
 
 Evidence: `config` branch `feat/cue-validation-pilot`; `gitops` branch `feat/cue-validation-pilot`.
 
@@ -128,10 +128,10 @@ Green Test: Both branches are pushed, both MRs exist, and rendered Markdown was 
 - [x] Commit `config` changes.
 - [x] Commit `gitops` changes.
 - [x] Push branches.
-- [ ] Create GitLab MRs.
-- [ ] Verify rendered GitLab Markdown for each MR description.
+- [x] Create GitLab MRs.
+- [x] Verify rendered GitLab Markdown for each MR description.
 
-Evidence: `config` branch `origin/feat/cue-validation-pilot`; `gitops` branch `origin/feat/cue-validation-pilot`.
+Evidence: config MR https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/61; gitops MR https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/22.
 
 ## Step Log
 
@@ -147,6 +147,8 @@ Evidence: `config` branch `origin/feat/cue-validation-pilot`; `gitops` branch `o
 | 2026-05-07T01:19:28Z | Committed changes | Complete | `config` `98ddb8f`; `gitops` `0655438` |
 | 2026-05-07T01:21:03Z | Pushed branches | Complete | `origin/feat/cue-validation-pilot` in both repos |
 | 2026-05-07T01:23:53Z | Removed local-path literal from evidence text | Complete | Plan and MR draft wording updated |
+| 2026-05-07T01:26:20Z | Render-checked MR descriptions | Complete | `glab api markdown -F text=@/tmp/config-cue-mr.md -F gfm=true`; `glab api markdown -F text=@/tmp/gitops-cue-mr.md -F gfm=true` |
+| 2026-05-07T01:26:20Z | Created MRs | Complete | config MR !61; gitops MR !22 |
 
 ## Validation
 
@@ -162,7 +164,7 @@ Evidence: `config` branch `origin/feat/cue-validation-pilot`; `gitops` branch `o
 | Whitespace | Pass | `git diff --check` in both worktrees |
 | Hardcoded local path scan | Pass | No operator-home path matches in new CUE, CI, script, or plan files |
 | CI image source scan | Pass | No Docker Hub or `latest` CI image refs in `.gitlab-ci.yml` |
-| Markdown render check | Pending | Not run yet |
+| Markdown render check | Pass | `glab api markdown -F text=@/tmp/config-cue-mr.md -F gfm=true`; `glab api markdown -F text=@/tmp/gitops-cue-mr.md -F gfm=true` |
 
 ## Risks
 
@@ -178,9 +180,11 @@ Evidence: `config` branch `origin/feat/cue-validation-pilot`; `gitops` branch `o
 
 | Target | Status | URL |
 | --- | --- | --- |
-| `config` MR | Pending | TBD |
-| `gitops` MR | Pending | TBD |
+| `config` MR | Open | https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/61 |
+| `gitops` MR | Open | https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/22 |
 
 ## Handoff
 
 Use this plan as the progress tracker until both MRs are merged or the pilot is cancelled.
+
+Do not merge either MR without explicit operator instruction.
