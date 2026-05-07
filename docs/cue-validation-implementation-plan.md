@@ -4,7 +4,7 @@ plan_id: cue-validation
 title: CUE Validation Pilot
 status: active
 created_at_utc: 2026-05-07T01:02:19Z
-updated_at_utc: 2026-05-07T01:26:20Z
+updated_at_utc: 2026-05-07T01:30:09Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -149,6 +149,7 @@ Evidence: config MR https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/confi
 | 2026-05-07T01:23:53Z | Removed local-path literal from evidence text | Complete | Plan and MR draft wording updated |
 | 2026-05-07T01:26:20Z | Render-checked MR descriptions | Complete | `glab api markdown -F text=@/tmp/config-cue-mr.md -F gfm=true`; `glab api markdown -F text=@/tmp/gitops-cue-mr.md -F gfm=true` |
 | 2026-05-07T01:26:20Z | Created MRs | Complete | config MR !61; gitops MR !22 |
+| 2026-05-07T01:30:09Z | Checked MR pipelines | Complete | config pipeline 2506002779 passed; gitops pipeline 2505996099 passed |
 
 ## Validation
 
@@ -165,6 +166,8 @@ Evidence: config MR https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/confi
 | Hardcoded local path scan | Pass | No operator-home path matches in new CUE, CI, script, or plan files |
 | CI image source scan | Pass | No Docker Hub or `latest` CI image refs in `.gitlab-ci.yml` |
 | Markdown render check | Pass | `glab api markdown -F text=@/tmp/config-cue-mr.md -F gfm=true`; `glab api markdown -F text=@/tmp/gitops-cue-mr.md -F gfm=true` |
+| Config MR pipeline | Pass | https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/pipelines/2506002779 |
+| GitOps MR pipeline | Pass | https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/pipelines/2505996099 |
 
 ## Risks
 
