@@ -4,7 +4,7 @@ plan_id: community-monitoring
 title: Community Monitoring GitOps
 status: active
 created_at_utc: 2026-05-05T16:33:48Z
-updated_at_utc: 2026-05-06T22:59:34Z
+updated_at_utc: 2026-05-07T01:22:52Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -43,6 +43,7 @@ persistent storage unless explicitly constrained.
 - [x] Both config and gitops MRs have rendered Markdown descriptions verified before publication or update.
 - [x] Post-merge AppProject fix allows chart-owned `kube-system` Services.
 - [x] Rendered Grafana sidecars have `SKIP_TLS_VERIFY=true` and unique health ports.
+- [x] Follow-up config and GitOps MRs are published with rendered Markdown.
 - [ ] `community-monitoring` uses server-side apply for large CRDs and syncs `Synced` and `Healthy`.
 
 ## Out Of Scope
@@ -254,8 +255,8 @@ Steps:
 - [x] Validate workload render image sources.
 - [x] Add `ServerSideApply=true` to both GitOps `community-monitoring` application copies.
 - [x] Validate GitOps cluster root render.
-- [ ] Publish config MR.
-- [ ] Publish GitOps MR.
+- [x] Publish config MR.
+- [x] Publish GitOps MR.
 - [ ] After operator merge, refresh `community-hub-apps` and manually sync `community-monitoring`.
 - [ ] Verify monitoring pods, services, Prometheus targets, Grafana health, and zero PVCs.
 
@@ -267,6 +268,9 @@ Validation/Evidence:
 - Workload invariant check returned `docs=116 pvc_count=0 grafana_sidecar_env=ok`.
 - GitOps validator returned `cluster-root validation passed`.
 - `kubectl kustomize argo/clusters/community` rendered `ServerSideApply=true` on `community-monitoring`.
+- Config MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/60
+- GitOps MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/21
+- GitLab Markdown rendered changed plan docs, `projects/community/README.md`, and both MR descriptions.
 
 ## Step Log
 - 2026-05-05T16:33:48Z | Plan scaffold created with `plan_doc.py init`. | status=draft | evidence=docs/community-monitoring-implementation-plan.md
@@ -289,6 +293,7 @@ Validation/Evidence:
 - 2026-05-06T02:52:23Z | fixed live CMP CRD rendering and prepared GitOps AppProject source fix | status=active | evidence=argocd-cmp-cm uses --include-crds; render crds=10 and pvc=0; GitOps validator passed with kube-system destination
 - 2026-05-06T02:58:29Z | opened GitOps monitoring sync fix MR | status=active | evidence=https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/20
 - 2026-05-06T22:59:34Z | found and fixed second monitoring sync blockers in source | status=active | evidence=CRD client-side apply annotations too large; Grafana sidecar TLS and health-port failures; config render and GitOps render validations passed
+- 2026-05-07T01:22:52Z | published follow-up config and GitOps MRs | status=active | evidence=config MR https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/60; gitops MR https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/21
 
 ## Validation
 Planned commands:
@@ -329,6 +334,8 @@ kubectl kustomize argo/clusters/community
 - Local Markdown: canonical at `docs/community-monitoring-implementation-plan.md`.
 - GitLab config MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/51
 - GitLab gitops MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/19
+- GitLab config follow-up MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/60
+- GitLab GitOps follow-up MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/21
 - Logseq/GitHub/GitLab issue projection: none unless explicitly requested.
 
 ## Handoff

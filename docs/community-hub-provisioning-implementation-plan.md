@@ -4,7 +4,7 @@ plan_id: community-hub-provisioning
 title: Community Hub Provisioning And Monitoring Sync
 status: active
 created_at_utc: 2026-05-06T01:19:51Z
-updated_at_utc: 2026-05-06T22:59:34Z
+updated_at_utc: 2026-05-07T01:22:52Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -192,6 +192,7 @@ Steps:
 - [x] Retry manual sync after the AppProject source fix merged.
 - [x] Record second sync blockers.
 - [x] Prepare follow-up config and GitOps source fixes.
+- [x] Publish follow-up config and GitOps MRs.
 - [ ] Retry manual sync after the follow-up source fixes merge.
 - [ ] Verify monitoring pods/services.
 - [x] Verify zero monitoring PVCs.
@@ -214,6 +215,8 @@ Validation/Evidence:
 - Retry exposed Prometheus Operator CRD failures with `metadata.annotations: Too long`; follow-up GitOps fix is `ServerSideApply=true`.
 - Live Grafana dashboard and datasource sidecars crash on Kubernetes API TLS verification; follow-up config fix sets sidecar `skipTlsVerify` and unique health ports.
 - `kubectl get pods,svc,pvc -n monitoring -o wide` showed monitoring pods and services, with zero PVCs.
+- Config MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/60
+- GitOps MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/21
 
 ### Part 5: Documentation And MR Publication
 Goal: Commit encrypted credentials and live evidence without leaking secrets.
@@ -248,6 +251,7 @@ Validation/Evidence:
 - 2026-05-06T02:52:23Z | fixed monitoring sync blockers in live CMP and GitOps source | status=active | evidence=live CMP now uses --include-crds; render count crds=10 and pvc=0; GitOps validator passed with kube-system destination
 - 2026-05-06T02:58:29Z | recovered missed live-bootstrap docs into follow-up config MR and opened GitOps sync fix MR | status=active | evidence=config MR https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/54; gitops MR https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/20
 - 2026-05-06T22:59:34Z | recorded post-AppProject monitoring blockers and source fixes | status=active | evidence=CRD annotation-size failure; Grafana sidecar TLS and health-port failures; zero monitoring PVCs
+- 2026-05-07T01:22:52Z | published follow-up monitoring MRs | status=active | evidence=config MR https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/60; gitops MR https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/21
 
 ## Validation
 Planned commands:
