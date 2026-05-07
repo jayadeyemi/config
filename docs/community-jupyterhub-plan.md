@@ -88,6 +88,7 @@ Last updated: 2026-05-06
 - [x] Configure static shared-home overlay to use PVC `community-jhub-user-homes`.
 - [x] Configure static shared-home overlay to mount only `{safe_username}`.
 - [x] Add user-facing storage README that explains persistent CephFS/Manila home storage and object scratch/export.
+- [x] Add test-only `OpenCode Environment` profile for `hub-test`.
 - [x] Set idle culling to one hour unless a different production policy is approved.
 - [x] Pin the JupyterHub chart version before first deploy.
 
@@ -206,6 +207,7 @@ Last updated: 2026-05-06
 - [x] Verify login with Dummy auth during direct Helm `hub-test` smoke.
 - [ ] Verify non-allowlisted user is denied.
 - [x] Verify CPU profile spawn.
+- [x] Verify OpenCode profile spawn.
 - [ ] Verify GPU profile spawn if GPU profile is in launch scope.
 - [x] Verify notebook save, rename, delete, checkpoint, and reopen.
 - [x] Verify notebook persistence after user server restart.
@@ -241,4 +243,5 @@ Last updated: 2026-05-06
 - [x] 2026-05-06: Added Helm-only static shared-home overlay, CephFS CSI values, and CephFS/Manila storage templates; initial live discovery confirmed the Manila share type and missing CephFS CSI driver before creation.
 - [x] 2026-05-06: Created Manila share `community-jhub-user-homes`, installed CephFS CSI, bound static PVC `jhub-test/community-jhub-user-homes`, upgraded `hub-test` to Helm revision `5`, and verified two-user persistence/isolation smoke.
 - [x] 2026-05-06: Confirmed live `monitoring` namespace has no PVCs; second `community-monitoring` sync is blocked on Prometheus CRD server-side apply and Grafana sidecar TLS/health-port fixes.
+- [x] 2026-05-06: Added test-only `OpenCode Environment` profile, upgraded `hub-test` to Helm revision `6`, and verified `/proxy/7681/` loads `ttyd - Terminal` from the digest-pinned OpenCode image.
 - [x] 2026-04-29: Created tracking checklist and recorded current decisions.

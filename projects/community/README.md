@@ -151,7 +151,7 @@ Current DNS targets:
 
 Current live TLS evidence:
 
-- Helm release `community-jhub-test` is deployed at revision `3`.
+- Helm release `community-jhub-test` runs at revision `6`.
 - `autohttps` is Running in namespace `jhub-test`.
 - `proxy-public` exposes `443` and `80` on LoadBalancer IP `149.165.172.255`.
 - Public HTTPS works without `curl -k`.
@@ -163,6 +163,42 @@ Validation:
 - `dig +short hub-test.jetstream-cloud.org A` returns `149.165.172.255`.
 - `curl -I https://hub-test.jetstream-cloud.org/hub/login` succeeds without
   `-k`.
+
+## OpenCode Profile
+
+`hub-test` includes a test-only `OpenCode Environment` profile in
+`values/test.yaml`.
+
+- Image:
+  `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode@sha256:3c53048098cb3a2acd02f75b2fa65ed8a53cd610c40694b819f0d57f5e492f9f`
+- Default URL: `/proxy/7681/`
+- Pod label: `community-profile=opencode`
+- Scheduling: `user-cpu` node group
+
+`values/test.yaml` defines the full test `singleuser.profileList` because Helm
+replaces arrays. Keep `CPU Environment` first and default when adding test-only
+profiles.
+
+The profile uses the existing hub-test singleuser egress policy. Do not add a
+resclave-style OpenCode-only Calico policy unless hub-test later narrows
+non-private singleuser egress.
+
+Smoke test after a live upgrade:
+
+- select `OpenCode Environment`;
+- verify the spawned server opens `/proxy/7681/`;
+- verify the user pod image matches the digest above;
+- verify `jhub-test/community-jhub-user-homes` remains `Bound`.
+
+Live OpenCode evidence on 2026-05-06:
+
+- Helm release `community-jhub-test` runs at revision `6`.
+- Dummy-auth spawn created `jupyter-admin` with image digest above.
+- The pod had label `community-profile=opencode` and ran on the `user-cpu`
+  node group.
+- https://hub-test.jetstream-cloud.org/user/admin/proxy/7681/ returned `200`
+  and loaded `ttyd - Terminal`.
+- Cleanup deleted the smoke-test `jupyter-admin` pod after validation.
 
 ## Required Before Deployment
 
@@ -225,8 +261,8 @@ Live storage state on 2026-05-06:
   `ceph-csi-cephfs`.
 - Static PVC `jhub-test/community-jhub-user-homes` is `Bound` to PV
   `community-jhub-user-homes-test`.
-- Helm release `community-jhub-test` is deployed at revision `5` with static
-  homes enabled.
+- Helm release `community-jhub-test` runs at revision `6` with static homes
+  enabled.
 - Two-user smoke passed for `alice` and `bob`; test user pods were deleted after
   validation.
 
