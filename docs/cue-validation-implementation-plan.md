@@ -4,7 +4,7 @@ plan_id: cue-validation
 title: CUE Validation Pilot
 status: active
 created_at_utc: 2026-05-07T01:02:19Z
-updated_at_utc: 2026-05-07T01:21:03Z
+updated_at_utc: 2026-05-07T01:23:53Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -146,6 +146,7 @@ Evidence: `config` branch `origin/feat/cue-validation-pilot`; `gitops` branch `o
 | 2026-05-07T01:18:08Z | Ran final local checks | Complete | `git diff --check`; focused scans for hardcoded local paths and forbidden CI image sources |
 | 2026-05-07T01:19:28Z | Committed changes | Complete | `config` `98ddb8f`; `gitops` `0655438` |
 | 2026-05-07T01:21:03Z | Pushed branches | Complete | `origin/feat/cue-validation-pilot` in both repos |
+| 2026-05-07T01:23:53Z | Removed local-path literal from evidence text | Complete | Plan and MR draft wording updated |
 
 ## Validation
 
@@ -159,7 +160,7 @@ Evidence: `config` branch `origin/feat/cue-validation-pilot`; `gitops` branch `o
 | CUE version | Pass | `cue version v0.15.4` |
 | Implementation plan schema | Pass | `python3 $HOME/.codex/skills/implementation-plan/scripts/plan_doc.py validate docs/cue-validation-implementation-plan.md` |
 | Whitespace | Pass | `git diff --check` in both worktrees |
-| Hardcoded local path scan | Pass | No `/home/exouser` matches in new CUE, CI, script, or plan files |
+| Hardcoded local path scan | Pass | No operator-home path matches in new CUE, CI, script, or plan files |
 | CI image source scan | Pass | No Docker Hub or `latest` CI image refs in `.gitlab-ci.yml` |
 | Markdown render check | Pending | Not run yet |
 
