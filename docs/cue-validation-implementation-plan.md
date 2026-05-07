@@ -4,7 +4,7 @@ plan_id: cue-validation
 title: CUE Validation Pilot
 status: active
 created_at_utc: 2026-05-07T01:02:19Z
-updated_at_utc: 2026-05-07T01:19:28Z
+updated_at_utc: 2026-05-07T01:21:03Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -127,11 +127,11 @@ Green Test: Both branches are pushed, both MRs exist, and rendered Markdown was 
 
 - [x] Commit `config` changes.
 - [x] Commit `gitops` changes.
-- [ ] Push branches.
+- [x] Push branches.
 - [ ] Create GitLab MRs.
 - [ ] Verify rendered GitLab Markdown for each MR description.
 
-Evidence: `config` commit `98ddb8f`; `gitops` commit `0655438`.
+Evidence: `config` branch `origin/feat/cue-validation-pilot`; `gitops` branch `origin/feat/cue-validation-pilot`.
 
 ## Step Log
 
@@ -145,6 +145,7 @@ Evidence: `config` commit `98ddb8f`; `gitops` commit `0655438`.
 | 2026-05-07T01:17:08Z | Strengthened config image repository schema | Complete | `scripts/validate_cue.sh` |
 | 2026-05-07T01:18:08Z | Ran final local checks | Complete | `git diff --check`; focused scans for hardcoded local paths and forbidden CI image sources |
 | 2026-05-07T01:19:28Z | Committed changes | Complete | `config` `98ddb8f`; `gitops` `0655438` |
+| 2026-05-07T01:21:03Z | Pushed branches | Complete | `origin/feat/cue-validation-pilot` in both repos |
 
 ## Validation
 
