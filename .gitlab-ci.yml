@@ -10,6 +10,23 @@ stages:
 - secret-detection
 variables:
   SECRET_DETECTION_ENABLED: 'true'
+image_source_validation:
+  stage: test
+  image: ghcr.io/astral-sh/uv:python3.12-bookworm-slim@sha256:5d275ca5f0da33c3368ac8fbb85fafabad023b3b8a7cff39a94ac0baecfd9a50
+  script:
+  - python3 scripts/validate_image_sources.py projects/community/values/base.yaml projects/community/values/test.yaml projects/community/values/prod.yaml projects/community/values/monitoring.yaml projects/community/values/registry-cache.yaml projects/nairr250532/values/base.yaml projects/nairr250532/values/prod.yaml
+cue_validation:
+  stage: test
+  image: quay.io/projectquay/golang:1.25@sha256:a92e2f8b8044462fcfe9e0a86f24833df4b426d6c73ae653776f7d7b70d90685
+  variables:
+    CUE_VERSION: v0.15.4
+    GOBIN: "$CI_PROJECT_DIR/.bin"
+  script:
+  - mkdir -p .bin
+  - go install cuelang.org/go/cmd/cue@${CUE_VERSION}
+  - export PATH="$CI_PROJECT_DIR/.bin:$PATH"
+  - cue version
+  - scripts/validate_cue.sh
 secret_detection:
   stage: secret-detection
 include:

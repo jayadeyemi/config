@@ -1,0 +1,304 @@
+package validate
+
+#NonDockerHubRegistry: string & !~"^(docker\\.io|index\\.docker\\.io|registry-1\\.docker\\.io)$"
+#ImageRepository:       string & =~"^[^/]+[.:][^/]*/.+" & !~"^(docker\\.io|index\\.docker\\.io|registry-1\\.docker\\.io)/"
+#ImageRef:              string & =~"^[^/]+[.:][^/]*/.+" & !~"^(docker\\.io|index\\.docker\\.io|registry-1\\.docker\\.io)/" & !~":latest($|-)"
+#ImageTag:              string & !="latest" & !~"^latest-"
+#Email:                 string & =~"^[^@]+@[^@]+\\.[^@]+$"
+#Hostname:              string & =~"^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$"
+#HttpsURL:              string & =~"^https://.+"
+#NonEmpty:              string & !=""
+
+#SafeImageFields: {
+	name: #ImageRepository
+	tag?: #ImageTag
+	...
+}
+
+#SafeProfile: {
+	display_name: string
+	kubespawner_override?: {
+		image?: #ImageRef
+		...
+	}
+	...
+}
+
+#HttpsOverlay: {
+	proxy: {
+		https: {
+			enabled: true
+			hosts: [...#Hostname] & [_, ...]
+			letsencrypt: contactEmail: #Email
+			...
+		}
+		...
+	}
+	...
+}
+
+#JupyterHubBaseNoDynamicStorage: {
+	hub: {
+		nodeSelector?: [string]: string
+		...
+	}
+	prePuller: {
+		continuous: enabled: false
+		hook: enabled:       false
+		pullProfileListImages: false
+		...
+	}
+	singleuser: {
+		storage: {
+			type: "none" | "static"
+			...
+		}
+		image:       #SafeImageFields
+		profileList: [...#SafeProfile]
+		...
+	}
+	proxy: {
+		chp?: _
+		traefik: {
+			image: {
+				name: #ImageRepository
+				...
+			}
+			...
+		}
+		...
+	}
+	...
+}
+
+#CommunityBaseValues: #JupyterHubBaseNoDynamicStorage & {
+	hub: {
+		db: {
+			type: "sqlite-pvc"
+			pvc: {
+				storageClassName: ""
+				...
+			}
+			...
+		}
+		config: {
+			GenericOAuthenticator: {
+				login_service: "ACCESS"
+				authorize_url: "https://cilogon.org/authorize"
+				token_url:     "https://cilogon.org/oauth2/token"
+				userdata_url:  "https://cilogon.org/oauth2/userinfo"
+				username_claim: "sub"
+				scope: [...string]
+				...
+			}
+			JupyterHub: authenticator_class: "generic-oauth"
+			...
+		}
+		...
+	}
+	singleuser: storage: {
+		type:          "none"
+		homeMountPath: "/home/jovyan"
+	}
+	...
+}
+
+#CommunityEnvValues: #HttpsOverlay & {
+	hub: config: GenericOAuthenticator: oauth_callback_url: #HttpsURL
+	singleuser?: profileList: [...#SafeProfile]
+	...
+}
+
+#CommunitySmokeValues: {
+	hub: {
+		extraConfig?: [string]: string
+		config: {
+			Authenticator: {
+				enable_auth_state: false
+				admin_users: [...string]
+				allowed_users: [...string]
+				...
+			}
+			JupyterHub: authenticator_class: "dummy"
+			...
+		}
+		...
+	}
+	proxy: {
+		https: enabled: false
+		...
+	}
+	...
+}
+
+#CommunitySmokeTLSValues: {
+	proxy: https: enabled: true
+	...
+}
+
+#CommunityStaticHomesValues: {
+	hub: config: Authenticator: allowed_users: [...string]
+	singleuser: {
+		storage: {
+			type: "static"
+			static: {
+				pvcName: #NonEmpty
+				subPath: #NonEmpty
+				...
+			}
+			homeMountPath: "/home/jovyan"
+			...
+		}
+		...
+	}
+	...
+}
+
+#RegistryCacheValues: {
+	image: {
+		repository: #ImageRepository
+		tag:        #ImageTag
+		pullPolicy: "IfNotPresent"
+		...
+	}
+	caches: {
+		quay: {
+			remoteURL: "https://quay.io"
+			rootDirectorySuffix: "quay-io"
+			...
+		}
+		ghcr: {
+			remoteURL: "https://ghcr.io"
+			rootDirectorySuffix: "ghcr-io"
+			...
+		}
+		...
+	}
+	storage: {
+		s3: {
+			regionEndpoint: #HttpsURL
+			bucket:         #NonEmpty
+			rootDirectoryBase: #NonEmpty
+			existingSecret: {
+				name:      #NonEmpty
+				accessKey: #NonEmpty
+				secretKey: #NonEmpty
+				...
+			}
+			...
+		}
+		...
+	}
+	http: existingSecret: {
+		name:      #NonEmpty
+		secretKey: #NonEmpty
+		...
+	}
+	nodeSelector?: [string]: string
+	...
+}
+
+#MonitoringValues: {
+	grafana: {
+		enabled: true
+		persistence: enabled: false
+		admin: {
+			existingSecret: #NonEmpty
+			userKey:        #NonEmpty
+			passwordKey:    #NonEmpty
+			...
+		}
+		image: {
+			registry:   #NonDockerHubRegistry
+			repository: #NonEmpty
+			tag:        #ImageTag
+			...
+		}
+		...
+	}
+	prometheus: {
+		enabled?: bool
+		prometheusSpec: {
+			disableAlerting: true
+			retention:       #NonEmpty
+			storageSpec:     {}
+			...
+		}
+		...
+	}
+	...
+}
+
+#Nairr250532BaseValues: #JupyterHubBaseNoDynamicStorage & {
+	singleuser: storage: {
+		type: "static"
+		static: {
+			pvcName: #NonEmpty
+			subPath: #NonEmpty
+			...
+		}
+		homeMountPath: "/home/jovyan"
+		...
+	}
+	...
+}
+
+#Nairr250532ProdValues: #HttpsOverlay & {
+	hub: config: {
+		GitHubOAuthenticator: {
+			oauth_callback_url: #HttpsURL
+			allowed_organizations: [...string] & [_, ...]
+			scope: [...string] & [_, ...]
+			...
+		}
+		JupyterHub: authenticator_class: "github"
+		...
+	}
+	...
+}
+
+// SOC260005 is existing legacy state. Keep this schema narrow so the pilot does
+// not bless dynamic PVC or latest-tag images for new hubs.
+#Soc260005LegacyBaseValues: {
+	hub: {
+		config: {
+			JupyterHub: authenticator_class: "dummy"
+			...
+		}
+		nodeSelector?: [string]: string
+		...
+	}
+	singleuser: {
+		storage: {
+			type: "dynamic"
+			extraVolumes: {
+				[string]: _
+				"soc260005-data": _
+			}
+			extraVolumeMounts: {
+				[string]: _
+				"soc260005-data": _
+			}
+			...
+		}
+		profileList: [...{
+			display_name: string
+			kubespawner_override?: _
+			...
+		}]
+		...
+	}
+	...
+}
+
+#Soc260005EnvValues: #HttpsOverlay & {
+	proxy: {
+		service: {
+			type: "LoadBalancer"
+			...
+		}
+		...
+	}
+	singleuser: storage: extraVolumes: "soc260005-data": persistentVolumeClaim: claimName: #NonEmpty
+	...
+}

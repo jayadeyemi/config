@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 
-IMAGE_RE = re.compile(r"^\s*image:\s*[\"']?([^\"'\s#]+)", re.MULTILINE)
+IMAGE_RE = re.compile(r"^[ \t]*image:[ \t]*[\"']?([^\"'\s#]+)", re.MULTILINE)
 DOCKER_HUB_PREFIXES = (
     "docker.io/",
     "index.docker.io/",
