@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+check() {
+  local schema="$1"
+  local file="$2"
+
+  echo "cue vet ${file} as ${schema}"
+  cue vet -c cue/*.cue -d "${schema}" "${file}"
+}
+
+check '#CommunityBaseValues' projects/community/values/base.yaml
+check '#CommunityEnvValues' projects/community/values/test.yaml
+check '#CommunityEnvValues' projects/community/values/prod.yaml
+check '#CommunitySmokeValues' projects/community/values/test-helm-smoke.yaml
+check '#CommunitySmokeTLSValues' projects/community/values/test-helm-tls-smoke.yaml
+check '#CommunityStaticHomesValues' projects/community/values/test-static-homes.yaml
+check '#MonitoringValues' projects/community/values/monitoring.yaml
+check '#RegistryCacheValues' projects/community/values/registry-cache.yaml
+
+check '#Nairr250532BaseValues' projects/nairr250532/values/base.yaml
+check '#Nairr250532ProdValues' projects/nairr250532/values/prod.yaml
+
+check '#Soc260005LegacyBaseValues' projects/soc260005/values/base.yaml
+check '#Soc260005EnvValues' projects/soc260005/values/staging.yaml
+check '#Soc260005EnvValues' projects/soc260005/values/prod.yaml
+
+check '#CommunityDummySecret' projects/community/secrets/test.sops.yaml
+check '#MonitoringSecret' projects/community/secrets/monitoring.sops.yaml
+check '#Nairr250532ProdSecret' projects/nairr250532/secrets/prod.sops.yaml
+check '#Soc260005DummySecret' projects/soc260005/secrets/staging.sops.yaml
+check '#Soc260005DummySecret' projects/soc260005/secrets/prod.sops.yaml
+
+echo "cue validation passed"
+
