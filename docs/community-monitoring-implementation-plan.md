@@ -4,7 +4,7 @@ plan_id: community-monitoring
 title: Community Monitoring GitOps
 status: active
 created_at_utc: 2026-05-05T16:33:48Z
-updated_at_utc: 2026-05-07T01:22:52Z
+updated_at_utc: 2026-05-07T03:14:41Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -44,7 +44,8 @@ persistent storage unless explicitly constrained.
 - [x] Post-merge AppProject fix allows chart-owned `kube-system` Services.
 - [x] Rendered Grafana sidecars have `SKIP_TLS_VERIFY=true` and unique health ports.
 - [x] Follow-up config and GitOps MRs are published with rendered Markdown.
-- [ ] `community-monitoring` uses server-side apply for large CRDs and syncs `Synced` and `Healthy`.
+- [x] `community-monitoring` uses server-side apply for large CRDs and syncs `Synced` and `Healthy`.
+- [ ] GitOps source disables Argo CD client-side apply migration so future CRD syncs do not depend on manual sync options.
 
 ## Out Of Scope
 - Public Grafana ingress, DNS, TLS, or external authentication.
@@ -257,8 +258,8 @@ Steps:
 - [x] Validate GitOps cluster root render.
 - [x] Publish config MR.
 - [x] Publish GitOps MR.
-- [ ] After operator merge, refresh `community-hub-apps` and manually sync `community-monitoring`.
-- [ ] Verify monitoring pods, services, Prometheus targets, Grafana health, and zero PVCs.
+- [x] After operator merge, refresh `community-hub-apps` and manually sync `community-monitoring`.
+- [x] Verify monitoring pods, services, Prometheus targets, Grafana health, and zero PVCs.
 
 Validation/Evidence:
 - Live `community-monitoring` operation failed CRDs with `metadata.annotations: Too long`.
@@ -271,6 +272,44 @@ Validation/Evidence:
 - Config MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/60
 - GitOps MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/21
 - GitLab Markdown rendered changed plan docs, `projects/community/README.md`, and both MR descriptions.
+- Config MR !60 and GitOps MR !21 merged by the operator.
+- A source-only `ServerSideApply=true` sync still failed large Prometheus Operator CRDs because Argo CD client-side apply migration tried to write the last-applied annotation.
+- Manual sync with `ServerSideApply=true` and `DisableClientSideApplyMigration=true` succeeded.
+- `kubectl get application community-monitoring -n argocd -o wide` returned `Synced` and `Healthy` at config revision `b83b6b64c36cfd6d20e3826ebf08811b01eb8670`.
+- `kubectl get prometheus -n monitoring -o wide` returned `READY=1`, `RECONCILED=True`, and `AVAILABLE=True`.
+- `kubectl get pods -n monitoring` showed Grafana `3/3`, Prometheus `2/2`, operator `1/1`, kube-state-metrics `1/1`, and all node exporters running.
+- `kubectl get pvc -n monitoring` returned `No resources found in monitoring namespace.`
+- Prometheus readiness endpoint returned `Prometheus Server is Ready.`
+- Prometheus query `count(up)` returned `44`.
+- Prometheus query `count(up == 0)` returned an empty result.
+- Grafana `/api/health` returned database `ok`, version `13.0.1`, and commit `a100054f`.
+
+### Part 8: Persist Client-Side Apply Migration Disable
+Goal: Make the successful large-CRD sync option durable in GitOps source.
+
+Status: active
+
+Red Test:
+- Both GitOps `community-monitoring` Application copies contain `ServerSideApply=true` but not `DisableClientSideApplyMigration=true`.
+
+Green Test:
+- Both GitOps `community-monitoring` Application copies render `DisableClientSideApplyMigration=true`.
+- GitOps validation passes.
+- MR is published without merging.
+
+Steps:
+- [x] Add `DisableClientSideApplyMigration=true` to `argo/apps/community/monitoring.yaml`.
+- [x] Add `DisableClientSideApplyMigration=true` to `argo/clusters/community/monitoring.yaml`.
+- [x] Validate GitOps cluster root render.
+- [x] Verify GitLab Markdown rendering for the MR description.
+- [x] Publish GitOps MR and record URL.
+
+Validation/Evidence:
+- `python3 scripts/validate_cluster_roots.py` passed.
+- `scripts/validate_cue.sh` passed after `cue/argo.cue` allowed `DisableClientSideApplyMigration=true` for `#CommunityMonitoringApp`.
+- `kubectl kustomize argo/clusters/community` rendered `DisableClientSideApplyMigration=true` on `community-monitoring`.
+- GitLab Markdown rendered the GitOps MR description before MR creation.
+- GitOps MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/23
 
 ## Step Log
 - 2026-05-05T16:33:48Z | Plan scaffold created with `plan_doc.py init`. | status=draft | evidence=docs/community-monitoring-implementation-plan.md
@@ -294,6 +333,11 @@ Validation/Evidence:
 - 2026-05-06T02:58:29Z | opened GitOps monitoring sync fix MR | status=active | evidence=https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/20
 - 2026-05-06T22:59:34Z | found and fixed second monitoring sync blockers in source | status=active | evidence=CRD client-side apply annotations too large; Grafana sidecar TLS and health-port failures; config render and GitOps render validations passed
 - 2026-05-07T01:22:52Z | published follow-up config and GitOps MRs | status=active | evidence=config MR https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/60; gitops MR https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/21
+- 2026-05-07T03:14:41Z | verified live monitoring healthy after merged follow-up MRs and manual sync with client-side apply migration disabled | status=active | evidence=community-monitoring Synced/Healthy; Prometheus reconciled and available; Grafana health ok; Prometheus targets count=44 and unhealthy count=0; monitoring pvc_count=0
+- 2026-05-07T03:14:41Z | started durable GitOps source fix for Argo CD client-side apply migration | status=active | evidence=added DisableClientSideApplyMigration=true to both community-monitoring Application copies
+- 2026-05-07T03:21:37Z | published GitOps client-side apply migration follow-up MR | status=active | evidence=https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/23
+- 2026-05-07T03:23:26Z | published config docs MR with monitoring live evidence | status=active | evidence=https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/62
+- 2026-05-07T03:28:00Z | fixed GitOps MR CUE validation after CI caught schema drift | status=active | evidence=`cue/argo.cue` now permits `DisableClientSideApplyMigration=true`; `scripts/validate_cue.sh` passed; MR !23 description updated after GitLab Markdown render
 
 ## Validation
 Planned commands:
@@ -336,10 +380,12 @@ kubectl kustomize argo/clusters/community
 - GitLab gitops MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/19
 - GitLab config follow-up MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/60
 - GitLab GitOps follow-up MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/21
+- GitLab GitOps client-side apply migration follow-up MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/23
+- GitLab config live evidence follow-up MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/62
 - Logseq/GitHub/GitLab issue projection: none unless explicitly requested.
 
 ## Handoff
-Next operator action: review and merge the config and GitOps follow-up MRs, then
-refresh `community-hub-apps` and manually sync `community-monitoring`. Live CMP
-CRD rendering and AppProject destination fixes are already present. Never merge
+Next operator action: review config MR !62 and GitOps MR !23. Live
+`community-monitoring` is `Synced` and `Healthy`; MR !23 makes that sync
+behavior durable in source and updates the CUE validation contract. Never merge
 any MR without explicit user instruction.
