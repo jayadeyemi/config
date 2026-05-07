@@ -2,7 +2,7 @@
 
 Work item: https://gitlab.com/jetstream-cloud/jetstream2/project-management/-/work_items/272
 
-Last updated: 2026-05-06
+Last updated: 2026-05-07
 
 ## Decisions
 - [x] Target deployment is a new Community Hub Magnum cluster in the Ancillary OpenStack project.
@@ -213,7 +213,7 @@ Last updated: 2026-05-06
 - [x] Verify notebook persistence after user server restart.
 - [x] Verify local scratch loss is documented and expected.
 - [ ] Verify rclone prefix isolation from inside a notebook.
-- [ ] Verify Prometheus targets are healthy.
+- [x] Verify Prometheus targets are healthy.
 - [ ] Verify Grafana dashboards load.
 - [x] Verify public HTTPS reaches JupyterHub.
 
@@ -244,4 +244,6 @@ Last updated: 2026-05-06
 - [x] 2026-05-06: Created Manila share `community-jhub-user-homes`, installed CephFS CSI, bound static PVC `jhub-test/community-jhub-user-homes`, upgraded `hub-test` to Helm revision `5`, and verified two-user persistence/isolation smoke.
 - [x] 2026-05-06: Confirmed live `monitoring` namespace has no PVCs; second `community-monitoring` sync is blocked on Prometheus CRD server-side apply and Grafana sidecar TLS/health-port fixes.
 - [x] 2026-05-06: Added test-only `OpenCode Environment` profile, upgraded `hub-test` to Helm revision `6`, and verified `/proxy/7681/` loads `ttyd - Terminal` from the digest-pinned OpenCode image.
+- [x] 2026-05-07: Verified `community-monitoring` is `Synced` and `Healthy`, Prometheus is ready with `44` targets and no unhealthy `up` targets, Grafana health is `ok`, and the `monitoring` namespace has no PVCs.
+- [x] 2026-05-07: Published GitOps durability fix MR https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/23 to add `DisableClientSideApplyMigration=true` for future Prometheus Operator CRD syncs.
 - [x] 2026-04-29: Created tracking checklist and recorded current decisions.

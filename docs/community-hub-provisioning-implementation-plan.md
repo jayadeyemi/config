@@ -4,7 +4,7 @@ plan_id: community-hub-provisioning
 title: Community Hub Provisioning And Monitoring Sync
 status: active
 created_at_utc: 2026-05-06T01:19:51Z
-updated_at_utc: 2026-05-07T01:22:52Z
+updated_at_utc: 2026-05-07T03:14:41Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -40,9 +40,9 @@ before clean provisioning.
 - [x] Terraform initializes, validates, plans, and applies with `-parallelism=1`.
 - [x] Temporary kubeconfig is exported and `kubectl get nodes -o wide` succeeds.
 - [x] Argo CD is installed or verified and `community-hub-apps` exists.
-- [ ] `community-monitoring` is manually synced and reports `Synced` and `Healthy`.
-- [ ] Monitoring namespace has expected pods/services and zero PVCs.
-- [ ] `docs/community-jupyterhub-plan.md` and related plan docs reflect live evidence.
+- [x] `community-monitoring` is manually synced and reports `Synced` and `Healthy`.
+- [x] Monitoring namespace has expected pods/services and zero PVCs.
+- [x] `docs/community-jupyterhub-plan.md` and related plan docs reflect live evidence.
 
 ## Out Of Scope
 - Creating test or prod JupyterHub Argo CD apps.
@@ -193,8 +193,8 @@ Steps:
 - [x] Record second sync blockers.
 - [x] Prepare follow-up config and GitOps source fixes.
 - [x] Publish follow-up config and GitOps MRs.
-- [ ] Retry manual sync after the follow-up source fixes merge.
-- [ ] Verify monitoring pods/services.
+- [x] Retry manual sync after the follow-up source fixes merge.
+- [x] Verify monitoring pods/services.
 - [x] Verify zero monitoring PVCs.
 
 Validation/Evidence:
@@ -217,6 +217,17 @@ Validation/Evidence:
 - `kubectl get pods,svc,pvc -n monitoring -o wide` showed monitoring pods and services, with zero PVCs.
 - Config MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/60
 - GitOps MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/21
+- Config MR !60 and GitOps MR !21 merged by the operator.
+- A source-only `ServerSideApply=true` sync still failed large Prometheus Operator CRDs because Argo CD client-side apply migration tried to write the last-applied annotation.
+- Manual sync with `ServerSideApply=true` and `DisableClientSideApplyMigration=true` succeeded.
+- `kubectl get application community-hub-apps community-monitoring -n argocd -o wide` returned both apps `Synced` and `Healthy`.
+- `kubectl get prometheus -n monitoring -o wide` returned `READY=1`, `RECONCILED=True`, and `AVAILABLE=True`.
+- `kubectl get pods -n monitoring` showed Grafana `3/3`, Prometheus `2/2`, operator `1/1`, kube-state-metrics `1/1`, and all node exporters running.
+- `kubectl get pvc -n monitoring` returned `No resources found in monitoring namespace.`
+- Prometheus readiness endpoint returned `Prometheus Server is Ready.`
+- Prometheus query `count(up)` returned `44`.
+- Prometheus query `count(up == 0)` returned an empty result.
+- Grafana `/api/health` returned database `ok`, version `13.0.1`, and commit `a100054f`.
 
 ### Part 5: Documentation And MR Publication
 Goal: Commit encrypted credentials and live evidence without leaking secrets.
@@ -252,6 +263,9 @@ Validation/Evidence:
 - 2026-05-06T02:58:29Z | recovered missed live-bootstrap docs into follow-up config MR and opened GitOps sync fix MR | status=active | evidence=config MR https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/54; gitops MR https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/20
 - 2026-05-06T22:59:34Z | recorded post-AppProject monitoring blockers and source fixes | status=active | evidence=CRD annotation-size failure; Grafana sidecar TLS and health-port failures; zero monitoring PVCs
 - 2026-05-07T01:22:52Z | published follow-up monitoring MRs | status=active | evidence=config MR https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/60; gitops MR https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/21
+- 2026-05-07T03:14:41Z | verified Community Hub monitoring live health after merged follow-up MRs | status=active | evidence=community-hub-apps and community-monitoring Synced/Healthy; Prometheus reconciled and available; Grafana health ok; Prometheus targets count=44 and unhealthy count=0; monitoring pvc_count=0
+- 2026-05-07T03:14:41Z | identified one durability follow-up for future CRD syncs | status=active | evidence=GitOps source needs DisableClientSideApplyMigration=true because source-only ServerSideApply sync still triggered Argo CD client-side apply migration
+- 2026-05-07T03:21:37Z | published GitOps durability follow-up MR | status=active | evidence=https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/23
 
 ## Validation
 Planned commands:
@@ -289,6 +303,8 @@ kubectl -n monitoring get pods,svc,pvc
 
 ## Handoff
 Community Hub provisioning is complete with the intended topology. Argo CD is
-bootstrapped. CMP CRD rendering and AppProject destinations are fixed live.
-Retry monitoring sync after the follow-up config and GitOps source fixes merge.
-Do not merge any MR without explicit operator instruction.
+bootstrapped. `community-monitoring` is `Synced` and `Healthy` with no
+monitoring PVCs. GitOps MR !23 persists
+`DisableClientSideApplyMigration=true` so future large-CRD syncs do not depend
+on a manual sync option. Do not merge any MR without explicit operator
+instruction.
