@@ -4,7 +4,7 @@ plan_id: community-hub-provisioning
 title: Community Hub Provisioning And Monitoring Sync
 status: active
 created_at_utc: 2026-05-06T01:19:51Z
-updated_at_utc: 2026-05-06T02:58:29Z
+updated_at_utc: 2026-05-07T01:22:52Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -189,9 +189,13 @@ Steps:
 - [x] Manually sync `community-monitoring`.
 - [x] Fix CMP rendering so `kube-prometheus-stack` CRDs are included.
 - [x] Fix Community Hub AppProject destinations so chart-owned `kube-system` Services are allowed.
-- [ ] Retry manual sync after source fixes merge.
+- [x] Retry manual sync after the AppProject source fix merged.
+- [x] Record second sync blockers.
+- [x] Prepare follow-up config and GitOps source fixes.
+- [x] Publish follow-up config and GitOps MRs.
+- [ ] Retry manual sync after the follow-up source fixes merge.
 - [ ] Verify monitoring pods/services.
-- [ ] Verify zero monitoring PVCs.
+- [x] Verify zero monitoring PVCs.
 
 Validation/Evidence:
 - `kubectl --kubeconfig ./kubeconfig-community-hub -n argocd get pods -o wide` showed all Argo CD pods Running; `argocd-repo-server` is `2/2` with the CMP sidecar.
@@ -206,6 +210,13 @@ Validation/Evidence:
 - GitOps source fix in branch `fix/community-monitoring-sync` adds `kube-system` to both Community Hub AppProject copies.
 - `python3 scripts/validate_cluster_roots.py` passed after updating the expected Community Hub destinations.
 - `kubectl kustomize argo/clusters/community` rendered `community-hubs`, `community-monitoring`, and destination `namespace: kube-system`.
+- GitOps MR https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/20 merged.
+- Live AppProject `community-hubs` allows `kube-system`.
+- Retry exposed Prometheus Operator CRD failures with `metadata.annotations: Too long`; follow-up GitOps fix is `ServerSideApply=true`.
+- Live Grafana dashboard and datasource sidecars crash on Kubernetes API TLS verification; follow-up config fix sets sidecar `skipTlsVerify` and unique health ports.
+- `kubectl get pods,svc,pvc -n monitoring -o wide` showed monitoring pods and services, with zero PVCs.
+- Config MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/60
+- GitOps MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/21
 
 ### Part 5: Documentation And MR Publication
 Goal: Commit encrypted credentials and live evidence without leaking secrets.
@@ -239,6 +250,8 @@ Validation/Evidence:
 - 2026-05-06T02:47:45Z | bootstrapped Argo CD and found monitoring sync blockers | status=active | evidence=Argo CD pods Running; community-hub-apps Synced/Healthy; community-monitoring manual sync failed because CRDs were omitted and kube-system destination was denied
 - 2026-05-06T02:52:23Z | fixed monitoring sync blockers in live CMP and GitOps source | status=active | evidence=live CMP now uses --include-crds; render count crds=10 and pvc=0; GitOps validator passed with kube-system destination
 - 2026-05-06T02:58:29Z | recovered missed live-bootstrap docs into follow-up config MR and opened GitOps sync fix MR | status=active | evidence=config MR https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/54; gitops MR https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/20
+- 2026-05-06T22:59:34Z | recorded post-AppProject monitoring blockers and source fixes | status=active | evidence=CRD annotation-size failure; Grafana sidecar TLS and health-port failures; zero monitoring PVCs
+- 2026-05-07T01:22:52Z | published follow-up monitoring MRs | status=active | evidence=config MR https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/60; gitops MR https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/21
 
 ## Validation
 Planned commands:
@@ -276,7 +289,6 @@ kubectl -n monitoring get pods,svc,pvc
 
 ## Handoff
 Community Hub provisioning is complete with the intended topology. Argo CD is
-bootstrapped. CMP CRD rendering is fixed live. The AppProject source fix is in
-GitOps MR https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/gitops/-/merge_requests/20.
-Retry monitoring sync after that MR is merged or deliberately applied for live
-test. Do not merge any MR without explicit operator instruction.
+bootstrapped. CMP CRD rendering and AppProject destinations are fixed live.
+Retry monitoring sync after the follow-up config and GitOps source fixes merge.
+Do not merge any MR without explicit operator instruction.
