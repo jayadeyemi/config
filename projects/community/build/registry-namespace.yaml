@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: registry-community-build
+  labels:
+    app.kubernetes.io/name: community-build-registry
+

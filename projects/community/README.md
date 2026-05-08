@@ -25,6 +25,9 @@ the JupyterHub path stabilizes.
 - `values/prod.yaml`: `hub.jetstream-cloud.org`
 - `values/registry-cache.yaml`: temporary in-cluster registry-cache values
 - `values/monitoring.yaml`: `kube-prometheus-stack` values for cluster monitoring
+- `build/`: direct-applied `hub-test` image-building registry and BinderHub manifests
+- `secrets/binderhub-hub-service-token.values.sops.yaml`: encrypted Helm values
+  overlay for the `binder` JupyterHub service token
 - `storage/hub-test-hub-db-pv.yaml`: static Cinder PV for `hub-test` Hub DB
 - `storage/ceph/`: CephFS/Manila shared-home docs and templates
 
@@ -34,13 +37,15 @@ Render examples:
 tmpdir="$(mktemp -d)"
 trap 'rm -rf "$tmpdir"' EXIT
 sops -d projects/community/secrets/test.sops.yaml > "$tmpdir/test-secret.yaml"
+sops -d projects/community/secrets/binderhub-hub-service-token.values.sops.yaml > "$tmpdir/binder-service-token.yaml"
 helm template community-jhub-test jupyterhub/jupyterhub \
   --version 4.3.4 \
   --namespace jhub-test \
   --values projects/community/values/base.yaml \
   --values projects/community/values/test.yaml \
   --values projects/community/values/test-helm-smoke.yaml \
-  --values "$tmpdir/test-secret.yaml"
+  --values "$tmpdir/test-secret.yaml" \
+  --values "$tmpdir/binder-service-token.yaml"
 
 kubectl apply -f projects/community/storage/hub-test-hub-db-pv.yaml
 
@@ -52,6 +57,7 @@ helm upgrade --install community-jhub-test jupyterhub/jupyterhub \
   --values projects/community/values/test.yaml \
   --values projects/community/values/test-helm-smoke.yaml \
   --values "$tmpdir/test-secret.yaml" \
+  --values "$tmpdir/binder-service-token.yaml" \
   --wait \
   --timeout 10m
 
@@ -63,6 +69,7 @@ helm upgrade community-jhub-test jupyterhub/jupyterhub \
   --values projects/community/values/test-helm-smoke.yaml \
   --values projects/community/values/test-helm-tls-smoke.yaml \
   --values "$tmpdir/test-secret.yaml" \
+  --values "$tmpdir/binder-service-token.yaml" \
   --wait \
   --timeout 10m
 
@@ -79,7 +86,8 @@ helm template community-jhub-test jupyterhub/jupyterhub \
   --values projects/community/values/test-helm-smoke.yaml \
   --values projects/community/values/test-helm-tls-smoke.yaml \
   --values projects/community/values/test-static-homes.yaml \
-  --values "$tmpdir/test-secret.yaml"
+  --values "$tmpdir/test-secret.yaml" \
+  --values "$tmpdir/binder-service-token.yaml"
 
 helm template community-jhub-prod jupyterhub/jupyterhub \
   --version 4.3.4 \
@@ -199,6 +207,49 @@ Live OpenCode evidence on 2026-05-06:
 - https://hub-test.jetstream-cloud.org/user/admin/proxy/7681/ returned `200`
   and loaded `ttyd - Terminal`.
 - Cleanup deleted the smoke-test `jupyter-admin` pod after validation.
+
+## Image Building Profile
+
+`hub-test` uses the enclave BinderHub and `jupyterhub-fancy-profiles` pattern
+for Git repository image builds.
+
+- Registry host:
+  `registry-community-build.registry-community-build.svc.cluster.local`
+- Registry bucket: `community-jhub-build-registry`
+- Registry endpoint: `https://js2.jetstream-cloud.org:8001`
+- JupyterHub service: `binder`
+- BinderHub base URL: `/services/binder`
+- Built image prefix:
+  `registry-community-build.registry-community-build.svc.cluster.local/community/build-`
+- Hub image:
+  `quay.io/yuvipanda/z2jh-hub-with-fancy-profiles:z2jh-v4.0.0-fancy-profiles-sha-6ea91b2`
+- BinderHub image:
+  `quay.io/2i2c/binderhub-service:0.1.0-0.dev.git.301.h1f89f00`
+- Docker-in-Docker image:
+  `mirror.gcr.io/library/docker:27.5.1-dind`
+- Node trust utility image:
+  `mirror.gcr.io/library/alpine:3.20`
+- Repo2docker build image:
+  `quay.io/jupyterhub/repo2docker:2024.07.0`
+
+Apply `projects/community/build/` resources directly before the Helm upgrade.
+Use the apply order in `projects/community/build/README.md`.
+
+The `hub-test` profile UI offers:
+
+- `CPU Environment`
+- `OpenCode Environment`
+- custom image reference
+- Git repository image build through BinderHub
+
+Smoke test after a live upgrade:
+
+- build a small public Git repository from the profile UI;
+- verify BinderHub creates a build pod in `jhub-test`;
+- verify the built image is pushed to the build registry;
+- verify the spawned user pod image uses the build registry prefix;
+- verify `CPU Environment` and `OpenCode Environment` still spawn;
+- verify `jhub-test/community-jhub-user-homes` remains `Bound`.
 
 ## Required Before Deployment
 

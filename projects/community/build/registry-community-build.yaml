@@ -1,0 +1,133 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: registry-community-build
+  namespace: registry-community-build
+  labels:
+    app: registry-community-build
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: registry-community-build
+  template:
+    metadata:
+      labels:
+        app: registry-community-build
+    spec:
+      containers:
+        - name: registry
+          image: ghcr.io/distribution/distribution:3.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: https
+              containerPort: 5000
+          env:
+            - name: REGISTRY_STORAGE
+              value: s3
+            - name: REGISTRY_STORAGE_S3_REGION
+              valueFrom:
+                secretKeyRef:
+                  name: registry-community-build-rgw
+                  key: AWS_REGION
+            - name: REGISTRY_STORAGE_S3_REGIONENDPOINT
+              valueFrom:
+                secretKeyRef:
+                  name: registry-community-build-rgw
+                  key: AWS_ENDPOINT
+            - name: REGISTRY_STORAGE_S3_BUCKET
+              valueFrom:
+                secretKeyRef:
+                  name: registry-community-build-rgw
+                  key: S3_BUCKET
+            - name: REGISTRY_STORAGE_S3_ACCESSKEY
+              valueFrom:
+                secretKeyRef:
+                  name: registry-community-build-rgw
+                  key: AWS_ACCESS_KEY_ID
+            - name: REGISTRY_STORAGE_S3_SECRETKEY
+              valueFrom:
+                secretKeyRef:
+                  name: registry-community-build-rgw
+                  key: AWS_SECRET_ACCESS_KEY
+            - name: REGISTRY_STORAGE_S3_FORCEPATHSTYLE
+              value: "true"
+            - name: REGISTRY_STORAGE_S3_SECURE
+              value: "true"
+            - name: REGISTRY_STORAGE_S3_V4AUTH
+              value: "true"
+            - name: REGISTRY_STORAGE_S3_CHUNKSIZE
+              value: "10485760"
+            - name: REGISTRY_STORAGE_S3_ROOTDIRECTORY
+              value: /distribution/community-build
+            - name: REGISTRY_STORAGE_REDIRECT_DISABLE
+              value: "true"
+            - name: REGISTRY_HTTP_ADDR
+              value: :5000
+            - name: REGISTRY_HTTP_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: registry-community-build-http
+                  key: httpSecret
+            - name: REGISTRY_HTTP_TLS_CERTIFICATE
+              value: /certs/tls.crt
+            - name: REGISTRY_HTTP_TLS_KEY
+              value: /certs/tls.key
+            - name: REGISTRY_AUTH
+              value: htpasswd
+            - name: REGISTRY_AUTH_HTPASSWD_REALM
+              value: Registry Realm
+            - name: REGISTRY_AUTH_HTPASSWD_PATH
+              value: /auth/htpasswd
+          livenessProbe:
+            tcpSocket:
+              port: https
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          readinessProbe:
+            tcpSocket:
+              port: https
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 1
+              memory: 1Gi
+          volumeMounts:
+            - name: registry-auth
+              mountPath: /auth
+              readOnly: true
+            - name: registry-tls
+              mountPath: /certs
+              readOnly: true
+      volumes:
+        - name: registry-auth
+          secret:
+            secretName: registry-community-build-htpasswd
+            items:
+              - key: htpasswd
+                path: htpasswd
+        - name: registry-tls
+          secret:
+            secretName: registry-community-build-tls
+      nodeSelector:
+        capi.stackhpc.com/node-group: default-worker
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: registry-community-build
+  namespace: registry-community-build
+  labels:
+    app: registry-community-build
+spec:
+  type: ClusterIP
+  selector:
+    app: registry-community-build
+  ports:
+    - name: https
+      port: 443
+      targetPort: https

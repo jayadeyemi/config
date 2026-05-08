@@ -27,9 +27,16 @@ check '#Soc260005EnvValues' projects/soc260005/values/prod.yaml
 
 check '#CommunityDummySecret' projects/community/secrets/test.sops.yaml
 check '#MonitoringSecret' projects/community/secrets/monitoring.sops.yaml
+check '#CommunityBuildRegistryRgwSecret' projects/community/secrets/registry-community-build-rgw.sops.yaml
+check '#CommunityBuildRegistryHttpSecret' projects/community/secrets/registry-community-build-http.sops.yaml
+check '#CommunityBuildRegistryHtpasswdSecret' projects/community/secrets/registry-community-build-htpasswd.sops.yaml
+check '#CommunityBuildRegistryTlsSecret' projects/community/secrets/registry-community-build-tls.sops.yaml
+check '#CommunityBuildRegistryPullSecret' projects/community/secrets/registry-community-build-pull.sops.yaml
+check '#CommunityBinderHubBuildPodsDockerConfigSecret' projects/community/secrets/binderhub-build-pods-docker-config.sops.yaml
+check '#CommunityBinderHubHubApiTokenSecret' projects/community/secrets/binderhub-hub-api-token.sops.yaml
+check '#CommunityBinderHubHubServiceTokenValues' projects/community/secrets/binderhub-hub-service-token.values.sops.yaml
 check '#Nairr250532ProdSecret' projects/nairr250532/secrets/prod.sops.yaml
 check '#Soc260005DummySecret' projects/soc260005/secrets/staging.sops.yaml
 check '#Soc260005DummySecret' projects/soc260005/secrets/prod.sops.yaml
 
 echo "cue validation passed"
-

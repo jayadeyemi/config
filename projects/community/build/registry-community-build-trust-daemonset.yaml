@@ -1,0 +1,80 @@
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: registry-community-build-trust
+  namespace: registry-community-build
+  labels:
+    app: registry-community-build-trust
+spec:
+  selector:
+    matchLabels:
+      app: registry-community-build-trust
+  template:
+    metadata:
+      labels:
+        app: registry-community-build-trust
+    spec:
+      hostPID: true
+      containers:
+        - name: trust
+          image: mirror.gcr.io/library/alpine:3.20
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            privileged: true
+          command:
+            - /bin/sh
+            - -lc
+          args:
+            - |
+              set -euo pipefail
+              registry_host="registry-community-build.registry-community-build.svc.cluster.local"
+              registry_ip="$(getent hosts "$registry_host" | awk 'NR==1 {print $1}')"
+              if [ -z "${registry_ip:-}" ]; then
+                echo "failed to resolve $registry_host via cluster DNS" >&2
+                exit 1
+              fi
+              tmp_hosts="/host/etc/hosts.registry-community-build-trust.tmp"
+              awk -v host="$registry_host" '
+                {
+                  keep=1
+                  for (i=2; i<=NF; i++) {
+                    if ($i == host) {
+                      keep=0
+                      break
+                    }
+                  }
+                  if (keep) print
+                }
+              ' /host/etc/hosts > "$tmp_hosts"
+              printf '%s %s\n' "$registry_ip" "$registry_host" >> "$tmp_hosts"
+              cat "$tmp_hosts" > /host/etc/hosts
+              rm -f "$tmp_hosts"
+              host_dir="/host/etc/containerd/certs.d/$registry_host"
+              mkdir -p "$host_dir"
+              cp /tls/tls.crt "$host_dir/ca.crt"
+              printf '%s\n' \
+                "server = \"https://$registry_host\"" \
+                "" \
+                "[host.\"https://$registry_host\"]" \
+                "  capabilities = [\"pull\", \"resolve\", \"push\"]" \
+                "  ca = \"/etc/containerd/certs.d/$registry_host/ca.crt\"" \
+                > "$host_dir/hosts.toml"
+              nsenter -t 1 -m -u -n -i -- /bin/sh -lc 'systemctl restart containerd || service containerd restart || true'
+              sleep 3600
+          volumeMounts:
+            - name: tls
+              mountPath: /tls
+              readOnly: true
+            - name: host-etc
+              mountPath: /host/etc
+      volumes:
+        - name: tls
+          secret:
+            secretName: registry-community-build-tls
+        - name: host-etc
+          hostPath:
+            path: /etc
+            type: Directory
+      tolerations:
+        - operator: Exists
+      nodeSelector: {}
