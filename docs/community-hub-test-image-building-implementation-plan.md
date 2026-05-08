@@ -4,7 +4,7 @@ plan_id: community-hub-test-image-building
 title: Add Hub-Test Image Building
 status: blocked
 created_at_utc: 2026-05-07T23:35:37Z
-updated_at_utc: 2026-05-08T01:10:47Z
+updated_at_utc: 2026-05-08T01:16:57Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -158,6 +158,7 @@ Validation/Evidence: local validation passed; server-side dry-runs passed; live 
 - 2026-05-08T01:04:42Z | Created clean implementation worktree from merged `origin/main`; added registry, BinderHub, SOPS secrets, fancy-profiles values, docs, and CUE validation coverage. | status=active | evidence=Helm render 32 docs; build manifest image-source validation 12 docs; `./scripts/validate_cue.sh` passed
 - 2026-05-08T01:09:01Z | Switched Docker-in-Docker and Alpine trust images from public ECR to `mirror.gcr.io` because public ECR returned `toomanyrequests: Rate exceeded` during manifest checks. | status=active | evidence=`docker manifest inspect mirror.gcr.io/library/docker:27.5.1-dind` and `mirror.gcr.io/library/alpine:3.20` passed
 - 2026-05-08T01:10:47Z | Completed local validation and server-side dry-runs. Live apply stopped at the approval boundary for privileged DaemonSets and node containerd trust changes. | status=blocked | evidence=`image_manifests=ok`; Helm render 32 docs; build manifest validation 12 docs; `./scripts/validate_cue.sh` passed; plan doc valid
+- 2026-05-08T01:16:57Z | Fixed `scripts/validate_image_sources.py` to ignore the fancy-profiles custom-image placeholder `{value}`. | status=blocked | evidence=exact failed CI command now passes locally
 
 ## Validation
 
