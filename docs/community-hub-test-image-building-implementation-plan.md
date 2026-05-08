@@ -4,7 +4,7 @@ plan_id: community-hub-test-image-building
 title: Add Hub-Test Image Building
 status: blocked
 created_at_utc: 2026-05-07T23:35:37Z
-updated_at_utc: 2026-05-08T01:16:57Z
+updated_at_utc: 2026-05-08T01:20:16Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -14,7 +14,7 @@ targets:
   github_issue: null
   gitlab_issue: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/work_items/5
   github_pr: null
-  gitlab_mr: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/66
+  gitlab_mr: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/67
 ---
 
 ## Summary
@@ -159,6 +159,7 @@ Validation/Evidence: local validation passed; server-side dry-runs passed; live 
 - 2026-05-08T01:09:01Z | Switched Docker-in-Docker and Alpine trust images from public ECR to `mirror.gcr.io` because public ECR returned `toomanyrequests: Rate exceeded` during manifest checks. | status=active | evidence=`docker manifest inspect mirror.gcr.io/library/docker:27.5.1-dind` and `mirror.gcr.io/library/alpine:3.20` passed
 - 2026-05-08T01:10:47Z | Completed local validation and server-side dry-runs. Live apply stopped at the approval boundary for privileged DaemonSets and node containerd trust changes. | status=blocked | evidence=`image_manifests=ok`; Helm render 32 docs; build manifest validation 12 docs; `./scripts/validate_cue.sh` passed; plan doc valid
 - 2026-05-08T01:16:57Z | Fixed `scripts/validate_image_sources.py` to ignore the fancy-profiles custom-image placeholder `{value}`. | status=blocked | evidence=exact failed CI command now passes locally
+- 2026-05-08T01:20:16Z | Opened implementation MR and confirmed pipeline success. Reviewer assignment failed because GitLab API returned `403 Forbidden`. | status=blocked | evidence=https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/67
 
 ## Validation
 
@@ -216,7 +217,7 @@ helm --kubeconfig <community-kubeconfig> history community-jhub-test -n jhub-tes
 
 - Canonical local plan: `docs/community-hub-test-image-building-implementation-plan.md`.
 - GitLab issue: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/work_items/5.
-- GitLab MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/66.
+- GitLab MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/67.
 
 ## Handoff
 
