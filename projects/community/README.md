@@ -209,8 +209,11 @@ Validation:
 `values/test.yaml`.
 
 - Image:
-  `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode@sha256:3c53048098cb3a2acd02f75b2fa65ed8a53cd610c40694b819f0d57f5e492f9f`
-- Default URL: `/proxy/7681/`
+  `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode@sha256:0ee1374a4cbf27e7fc8bbf3892c368b1ebaac3450a48bc4ab8ac13beed213fab`
+- Default URL: `/git-pull?...&urlpath=opencode%2F`
+- Git pull target: branch `feat/opencode-nbgitpuller-skills` of
+  `jetstream-cloud/jetstream2/eot/hubs/imgs`
+- OpenCode workdir: `/home/jovyan/work/imgs`
 - Pod label: `community-profile=opencode`
 - Scheduling: `user-cpu` node group
 
@@ -225,7 +228,9 @@ non-private singleuser egress.
 Smoke test after a live upgrade:
 
 - select `OpenCode Environment`;
-- verify the spawned server opens `/proxy/7681/`;
+- verify `nbgitpuller` pulls the image repository before OpenCode starts;
+- verify the spawned server opens `/opencode/`;
+- verify `opencode debug skill` discovers the pulled skill fixture;
 - verify the user pod image matches the digest above;
 - verify `jhub-test/community-jhub-user-homes` remains `Bound`.
 
