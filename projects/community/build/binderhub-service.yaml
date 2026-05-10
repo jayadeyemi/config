@@ -45,6 +45,10 @@ stringData:
         AsyncHTTPClient.configure(None, defaults={"ca_certs": "/etc/binderhub/registry-ca/ca.crt"})
       binderhub-service-05-repo2docker-image: |
         c.KubernetesBuildExecutor.build_image = "quay.io/jupyterhub/repo2docker:2024.07.0"
+      binderhub-service-06-build-node-selector: |
+        c.KubernetesBuildExecutor.node_selector = {
+            "capi.stackhpc.com/node-group": "default-worker",
+        }
   binderhub_config.py: |
     """
     Load chart-style BinderHub configuration from a mounted Kubernetes Secret.
@@ -204,8 +208,8 @@ spec:
         - name: registry-ca
           configMap:
             name: registry-community-build-ca
-      tolerations:
-        - operator: Exists
+      nodeSelector:
+        capi.stackhpc.com/node-group: default-worker
 ---
 apiVersion: apps/v1
 kind: Deployment

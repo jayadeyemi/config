@@ -10,6 +10,16 @@ These manifests add the `hub-test` image-building path.
 - `binderhub`: JupyterHub service endpoint for Git repository image builds.
 - `docker-api`: privileged Docker-in-Docker DaemonSet used by BinderHub build pods.
 
+## Node Placement
+
+- Build pods run on `capi.stackhpc.com/node-group=default-worker`.
+- `docker-api` runs on `capi.stackhpc.com/node-group=default-worker`.
+- `registry-community-build-trust` runs on `capi.stackhpc.com/node-group=user-cpu`.
+- Single-user pods still run on `capi.stackhpc.com/node-group=user-cpu`.
+
+The trust DaemonSet restarts containerd only when it changes `/etc/hosts`,
+the registry CA file, or `hosts.toml`.
+
 ## Apply Order
 
 ```bash
@@ -29,4 +39,3 @@ kubectl --kubeconfig <community-kubeconfig> apply -f projects/community/build/bi
 
 Then decrypt `projects/community/secrets/binderhub-hub-service-token.values.sops.yaml`
 into a temp file and include it in the `community-jhub-test` Helm upgrade.
-

@@ -4,7 +4,7 @@ plan_id: community-hub-test-image-building
 title: Add Hub-Test Image Building
 status: blocked
 created_at_utc: 2026-05-07T23:35:37Z
-updated_at_utc: 2026-05-08T01:20:16Z
+updated_at_utc: 2026-05-10T17:02:38Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -89,7 +89,7 @@ Green Test: Registry manifests render, dry-run, deploy, and return healthy `/v2/
 - [x] Add node trust DaemonSet based on the enclave registry trust pattern.
 - [x] Document registry host `registry-community-build.registry-community-build.svc.cluster.local`.
 
-Validation/Evidence: created bucket `community-jhub-build-registry`; added registry manifests and SOPS secrets; build manifests rendered 12 docs for image-source validation; `scripts/validate_image_sources.py "$tmpdir/build.yaml"` passed. Live dry-run and deploy pending.
+Validation/Evidence: created bucket `community-jhub-build-registry`; added registry manifests and SOPS secrets; build manifests rendered 12 docs for image-source validation; `scripts/validate_image_sources.py "$tmpdir/build.yaml"` passed. Registry trust is constrained to `user-cpu` nodes and restarts containerd only when trust material changes. Live dry-run and deploy pending.
 
 ### Part 3: Add BinderHub Build Service
 
@@ -108,7 +108,7 @@ Green Test: BinderHub service starts, creates a build pod, and can push to the r
 - [x] Add SOPS-managed BinderHub Hub API token.
 - [x] Add NetworkPolicies only if rendered or live policies require explicit build egress.
 
-Validation/Evidence: added `projects/community/build/binderhub-service.yaml` and BinderHub SOPS secrets; live `jhub-test` NetworkPolicies select JupyterHub chart pods only, so no BinderHub or build-pod egress policy is required before first smoke. Public ECR rate-limited manifest checks, so Docker-in-Docker and trust utility images use verified `mirror.gcr.io` refs instead.
+Validation/Evidence: added `projects/community/build/binderhub-service.yaml` and BinderHub SOPS secrets; live `jhub-test` NetworkPolicies select JupyterHub chart pods only, so no BinderHub or build-pod egress policy is required before first smoke. Public ECR rate-limited manifest checks, so Docker-in-Docker and trust utility images use verified `mirror.gcr.io` refs instead. Build pods and `docker-api` are constrained to `default-worker` nodes.
 
 ### Part 4: Enable Fancy Profiles Image Building
 
@@ -160,6 +160,7 @@ Validation/Evidence: local validation passed; server-side dry-runs passed; live 
 - 2026-05-08T01:10:47Z | Completed local validation and server-side dry-runs. Live apply stopped at the approval boundary for privileged DaemonSets and node containerd trust changes. | status=blocked | evidence=`image_manifests=ok`; Helm render 32 docs; build manifest validation 12 docs; `./scripts/validate_cue.sh` passed; plan doc valid
 - 2026-05-08T01:16:57Z | Fixed `scripts/validate_image_sources.py` to ignore the fancy-profiles custom-image placeholder `{value}`. | status=blocked | evidence=exact failed CI command now passes locally
 - 2026-05-08T01:20:16Z | Opened implementation MR and confirmed pipeline success. Reviewer assignment failed because GitLab API returned `403 Forbidden`. | status=blocked | evidence=https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/67
+- 2026-05-10T17:02:38Z | Posted review comments and constrained privileged DaemonSets to worker node groups. | status=blocked | evidence=MR comments posted; `docker-api` and build pods use `default-worker`; registry trust uses `user-cpu`; trust script restarts containerd only on file changes
 
 ## Validation
 
@@ -203,9 +204,9 @@ helm --kubeconfig <community-kubeconfig> history community-jhub-test -n jhub-tes
 ## Risks
 
 - Risk: Docker-in-Docker requires privileged pods.
-  Mitigation: Keep the feature on `hub-test` only, copy the existing enclave pattern, and document the privilege boundary.
+  Mitigation: Keep the feature on `hub-test` only, run build pods and Docker-in-Docker only on `default-worker`, copy the existing enclave pattern, and document the privilege boundary.
 - Risk: Cluster-local registry TLS trust can fail on containerd nodes.
-  Mitigation: Copy the enclave node trust DaemonSet and test image pulls from user nodes.
+  Mitigation: Copy the enclave node trust DaemonSet, constrain it to `user-cpu`, restart containerd only when trust material changes, and test image pulls from user nodes.
 - Risk: Build pods need broader egress than normal single-user pods.
   Mitigation: Limit explicit policy changes to build pods and document allowed paths.
 - Risk: Built image names can accumulate in object storage.

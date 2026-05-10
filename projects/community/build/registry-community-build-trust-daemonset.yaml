@@ -33,6 +33,7 @@ spec:
                 echo "failed to resolve $registry_host via cluster DNS" >&2
                 exit 1
               fi
+              changed=0
               tmp_hosts="/host/etc/hosts.registry-community-build-trust.tmp"
               awk -v host="$registry_host" '
                 {
@@ -47,20 +48,37 @@ spec:
                 }
               ' /host/etc/hosts > "$tmp_hosts"
               printf '%s %s\n' "$registry_ip" "$registry_host" >> "$tmp_hosts"
-              cat "$tmp_hosts" > /host/etc/hosts
+              if ! cmp -s "$tmp_hosts" /host/etc/hosts; then
+                cat "$tmp_hosts" > /host/etc/hosts
+                changed=1
+              fi
               rm -f "$tmp_hosts"
               host_dir="/host/etc/containerd/certs.d/$registry_host"
               mkdir -p "$host_dir"
-              cp /tls/tls.crt "$host_dir/ca.crt"
+              if ! cmp -s /tls/tls.crt "$host_dir/ca.crt"; then
+                cp /tls/tls.crt "$host_dir/ca.crt"
+                changed=1
+              fi
+              tmp_hosts_toml="$host_dir/hosts.toml.tmp"
               printf '%s\n' \
                 "server = \"https://$registry_host\"" \
                 "" \
                 "[host.\"https://$registry_host\"]" \
                 "  capabilities = [\"pull\", \"resolve\", \"push\"]" \
                 "  ca = \"/etc/containerd/certs.d/$registry_host/ca.crt\"" \
-                > "$host_dir/hosts.toml"
-              nsenter -t 1 -m -u -n -i -- /bin/sh -lc 'systemctl restart containerd || service containerd restart || true'
-              sleep 3600
+                > "$tmp_hosts_toml"
+              if ! cmp -s "$tmp_hosts_toml" "$host_dir/hosts.toml"; then
+                mv "$tmp_hosts_toml" "$host_dir/hosts.toml"
+                changed=1
+              else
+                rm -f "$tmp_hosts_toml"
+              fi
+              if [ "$changed" = "1" ]; then
+                nsenter -t 1 -m -u -n -i -- /bin/sh -lc 'systemctl restart containerd || service containerd restart || true'
+              fi
+              while true; do
+                sleep 3600
+              done
           volumeMounts:
             - name: tls
               mountPath: /tls
@@ -75,6 +93,5 @@ spec:
           hostPath:
             path: /etc
             type: Directory
-      tolerations:
-        - operator: Exists
-      nodeSelector: {}
+      nodeSelector:
+        capi.stackhpc.com/node-group: user-cpu
