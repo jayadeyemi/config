@@ -15,6 +15,9 @@ DOCKER_HUB_PREFIXES = (
     "index.docker.io/",
     "registry-1.docker.io/",
 )
+PLACEHOLDER_IMAGES = {
+    "{value}",
+}
 
 
 def is_unqualified(image: str) -> bool:
@@ -31,6 +34,8 @@ def uses_latest(image: str) -> bool:
 
 def validate_image(image: str) -> list[str]:
     errors: list[str] = []
+    if image in PLACEHOLDER_IMAGES:
+        return errors
     lowered = image.lower()
     if lowered.startswith(DOCKER_HUB_PREFIXES):
         errors.append("Docker Hub image reference")

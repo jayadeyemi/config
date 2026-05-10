@@ -104,8 +104,30 @@ package validate
 }
 
 #CommunityEnvValues: #HttpsOverlay & {
-	hub: config: GenericOAuthenticator: oauth_callback_url: #HttpsURL
-	singleuser?: profileList: [...#SafeProfile]
+	hub: {
+		config: GenericOAuthenticator: oauth_callback_url: #HttpsURL
+		loadRoles?: [string]: {
+			services?: [...#NonEmpty]
+			scopes?: [...#NonEmpty]
+			...
+		}
+		services?: [string]: {
+			url?:      #NonEmpty
+			apiToken?: #NonEmpty
+			...
+		}
+		extraConfig?: [string]: string
+		image?:       #SafeImageFields
+		...
+	}
+	singleuser?: {
+		image?: {
+			pullSecrets?: [...#NonEmpty]
+			...
+		}
+		profileList: [...#SafeProfile]
+		...
+	}
 	...
 }
 
