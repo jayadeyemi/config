@@ -11,6 +11,7 @@ check() {
 
 check '#CommunityBaseValues' projects/community/values/base.yaml
 check '#CommunityEnvValues' projects/community/values/test.yaml
+check '#CommunityTestValues' projects/community/values/test.yaml
 check '#CommunityEnvValues' projects/community/values/prod.yaml
 check '#CommunitySmokeValues' projects/community/values/test-helm-smoke.yaml
 check '#CommunitySmokeTLSValues' projects/community/values/test-helm-tls-smoke.yaml

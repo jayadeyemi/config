@@ -209,11 +209,12 @@ Validation:
 `values/test.yaml`.
 
 - Image:
-  `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode@sha256:0ee1374a4cbf27e7fc8bbf3892c368b1ebaac3450a48bc4ab8ac13beed213fab`
-- Default URL: `/git-pull?...&urlpath=opencode%2F`
-- Git pull target: branch `feat/opencode-nbgitpuller-skills` of
-  `jetstream-cloud/jetstream2/eot/hubs/imgs`
-- OpenCode workdir: `/home/jovyan/work/imgs`
+  `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode@sha256:82341d89fb3185eb1e23fcffc280376e7e017f7ed8addb39433f528fac22e911`
+- Default URL:
+  `/git-pull?repo=https%3A%2F%2Fgitlab.com%2Fjetstream-cloud%2Fjetstream2%2Feot%2Fhubs%2Fimgs&branch=main&targetPath=imgs&urlpath=opencode%2F%3FtargetPath%3Dimgs`
+- Git pull target: branch `main` of
+  `jetstream-cloud/jetstream2/eot/hubs/imgs` without a trailing `.git`
+- OpenCode workdir: `/home/jovyan/imgs`, selected by `targetPath=imgs`
 - Pod label: `community-profile=opencode`
 - Scheduling: `user-cpu` node group
 

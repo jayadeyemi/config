@@ -151,6 +151,38 @@ package validate
 	...
 }
 
+#OpenCodeImageRef: string & =~"^registry\\.gitlab\\.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode@sha256:[a-f0-9]{64}$"
+
+#CommunityTestValues: #CommunityEnvValues & {
+	singleuser: profileList: [{
+		display_name: "Choose Your Environment"
+		profile_options: image: {
+			display_name: "Image"
+			choices: {
+				opencode: {
+					display_name: "OpenCode Environment"
+					kubespawner_override: {
+						image:       #OpenCodeImageRef
+						default_url: "/git-pull?repo=https%3A%2F%2Fgitlab.com%2Fjetstream-cloud%2Fjetstream2%2Feot%2Fhubs%2Fimgs&branch=main&targetPath=imgs&urlpath=opencode%2F%3FtargetPath%3Dimgs"
+						environment?: {
+							OPENCODE_AUTOSTART?: _|_
+							OPENCODE_WORKDIR?:    _|_
+							...
+						}
+						extra_labels: "community-profile": "opencode"
+						...
+					}
+					...
+				}
+				...
+			}
+			...
+		}
+		...
+	}, ...]
+	...
+}
+
 #CommunitySmokeValues: {
 	hub: {
 		extraConfig?: [string]: string
