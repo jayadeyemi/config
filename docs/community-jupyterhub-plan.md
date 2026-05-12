@@ -2,7 +2,7 @@
 
 Work item: https://gitlab.com/jetstream-cloud/jetstream2/project-management/-/work_items/272
 
-Last updated: 2026-05-07
+Last updated: 2026-05-12
 
 ## Decisions
 - [x] Target deployment is a new Community Hub Magnum cluster in the Ancillary OpenStack project.
@@ -80,8 +80,8 @@ Last updated: 2026-05-07
 - [x] Request direct CILogon clients for `Jetstream2 DataHub & Workbench Test` and `Jetstream2 DataHub & Workbench`.
 - [x] Confirm direct CILogon clients are approved.
 - [ ] Operator sends ACCESS Registry OIDC client-management request in parallel; current logged-in account lacks the `OIDC Clients` menu.
-- [ ] Replace malformed stored test OAuth client ID and client secret in `projects/community/secrets/test-access.sops.yaml` after CILogon reissues/regenerates or replaces the missing test secret.
-- [ ] Replace malformed stored prod OAuth client ID and client secret in `projects/community/secrets/prod-access.sops.yaml` with approved values.
+- [x] Replace malformed stored test OAuth client ID and client secret in `projects/community/secrets/test-access.sops.yaml` with approved values.
+- [x] Replace malformed stored prod OAuth client ID and client secret in `projects/community/secrets/prod-access.sops.yaml` with approved values.
 - [x] Store `hub-test` smoke `hub.cookieSecret` in SOPS.
 - [x] Store `hub-test` smoke `proxy.secretToken` in SOPS.
 - [x] Store ACCESS-backed `hub.cookieSecret` in `projects/community/secrets/test-access.sops.yaml` and `projects/community/secrets/prod-access.sops.yaml`.
@@ -196,7 +196,7 @@ Last updated: 2026-05-07
 - [ ] Operator sends ACCESS COmanage OIDC client-management permission request in parallel.
 - [x] Register ACCESS/CILogon OIDC callback for test: `https://hub-test.jetstream-cloud.org/hub/oauth_callback`.
 - [x] Register ACCESS/CILogon OIDC callback for prod: `https://hub.jetstream-cloud.org/hub/oauth_callback`.
-- [ ] Repair stored OAuth credentials before live ACCESS rollout; test secret is missing and operator has emailed CILogon.
+- [x] Repair stored OAuth credentials before live ACCESS rollout.
 - [ ] Debug `hub-test` external HTTP/HTTPS path; DNS points to `149.165.172.255`, but connect currently fails.
 - [x] Verify TLS certificate issuance for test during Dummy-auth smoke.
 - [ ] Re-verify public HTTPS after ACCESS rollout.
@@ -258,6 +258,7 @@ Last updated: 2026-05-07
 - [x] 2026-05-06: Submitted direct CILogon test/prod client requests, encrypted returned credentials in ACCESS SOPS overlays, and saved ACCESS COmanage request draft with `jsadmin@iu.edu` as owner of record.
 - [x] 2026-05-06: Confirmed direct CILogon clients are approved and added `9` JS admin ACCESS ePPNs to `test-access.sops.yaml`; live ACCESS rollout waits on repaired OAuth credential values and external LoadBalancer reachability.
 - [x] 2026-05-06: Confirmed test client secret was missing, operator emailed CILogon, and `hub-test` remained on Dummy auth.
+- [x] 2026-05-12: Encrypted approved test/prod OAuth values into ACCESS SOPS overlays; secret-safe checks confirmed decrypted values match local approved input, and test/prod ACCESS Helm renders plus image-source validation passed.
 - [x] 2026-05-06: Added Helm-only static shared-home overlay, CephFS CSI values, and CephFS/Manila storage templates; initial live discovery confirmed the Manila share type and missing CephFS CSI driver before creation.
 - [x] 2026-05-06: Created Manila share `community-jhub-user-homes`, installed CephFS CSI, bound static PVC `jhub-test/community-jhub-user-homes`, upgraded `hub-test` to Helm revision `5`, and verified two-user persistence/isolation smoke.
 - [x] 2026-05-06: Confirmed live `monitoring` namespace has no PVCs; second `community-monitoring` sync is blocked on Prometheus CRD server-side apply and Grafana sidecar TLS/health-port fixes.

@@ -2,9 +2,9 @@
 schema_version: 1
 plan_id: community-cilogon
 title: Jetstream2 DataHub & Workbench CILogon
-status: blocked
+status: active
 created_at_utc: 2026-05-06T12:46:56Z
-updated_at_utc: 2026-05-06T22:02:12Z
+updated_at_utc: 2026-05-12T23:16:19Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -21,12 +21,10 @@ targets:
 ## Summary
 Use approved test and prod CILogon OIDC clients for the public service
 `Jetstream2 DataHub & Workbench`. Start with `hub-test` only, then promote prod
-after ACCESS login and spawn are verified. Current blocker: encrypted OAuth
-fields in the saved overlays are malformed placeholders and must be replaced
-with the approved client ID/secret values before live Helm upgrade. The test
-client ID is known, but its one-time secret was not recovered. `hub-test`
-therefore stays on Dummy auth until CILogon reissues, regenerates, or replaces
-the test client.
+after ACCESS login and spawn are verified. The approved test and prod OAuth
+values are now encrypted in the ACCESS overlays. Local ACCESS Helm renders pass.
+The next gate is re-verifying the public `hub-test` path before live Helm
+upgrade.
 
 ## Problem
 The community hub has a live `jhub-test` Helm release with static Hub DB storage
@@ -40,11 +38,11 @@ smoke and must not be overwritten.
 - [x] Direct CILogon prod client is approved for `Jetstream2 DataHub & Workbench`.
 - [x] ACCESS COmanage OIDC client-management access request is drafted.
 - [x] Hub values target `CILogonOAuthenticator` with ACCESS IdP `https://access-ci.org/idp`.
-- [ ] `projects/community/secrets/test-access.sops.yaml` decrypts and supplies approved test OAuth/runtime/access-control values.
-- [ ] `projects/community/secrets/prod-access.sops.yaml` decrypts and supplies approved prod OAuth/runtime values.
+- [x] `projects/community/secrets/test-access.sops.yaml` decrypts and supplies approved test OAuth/runtime/access-control values.
+- [x] `projects/community/secrets/prod-access.sops.yaml` decrypts and supplies approved prod OAuth/runtime values.
 - [x] Existing Dummy smoke `projects/community/secrets/test.sops.yaml` remains intact.
 - [x] Test ACCESS allowlist/admin users are configured.
-- [ ] Test ACCESS-backed Helm render passes with approved OAuth values.
+- [x] Test ACCESS-backed Helm render passes with approved OAuth values.
 - [ ] Live `hub-test` upgrade to ACCESS/CILogon succeeds.
 - [ ] `hub-test` public HTTP/HTTPS path works.
 - [ ] Allowlisted ACCESS user logs in and spawns CPU profile.
@@ -63,8 +61,7 @@ smoke and must not be overwritten.
 - Operator completes ACCESS login and MFA in the visible browser.
 - Do not print, paste, log, or commit client secrets in plaintext.
 - Never send email directly from automation; write drafts for operator send.
-- Do not deploy live ACCESS auth until encrypted client ID and client secret sanity checks pass.
-- Keep `hub-test` on Dummy auth while the test CILogon secret is missing.
+- Do not deploy live ACCESS auth until encrypted client ID and client secret sanity checks pass and the public `hub-test` path is re-verified.
 - Use separate OIDC clients for test and prod.
 - Use user-facing service name `Jetstream2 DataHub & Workbench`; if a form rejects `&`, use `Jetstream2 DataHub and Workbench`.
 - Keep `JupyterHub` as implementation detail, not the public service name.
@@ -167,18 +164,17 @@ Green Test:
 Steps:
 - [x] Generate 64-hex `hub.cookieSecret` and `proxy.secretToken` for test ACCESS overlay.
 - [x] Generate 64-hex `hub.cookieSecret` and `proxy.secretToken` for prod ACCESS overlay.
-- [ ] Replace malformed `hub.config.CILogonOAuthenticator.client_id` and `client_secret` for test with approved values.
-- [ ] Replace malformed `hub.config.CILogonOAuthenticator.client_id` and `client_secret` for prod with approved values.
+- [x] Replace malformed `hub.config.CILogonOAuthenticator.client_id` and `client_secret` for test with approved values.
+- [x] Replace malformed `hub.config.CILogonOAuthenticator.client_id` and `client_secret` for prod with approved values.
 - [x] Add manual `Authenticator.allowed_users` and `Authenticator.admin_users` for v1 test access control.
 - [x] Encrypt `projects/community/secrets/test-access.sops.yaml`.
 - [x] Encrypt `projects/community/secrets/prod-access.sops.yaml`.
 - [x] Confirm `projects/community/secrets/test.sops.yaml` remains Dummy smoke only.
 
 Validation/Evidence:
-- `projects/community/secrets/test-access.sops.yaml` decrypts and contains 64-hex runtime secrets plus `9` allowed/admin users.
-- Test client ID is `cilogon:/client_id/2a1f2c0d8e36f00890e80853a01cc6c0`; test client secret is missing and cannot be reconstructed.
-- `projects/community/secrets/prod-access.sops.yaml` decrypts and contains 64-hex runtime secrets.
-- Sanity check found test and prod `client_id` / `client_secret` values do not look like real OAuth values; do not deploy until repaired.
+- `projects/community/secrets/test-access.sops.yaml` decrypts and contains approved OAuth values, 64-hex runtime secrets, and `9` allowed/admin users.
+- `projects/community/secrets/prod-access.sops.yaml` decrypts and contains approved OAuth values plus 64-hex runtime secrets.
+- 2026-05-12 secret-safe SOPS check confirmed test/prod decrypted OAuth values match the local approved env file; no values were printed.
 - `git diff -- projects/community/secrets/test.sops.yaml` is empty; Dummy smoke secret is unchanged.
 
 ### Part 5: Hub-Test ACCESS Rollout
@@ -201,8 +197,8 @@ Steps:
 - [x] Verify `jhub-test` pods are Running.
 - [x] Verify static Hub DB PVC is Bound to `community-hub-test-hub-db`.
 - [x] Verify DNS for `hub-test.jetstream-cloud.org` points to `149.165.172.255`.
-- [ ] Repair encrypted OAuth client ID/secret values.
-- [ ] Render `hub-test` with base, test, and decrypted `test-access.sops.yaml`.
+- [x] Repair encrypted OAuth client ID/secret values.
+- [x] Render `hub-test` with base, test, and decrypted `test-access.sops.yaml`.
 - [ ] Run image-source validation and PVC inspection.
 - [ ] Debug external LoadBalancer/Octavia path if HTTP/HTTPS still fail.
 - [ ] Upgrade `community-jhub-test` without `values/test-helm-smoke.yaml`.
@@ -220,7 +216,7 @@ Validation/Evidence:
 ### Part 6: Render, Docs, And MR
 Goal: Validate ACCESS-backed manifests, update durable docs, and publish an MR without merging.
 
-Status: blocked
+Status: active
 
 Red Test:
 - Helm renders do not include ACCESS secret overlays.
@@ -246,8 +242,8 @@ Validation/Evidence:
 - `git diff --check` passed.
 - Test/prod Helm render with decrypted ACCESS overlays passed.
 - Test/prod rendered image-source validation passed.
-- Plaintext secret scan found no matches outside SOPS files.
-- Current OAuth credential sanity check failed; rerun renders after approved values replace malformed placeholders.
+- Plaintext secret scan found no client secret matches outside SOPS files.
+- Approved OAuth credential sanity checks passed without printing values.
 - Rebased branch pushed to `origin/feat/community-cilogon-access` with `--force-with-lease`; no MR was created or merged.
 
 ## Step Log
@@ -261,6 +257,7 @@ Validation/Evidence:
 - 2026-05-06T21:34:08Z | rebased CILogon branch onto latest `origin/main` and preserved live `hub-test` smoke/TLS evidence while keeping ACCESS rollout blocked | status=blocked | evidence=`git rebase origin/main`; conflict markers scan clean; branch awaits push with rewritten history
 - 2026-05-06T21:35:34Z | pushed rebased CILogon branch and kept live rollout/MR creation blocked pending credential repair and Markdown render review | status=blocked | evidence=`git push --force-with-lease origin feat/community-cilogon-access`
 - 2026-05-06T22:02:12Z | recorded operator email to CILogon for missing test client secret and confirmed `hub-test` remains on Dummy auth | status=blocked | evidence=test client ID known; secret unavailable locally; CILogon response required
+- 2026-05-12T23:16:19Z | encrypted approved test/prod OAuth values into ACCESS SOPS overlays and reran secret-safe local validation | status=active | evidence=SOPS values match local approved env file; test/prod Helm renders and image-source validation passed; no client secret plaintext matches in repo
 
 ## Validation
 Planned commands:
@@ -300,10 +297,8 @@ has_idps True
   Mitigation: Pause before SOPS overlay completion if no operator-approved v1 users are available.
 - Risk: Direct CILogon and ACCESS COmanage named config return different claim shapes.
   Mitigation: Use `eppn` through ACCESS IdP for direct path, and revisit username mapping when ACCESS named config is granted.
-- Risk: Saved encrypted OAuth values are malformed because the one-time CILogon success page was parsed incorrectly.
-  Mitigation: Do not deploy; replace from approved client records or re-register if the approved secret cannot be recovered.
-- Risk: Test CILogon client secret is unrecoverable.
-  Mitigation: Operator emailed CILogon to ask for reissue/regeneration or replacement; keep `hub-test` on Dummy auth until a valid secret is escrowed.
+- Risk: Approved OAuth values are paired with the wrong environment.
+  Mitigation: Secret-safe validation compares decrypted test/prod SOPS values to the local approved env file before render or deploy.
 - Risk: DNS points at the correct LoadBalancer IP but external traffic still cannot connect.
   Mitigation: debug Octavia/load balancer security path before login validation.
 
@@ -312,4 +307,7 @@ has_idps True
 - GitLab config MR: draft from this plan after validation passes and Markdown rendering is verified.
 
 ## Handoff
-Next step is waiting for CILogon response on the missing test client secret. If CILogon reissues/regenerates the secret, store it through local secure input and update `test-access.sops.yaml`. If CILogon requires replacement, register a new test client and escrow the new secret immediately. Keep `hub-test` on Dummy auth until then. Never expose client secrets in logs, chat, plan evidence, or MR text.
+Next step is re-verifying the public `hub-test` path, then upgrading the live
+`community-jhub-test` Helm release from Dummy auth to ACCESS/CILogon when the
+operator approves that live change. Never expose client secrets in logs, chat,
+plan evidence, MR text, or rendered artifacts.
