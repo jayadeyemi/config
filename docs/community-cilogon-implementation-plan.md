@@ -4,7 +4,7 @@ plan_id: community-cilogon
 title: Jetstream2 DataHub & Workbench CILogon
 status: active
 created_at_utc: 2026-05-06T12:46:56Z
-updated_at_utc: 2026-05-12T23:44:29Z
+updated_at_utc: 2026-05-12T23:45:46Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -270,6 +270,7 @@ Validation/Evidence:
 - 2026-05-12T23:36:02Z | fixed live OAuth redirect failure by changing CILogon config from unsupported `idps` to supported `allowed_idps` | status=active | evidence=live Hub image has `oauthenticator 17.1.0`; trait check reports `idps=False`, `allowed_idps=True`
 - 2026-05-12T23:39:28Z | upgraded live `community-jhub-test` to ACCESS/CILogon revision `15` and verified CILogon redirect | status=active | evidence=login page shows ACCESS OAuth flow; `/hub/oauth_login` returns `302` to CILogon; static PVCs unchanged; manual login/spawn remains open
 - 2026-05-12T23:44:29Z | reran local and live validation after docs/config updates | status=active | evidence=plan valid; diff check clean; conflict-marker scan clean; ACCESS renders pass image-source validation; exact-value scan found no plaintext approved OAuth values; live revision `15` remains deployed
+- 2026-05-12T23:45:46Z | committed and force-pushed the rebased CILogon branch | status=active | evidence=`a868ab2 community: use allowed CILogon IdPs`; `git push --force-with-lease origin feat/community-cilogon-access`
 
 ## Validation
 Planned commands:
