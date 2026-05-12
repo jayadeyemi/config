@@ -77,6 +77,7 @@ Last updated: 2026-05-12
 - [x] Add community hub values under a new project directory.
 - [x] Configure ACCESS/CILogon OIDC with `CILogonOAuthenticator`.
 - [x] Restrict/preselect ACCESS IdP `https://access-ci.org/idp`.
+- [x] Upgrade live `hub-test` from Dummy auth to ACCESS/CILogon with the approved test client.
 - [x] Request direct CILogon clients for `Jetstream2 DataHub & Workbench Test` and `Jetstream2 DataHub & Workbench`.
 - [x] Confirm direct CILogon clients are approved.
 - [ ] Operator sends ACCESS Registry OIDC client-management request in parallel; current logged-in account lacks the `OIDC Clients` menu.
@@ -197,14 +198,14 @@ Last updated: 2026-05-12
 - [x] Register ACCESS/CILogon OIDC callback for test: `https://hub-test.jetstream-cloud.org/hub/oauth_callback`.
 - [x] Register ACCESS/CILogon OIDC callback for prod: `https://hub.jetstream-cloud.org/hub/oauth_callback`.
 - [x] Repair stored OAuth credentials before live ACCESS rollout.
-- [ ] Debug `hub-test` external HTTP/HTTPS path; DNS points to `149.165.172.255`, but connect currently fails.
+- [x] Verify `hub-test` external HTTP/HTTPS path after ACCESS rollout.
 - [x] Verify TLS certificate issuance for test during Dummy-auth smoke.
-- [ ] Re-verify public HTTPS after ACCESS rollout.
+- [x] Re-verify public HTTPS after ACCESS rollout.
 - [ ] Verify TLS certificate issuance for prod.
 
 ## Validation
 - [x] Run SOPS decrypt validation for all new encrypted files.
-- [ ] Run approved OAuth credential sanity validation after replacing malformed values.
+- [x] Run approved OAuth credential sanity validation after replacing malformed values.
 - [x] Run Helm template validation for JupyterHub values.
 - [x] Run Helm template validation for temporary registry-cache values.
 - [x] Run image-source validation for temporary registry-cache manifests.
@@ -216,6 +217,7 @@ Last updated: 2026-05-12
 - [x] Render `hub-test` Helm smoke values and verify no dynamic user PVCs.
 - [x] Render `hub-test` Helm smoke values and verify the only PVC is `hub-db-dir`.
 - [ ] Verify login with an allowlisted ACCESS/CILogon user.
+- [x] Verify ACCESS OAuth redirect to CILogon.
 - [x] Verify login with Dummy auth during direct Helm `hub-test` smoke.
 - [ ] Verify non-allowlisted user is denied.
 - [x] Verify CPU profile spawn.
@@ -258,6 +260,7 @@ Last updated: 2026-05-12
 - [x] 2026-05-06: Submitted direct CILogon test/prod client requests, encrypted returned credentials in ACCESS SOPS overlays, and saved ACCESS COmanage request draft with `jsadmin@iu.edu` as owner of record.
 - [x] 2026-05-06: Confirmed direct CILogon clients are approved and added `9` JS admin ACCESS ePPNs to `test-access.sops.yaml`; live ACCESS rollout waits on repaired OAuth credential values and external LoadBalancer reachability.
 - [x] 2026-05-06: Confirmed test client secret was missing, operator emailed CILogon, and `hub-test` remained on Dummy auth.
+- [x] 2026-05-12: Upgraded live `community-jhub-test` to ACCESS/CILogon revision `15` and verified `/hub/oauth_login` redirects to CILogon; operator login and CPU profile spawn remain open.
 - [x] 2026-05-12: Encrypted approved test/prod OAuth values into ACCESS SOPS overlays; secret-safe checks confirmed decrypted values match local approved input, and test/prod ACCESS Helm renders plus image-source validation passed.
 - [x] 2026-05-06: Added Helm-only static shared-home overlay, CephFS CSI values, and CephFS/Manila storage templates; initial live discovery confirmed the Manila share type and missing CephFS CSI driver before creation.
 - [x] 2026-05-06: Created Manila share `community-jhub-user-homes`, installed CephFS CSI, bound static PVC `jhub-test/community-jhub-user-homes`, upgraded `hub-test` to Helm revision `5`, and verified two-user persistence/isolation smoke.

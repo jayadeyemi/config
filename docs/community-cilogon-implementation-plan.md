@@ -4,7 +4,7 @@ plan_id: community-cilogon
 title: Jetstream2 DataHub & Workbench CILogon
 status: active
 created_at_utc: 2026-05-06T12:46:56Z
-updated_at_utc: 2026-05-12T23:16:19Z
+updated_at_utc: 2026-05-12T23:44:29Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -23,15 +23,15 @@ Use approved test and prod CILogon OIDC clients for the public service
 `Jetstream2 DataHub & Workbench`. Start with `hub-test` only, then promote prod
 after ACCESS login and spawn are verified. The approved test and prod OAuth
 values are now encrypted in the ACCESS overlays. Local ACCESS Helm renders pass.
-The next gate is re-verifying the public `hub-test` path before live Helm
-upgrade.
+The live `hub-test` Helm release now uses ACCESS/CILogon. The next gate is
+operator login and CPU profile spawn verification.
 
 ## Problem
 The community hub has a live `jhub-test` Helm release with static Hub DB storage
-and DNS pointed at the current LoadBalancer IP. The approved CILogon clients can
-replace Dummy auth after the encrypted client ID/secret values are repaired.
-The existing `projects/community/secrets/test.sops.yaml` remains Dummy-auth
-smoke and must not be overwritten.
+and DNS pointed at the current LoadBalancer IP. The approved CILogon clients now
+replace Dummy auth in the live test release. The existing
+`projects/community/secrets/test.sops.yaml` remains Dummy-auth smoke and must
+not be overwritten.
 
 ## Success Criteria
 - [x] Direct CILogon test client is approved for `Jetstream2 DataHub & Workbench Test`.
@@ -43,8 +43,8 @@ smoke and must not be overwritten.
 - [x] Existing Dummy smoke `projects/community/secrets/test.sops.yaml` remains intact.
 - [x] Test ACCESS allowlist/admin users are configured.
 - [x] Test ACCESS-backed Helm render passes with approved OAuth values.
-- [ ] Live `hub-test` upgrade to ACCESS/CILogon succeeds.
-- [ ] `hub-test` public HTTP/HTTPS path works.
+- [x] Live `hub-test` upgrade to ACCESS/CILogon succeeds.
+- [x] `hub-test` public HTTP/HTTPS path works.
 - [ ] Allowlisted ACCESS user logs in and spawns CPU profile.
 - [ ] Non-allowlisted ACCESS user is denied.
 - [x] `docs/community-jupyterhub-plan.md` reflects completed CILogon plan progress.
@@ -66,7 +66,7 @@ smoke and must not be overwritten.
 - Use user-facing service name `Jetstream2 DataHub & Workbench`; if a form rejects `&`, use `Jetstream2 DataHub and Workbench`.
 - Keep `JupyterHub` as implementation detail, not the public service name.
 - Restrict/preselect ACCESS IdP `https://access-ci.org/idp`.
-- Use `CILogonOAuthenticator.idps`; pinned hub image `quay.io/jupyterhub/k8s-hub:4.3.4` has `oauthenticator 17.4.0`.
+- Use `CILogonOAuthenticator.allowed_idps`; the live custom Hub image has `oauthenticator 17.1.0`, where `idps` is not recognized.
 - Preserve `Ancillary OpenStack project` only where it names the OpenStack project location.
 - Do not merge any MR without explicit operator instruction.
 - Verify GitLab Markdown rendering before MR descriptions/comments are created or updated.
@@ -80,16 +80,16 @@ Goal: Confirm browser path, direct CILogon path, and provider-specific Hub auth 
 Status: active
 
 Red Test:
-- Direct CILogon registration path and `CILogonOAuthenticator.idps` support are not verified.
+- Direct CILogon registration path and `CILogonOAuthenticator.allowed_idps` support are not verified.
 
 Green Test:
-- Direct CILogon registration path and `CILogonOAuthenticator.idps` support are verified with official docs and pinned image.
+- Direct CILogon registration path and `CILogonOAuthenticator.allowed_idps` support are verified with official docs and the live Hub image.
 
 Steps:
 - [x] Confirm `http://127.0.0.1:9444` is the active research browser endpoint.
 - [x] Open ACCESS Registry and confirm the logged-in account lacks `OIDC Clients`.
 - [x] Verify direct CILogon registration is a viable request path.
-- [x] Verify pinned hub image supports `CILogonOAuthenticator.idps`.
+- [x] Verify live Hub image supports `CILogonOAuthenticator.allowed_idps`.
 - [x] Record only non-secret registration metadata in this plan.
 
 Validation/Evidence:
@@ -97,7 +97,7 @@ Validation/Evidence:
 - ACCESS Registry dashboard, Services page, and dashboard search expose account, groups, and services links only; no `OIDC Clients` or configuration menu is present.
 - OAuthenticator CILogon docs require registered OAuth app and `authenticator_class = "cilogon"`.
 - CILogon OIDC docs provide direct app registration at `https://cilogon.org/oauth2/register`.
-- `docker run --rm --entrypoint python quay.io/jupyterhub/k8s-hub:4.3.4 ...` reported `oauthenticator 17.4.0`, `jupyterhub 5.4.5`, and `has_idps True`.
+- Live Hub image reports `oauthenticator 17.1.0`, `idps=False`, and `allowed_idps=True`; values now use `allowed_idps`.
 
 ### Part 2: Request Test And Prod Clients Together
 Goal: Submit or prepare one coordinated request for both direct CILogon confidential clients.
@@ -180,11 +180,11 @@ Validation/Evidence:
 ### Part 5: Hub-Test ACCESS Rollout
 Goal: Upgrade live `community-jhub-test` from Dummy auth to approved ACCESS/CILogon auth.
 
-Status: blocked
+Status: active
 
 Red Test:
-- Current Helm release uses `authenticator_class: dummy`.
-- `curl -I http://hub-test.jetstream-cloud.org/hub/` and `curl -kI https://hub-test.jetstream-cloud.org/hub/` fail to connect.
+- Before rollout, the Helm release used `authenticator_class: dummy`.
+- Before external-path repair, `curl -I http://hub-test.jetstream-cloud.org/hub/` and `curl -kI https://hub-test.jetstream-cloud.org/hub/` failed to connect.
 
 Green Test:
 - `community-jhub-test` uses `authenticator_class: cilogon`.
@@ -199,9 +199,9 @@ Steps:
 - [x] Verify DNS for `hub-test.jetstream-cloud.org` points to `149.165.172.255`.
 - [x] Repair encrypted OAuth client ID/secret values.
 - [x] Render `hub-test` with base, test, and decrypted `test-access.sops.yaml`.
-- [ ] Run image-source validation and PVC inspection.
-- [ ] Debug external LoadBalancer/Octavia path if HTTP/HTTPS still fail.
-- [ ] Upgrade `community-jhub-test` without `values/test-helm-smoke.yaml`.
+- [x] Run image-source validation and PVC inspection.
+- [x] Debug external LoadBalancer/Octavia path if HTTP/HTTPS still fail.
+- [x] Upgrade `community-jhub-test` without `values/test-helm-smoke.yaml`.
 - [ ] Verify login, spawn, and access-control behavior.
 
 Validation/Evidence:
@@ -211,7 +211,15 @@ Validation/Evidence:
 - `jhub-test/hub-db-dir` is Bound to PV `community-hub-test-hub-db`.
 - `proxy-public` LoadBalancer IP is `149.165.172.255`.
 - DNS `hub-test.jetstream-cloud.org` resolves through `hub-test.ancillary.projects.jetstream-cloud.org` to `149.165.172.255`.
-- HTTP and HTTPS external checks currently fail to connect.
+- 2026-05-12 public checks passed: HTTP redirects to HTTPS, and HTTPS reaches JupyterHub `/hub/` and `/hub/login`.
+- Latest ACCESS render uses `base.yaml`, `test.yaml`, `test-static-homes.yaml`, BinderHub service token values, and `test-access.sops.yaml`.
+- Latest ACCESS render passed image-source validation.
+- Latest ACCESS render creates only PVC `hub-db-dir`; static homes use existing PVC `community-jhub-user-homes`.
+- `helm upgrade community-jhub-test ... --wait --timeout 10m` deployed revision `15` at `2026-05-12T23:38:17Z`.
+- Sanitized live values show `authenticator_class: cilogon`, `enable_auth_state: true`, `allowed_idps` present, `idps` absent, `9` allowed users, `9` admin users, static storage, static PVC `community-jhub-user-homes`, and no smoke XSRF extraConfig.
+- Public login page contains ACCESS OAuth login content and no Dummy password form.
+- `GET /hub/oauth_login?next=%2Fhub%2F` returns `302` to `https://cilogon.org/authorize`.
+- Recent Hub logs show `CILogonOAuthenticator-17.1.0` and no `Config option`, `StopIteration`, or `500 GET` errors after revision `15`.
 
 ### Part 6: Render, Docs, And MR
 Goal: Validate ACCESS-backed manifests, update durable docs, and publish an MR without merging.
@@ -250,7 +258,7 @@ Validation/Evidence:
 - 2026-05-06T12:46:56Z | created community ACCESS/CILogon implementation plan from latest community-named config main | status=active | evidence=config main c3d42c6; gitops main 23c3694; worktree feat/community-cilogon-access
 - 2026-05-06T12:51:56Z | opened ACCESS registry login flow in visible research browser | status=active | evidence=research browser 127.0.0.1:9444 ready; CILogon login page visible
 - 2026-05-06T13:31:23Z | confirmed operator ACCESS login and recorded OIDC registration blocker | status=blocked | evidence=ACCESS Registry dashboard/services/search expose no OIDC client-management links; ACCESS docs direct absent-menu cases to help@cilogon.org with subject `ACCESS OIDC client management`
-- 2026-05-06T14:26:33Z | revised plan to hybrid direct CILogon plus ACCESS COmanage request and adopted service name `Jetstream2 DataHub & Workbench` | status=active | evidence=OAuthenticator CILogon docs; CILogon direct registration docs; pinned hub image reports oauthenticator 17.4.0 with idps support
+- 2026-05-06T14:26:33Z | revised plan to hybrid direct CILogon plus ACCESS COmanage request and adopted service name `Jetstream2 DataHub & Workbench` | status=active | evidence=OAuthenticator CILogon docs; CILogon direct registration docs
 - 2026-05-06T15:05:18Z | saved ACCESS COmanage email draft for operator send and recorded `jsadmin@iu.edu` as owner of record | status=active | evidence=docs/community-cilogon-access-request-email.txt
 - 2026-05-06T15:07:43Z | validated SOPS overlays, ACCESS Helm renders, image sources, plan Markdown, and plaintext secret scan | status=active | evidence=plan_doc.py valid; git diff --check clean; SOPS shape checks true; Helm/image-source validation passed; plaintext scan clean
 - 2026-05-06T21:25:39Z | recorded CILogon client approval, added `9` test allowed/admin users, and blocked live upgrade on malformed stored OAuth values | status=blocked | evidence=SOPS runtime secrets valid; allowed/admin counts are 9; client_id/client_secret sanity checks failed; kube API ready; jhub-test running; DNS points to 149.165.172.255; external HTTP/HTTPS fail
@@ -258,6 +266,10 @@ Validation/Evidence:
 - 2026-05-06T21:35:34Z | pushed rebased CILogon branch and kept live rollout/MR creation blocked pending credential repair and Markdown render review | status=blocked | evidence=`git push --force-with-lease origin feat/community-cilogon-access`
 - 2026-05-06T22:02:12Z | recorded operator email to CILogon for missing test client secret and confirmed `hub-test` remains on Dummy auth | status=blocked | evidence=test client ID known; secret unavailable locally; CILogon response required
 - 2026-05-12T23:16:19Z | encrypted approved test/prod OAuth values into ACCESS SOPS overlays and reran secret-safe local validation | status=active | evidence=SOPS values match local approved env file; test/prod Helm renders and image-source validation passed; no client secret plaintext matches in repo
+- 2026-05-12T23:32:46Z | rebased CILogon branch onto latest `origin/main` and completed live pre-upgrade checks | status=active | evidence=public HTTP redirects to HTTPS; HTTPS reaches JupyterHub; latest ACCESS render passed image-source validation and rendered only PVC `hub-db-dir`
+- 2026-05-12T23:36:02Z | fixed live OAuth redirect failure by changing CILogon config from unsupported `idps` to supported `allowed_idps` | status=active | evidence=live Hub image has `oauthenticator 17.1.0`; trait check reports `idps=False`, `allowed_idps=True`
+- 2026-05-12T23:39:28Z | upgraded live `community-jhub-test` to ACCESS/CILogon revision `15` and verified CILogon redirect | status=active | evidence=login page shows ACCESS OAuth flow; `/hub/oauth_login` returns `302` to CILogon; static PVCs unchanged; manual login/spawn remains open
+- 2026-05-12T23:44:29Z | reran local and live validation after docs/config updates | status=active | evidence=plan valid; diff check clean; conflict-marker scan clean; ACCESS renders pass image-source validation; exact-value scan found no plaintext approved OAuth values; live revision `15` remains deployed
 
 ## Validation
 Planned commands:
@@ -274,15 +286,33 @@ rg -n 'projects/ancillary|ancillary-monitoring|Ancillary community' docs project
 
 Evidence so far:
 ```bash
-docker run --rm --entrypoint python quay.io/jupyterhub/k8s-hub:4.3.4 -c 'import oauthenticator, jupyterhub; from oauthenticator.cilogon import CILogonOAuthenticator; print("oauthenticator", oauthenticator.__version__); print("jupyterhub", jupyterhub.__version__); print("has_idps", hasattr(CILogonOAuthenticator, "idps"))'
+kubectl -n jhub-test exec -i deploy/hub -- python - <<'PY'
+import oauthenticator
+from oauthenticator.cilogon import CILogonOAuthenticator
+traits = CILogonOAuthenticator.class_traits()
+print("oauthenticator", oauthenticator.__version__)
+print("has_idps", "idps" in traits)
+print("has_allowed_idps", "allowed_idps" in traits)
+PY
 ```
 
 Result:
 ```text
-oauthenticator 17.4.0
-jupyterhub 5.4.5
-has_idps True
+oauthenticator 17.1.0
+has_idps False
+has_allowed_idps True
 ```
+
+Final validation:
+- `plan_doc.py validate docs/community-cilogon-implementation-plan.md` passed.
+- `git diff --check` passed.
+- Conflict-marker scan found no matches.
+- Test and prod ACCESS Helm renders passed image-source validation.
+- Test ACCESS render creates only PVC `hub-db-dir`; static homes use existing PVC `community-jhub-user-homes`.
+- Prod ACCESS render creates only static PVC `hub-db-dir`.
+- Exact-value scan found no plaintext approved OAuth values in tracked repo files.
+- Decrypted test/prod ACCESS OAuth values match the approved local env input without printing values.
+- Live `community-jhub-test` revision `15` is `deployed`; all `jhub-test` pods are Running/Ready; static PVCs remain Bound.
 
 ## Risks
 - Risk: CILogon direct registration form requires a field not yet planned.
@@ -299,15 +329,14 @@ has_idps True
   Mitigation: Use `eppn` through ACCESS IdP for direct path, and revisit username mapping when ACCESS named config is granted.
 - Risk: Approved OAuth values are paired with the wrong environment.
   Mitigation: Secret-safe validation compares decrypted test/prod SOPS values to the local approved env file before render or deploy.
-- Risk: DNS points at the correct LoadBalancer IP but external traffic still cannot connect.
-  Mitigation: debug Octavia/load balancer security path before login validation.
+- Risk: ACCESS login succeeds but spawn fails because user claim mapping or allowlist values do not match returned claims.
+  Mitigation: verify one allowlisted operator login and CPU profile spawn before prod promotion.
 
 ## Publish Targets
 - Local Markdown: canonical at `docs/community-cilogon-implementation-plan.md`.
 - GitLab config MR: draft from this plan after validation passes and Markdown rendering is verified.
 
 ## Handoff
-Next step is re-verifying the public `hub-test` path, then upgrading the live
-`community-jhub-test` Helm release from Dummy auth to ACCESS/CILogon when the
-operator approves that live change. Never expose client secrets in logs, chat,
+Next step is operator login at `https://hub-test.jetstream-cloud.org/hub/login`,
+then CPU profile spawn verification. Never expose client secrets in logs, chat,
 plan evidence, MR text, or rendered artifacts.

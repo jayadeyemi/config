@@ -18,7 +18,7 @@ hub:
         - openid
         - email
         - org.cilogon.userinfo
-      idps:
+      allowed_idps:
         https://access-ci.org/idp:
           default: true
           username_derivation:
