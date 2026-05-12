@@ -4,7 +4,7 @@ plan_id: community-cilogon
 title: Jetstream2 DataHub & Workbench CILogon
 status: active
 created_at_utc: 2026-05-06T12:46:56Z
-updated_at_utc: 2026-05-12T23:56:36Z
+updated_at_utc: 2026-05-12T23:58:26Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -276,6 +276,7 @@ Validation/Evidence:
 - 2026-05-12T23:53:15Z | confirmed operator CILogon username and added it to the encrypted test allow/admin lists | status=active | evidence=Hub log reported `User 'julianp@access-ci.org' not allowed`
 - 2026-05-12T23:55:00Z | corrected test allow/admin lists by removing invalid `jupist@access-ci.org` | status=active | evidence=decrypted test overlay has `9` allowed users and `9` admin users; `julianp@access-ci.org` present; `jupist@access-ci.org` absent
 - 2026-05-12T23:56:36Z | upgraded live `community-jhub-test` to revision `17` with corrected test allow/admin lists | status=active | evidence=live values have `julianp@access-ci.org`, no `jupist@access-ci.org`, `9` allowed users, and `9` admin users
+- 2026-05-12T23:58:26Z | committed and pushed the allowlist correction | status=active | evidence=`c5159fe community: correct test CILogon allowlist`; `git push origin feat/community-cilogon-access`
 
 ## Validation
 Planned commands:
