@@ -261,6 +261,7 @@ Last updated: 2026-05-12
 - [x] 2026-05-06: Confirmed direct CILogon clients are approved and added `9` JS admin ACCESS ePPNs to `test-access.sops.yaml`; live ACCESS rollout waits on repaired OAuth credential values and external LoadBalancer reachability.
 - [x] 2026-05-06: Confirmed test client secret was missing, operator emailed CILogon, and `hub-test` remained on Dummy auth.
 - [x] 2026-05-12: Upgraded live `community-jhub-test` to ACCESS/CILogon revision `15` and verified `/hub/oauth_login` redirects to CILogon; operator login and CPU profile spawn remain open.
+- [x] 2026-05-12: Corrected the test ACCESS allow/admin lists by replacing invalid `jupist@access-ci.org` with `julianp@access-ci.org`; live `community-jhub-test` revision `17` has the corrected list.
 - [x] 2026-05-12: Encrypted approved test/prod OAuth values into ACCESS SOPS overlays; secret-safe checks confirmed decrypted values match local approved input, and test/prod ACCESS Helm renders plus image-source validation passed.
 - [x] 2026-05-06: Added Helm-only static shared-home overlay, CephFS CSI values, and CephFS/Manila storage templates; initial live discovery confirmed the Manila share type and missing CephFS CSI driver before creation.
 - [x] 2026-05-06: Created Manila share `community-jhub-user-homes`, installed CephFS CSI, bound static PVC `jhub-test/community-jhub-user-homes`, upgraded `hub-test` to Helm revision `5`, and verified two-user persistence/isolation smoke.

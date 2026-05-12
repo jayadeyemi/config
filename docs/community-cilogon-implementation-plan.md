@@ -4,7 +4,7 @@ plan_id: community-cilogon
 title: Jetstream2 DataHub & Workbench CILogon
 status: active
 created_at_utc: 2026-05-06T12:46:56Z
-updated_at_utc: 2026-05-12T23:45:46Z
+updated_at_utc: 2026-05-12T23:56:36Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -41,7 +41,7 @@ not be overwritten.
 - [x] `projects/community/secrets/test-access.sops.yaml` decrypts and supplies approved test OAuth/runtime/access-control values.
 - [x] `projects/community/secrets/prod-access.sops.yaml` decrypts and supplies approved prod OAuth/runtime values.
 - [x] Existing Dummy smoke `projects/community/secrets/test.sops.yaml` remains intact.
-- [x] Test ACCESS allowlist/admin users are configured.
+- [x] Test ACCESS allowlist/admin users replace the bad `jupist@access-ci.org` entry with the operator CILogon username.
 - [x] Test ACCESS-backed Helm render passes with approved OAuth values.
 - [x] Live `hub-test` upgrade to ACCESS/CILogon succeeds.
 - [x] `hub-test` public HTTP/HTTPS path works.
@@ -167,6 +167,7 @@ Steps:
 - [x] Replace malformed `hub.config.CILogonOAuthenticator.client_id` and `client_secret` for test with approved values.
 - [x] Replace malformed `hub.config.CILogonOAuthenticator.client_id` and `client_secret` for prod with approved values.
 - [x] Add manual `Authenticator.allowed_users` and `Authenticator.admin_users` for v1 test access control.
+- [x] Replace invalid `jupist@access-ci.org` with confirmed operator username `julianp@access-ci.org` in test `allowed_users` and `admin_users`.
 - [x] Encrypt `projects/community/secrets/test-access.sops.yaml`.
 - [x] Encrypt `projects/community/secrets/prod-access.sops.yaml`.
 - [x] Confirm `projects/community/secrets/test.sops.yaml` remains Dummy smoke only.
@@ -217,6 +218,7 @@ Validation/Evidence:
 - Latest ACCESS render creates only PVC `hub-db-dir`; static homes use existing PVC `community-jhub-user-homes`.
 - `helm upgrade community-jhub-test ... --wait --timeout 10m` deployed revision `15` at `2026-05-12T23:38:17Z`.
 - Sanitized live values show `authenticator_class: cilogon`, `enable_auth_state: true`, `allowed_idps` present, `idps` absent, `9` allowed users, `9` admin users, static storage, static PVC `community-jhub-user-homes`, and no smoke XSRF extraConfig.
+- Revision `17` live values include `julianp@access-ci.org` and do not include `jupist@access-ci.org`.
 - Public login page contains ACCESS OAuth login content and no Dummy password form.
 - `GET /hub/oauth_login?next=%2Fhub%2F` returns `302` to `https://cilogon.org/authorize`.
 - Recent Hub logs show `CILogonOAuthenticator-17.1.0` and no `Config option`, `StopIteration`, or `500 GET` errors after revision `15`.
@@ -271,6 +273,9 @@ Validation/Evidence:
 - 2026-05-12T23:39:28Z | upgraded live `community-jhub-test` to ACCESS/CILogon revision `15` and verified CILogon redirect | status=active | evidence=login page shows ACCESS OAuth flow; `/hub/oauth_login` returns `302` to CILogon; static PVCs unchanged; manual login/spawn remains open
 - 2026-05-12T23:44:29Z | reran local and live validation after docs/config updates | status=active | evidence=plan valid; diff check clean; conflict-marker scan clean; ACCESS renders pass image-source validation; exact-value scan found no plaintext approved OAuth values; live revision `15` remains deployed
 - 2026-05-12T23:45:46Z | committed and force-pushed the rebased CILogon branch | status=active | evidence=`a868ab2 community: use allowed CILogon IdPs`; `git push --force-with-lease origin feat/community-cilogon-access`
+- 2026-05-12T23:53:15Z | confirmed operator CILogon username and added it to the encrypted test allow/admin lists | status=active | evidence=Hub log reported `User 'julianp@access-ci.org' not allowed`
+- 2026-05-12T23:55:00Z | corrected test allow/admin lists by removing invalid `jupist@access-ci.org` | status=active | evidence=decrypted test overlay has `9` allowed users and `9` admin users; `julianp@access-ci.org` present; `jupist@access-ci.org` absent
+- 2026-05-12T23:56:36Z | upgraded live `community-jhub-test` to revision `17` with corrected test allow/admin lists | status=active | evidence=live values have `julianp@access-ci.org`, no `jupist@access-ci.org`, `9` allowed users, and `9` admin users
 
 ## Validation
 Planned commands:
@@ -313,7 +318,7 @@ Final validation:
 - Prod ACCESS render creates only static PVC `hub-db-dir`.
 - Exact-value scan found no plaintext approved OAuth values in tracked repo files.
 - Decrypted test/prod ACCESS OAuth values match the approved local env input without printing values.
-- Live `community-jhub-test` revision `15` is `deployed`; all `jhub-test` pods are Running/Ready; static PVCs remain Bound.
+- Live `community-jhub-test` revision `17` is `deployed`; all `jhub-test` pods are Running/Ready; static PVCs remain Bound.
 
 ## Risks
 - Risk: CILogon direct registration form requires a field not yet planned.
