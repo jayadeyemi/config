@@ -1,0 +1,27 @@
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: community-jhub-user-homes-prod
+spec:
+  accessModes:
+    - ReadWriteMany
+  capacity:
+    storage: 400Gi
+  persistentVolumeReclaimPolicy: Retain
+  csi:
+    driver: cephfs.csi.ceph.com
+    volumeHandle: community-jhub-user-homes-prod
+    nodePublishSecretRef:
+      name: home-rw-secret-prod
+      namespace: ceph-csi-cephfs
+    nodeStageSecretRef:
+      name: home-rw-secret-prod
+      namespace: ceph-csi-cephfs
+    volumeAttributes:
+      clusterID: community-hub-manila-cephfs
+      fsName: cephfs
+      staticVolume: "true"
+      rootPath: /volumes/_nogroup/b215ae30-f136-4a39-ba71-15f6ef7077ee/f7fc5faf-bc0b-4159-92e5-22cb1c6745c0
+  claimRef:
+    namespace: jhub-prod
+    name: community-jhub-user-homes

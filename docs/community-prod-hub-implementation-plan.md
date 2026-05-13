@@ -4,7 +4,7 @@ plan_id: community-prod-hub
 title: Jetstream2 DataHub & Workbench Production Hub
 status: active
 created_at_utc: 2026-05-13T01:12:03Z
-updated_at_utc: 2026-05-13T01:19:04Z
+updated_at_utc: 2026-05-13T01:31:22Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -36,7 +36,7 @@ ArgoCD application yet.
 - [x] Production ACCESS allow/admin users match current test policy.
 - [x] Production OAuth/runtime secrets remain only in SOPS.
 - [ ] Production static Hub DB PV/PVC are created and Bound.
-- [ ] Production static CephFS/Manila homes PV/PVC are created and Bound.
+- [x] Production static CephFS/Manila homes PV/PVC are created and Bound.
 - [x] Production BinderHub/build service path is namespace-correct for `jhub-prod`.
 - [x] Production render passes image-source validation and creates only expected PVCs.
 - [ ] Live `community-jhub-prod` deploy succeeds.
@@ -113,15 +113,28 @@ Green Test:
   production static PVs.
 
 Steps:
-- [ ] Create Cinder volume `community-hub-prod-hub-db`.
-- [ ] Add and apply static Hub DB PV for `jhub-prod/hub-db-dir`.
-- [ ] Create Manila share `community-jhub-user-homes-prod`.
-- [ ] Create production CephX access.
-- [ ] Add/apply production CephFS Secret, PV, and PVC.
+- [x] Create Cinder volume `community-hub-prod-hub-db`.
+- [x] Add and apply static Hub DB PV for `jhub-prod/hub-db-dir`.
+- [x] Create Manila share `community-jhub-user-homes-prod`.
+- [x] Create production CephX access.
+- [x] Add/apply production CephFS Secret, PV, and PVC.
 - [ ] Verify both PVCs are Bound.
 
 Validation/Evidence:
-- Pending.
+- Cinder volume `community-hub-prod-hub-db` already existed and is
+  `available`; ID `c784acb8-5d09-443f-a350-349d576d9938`.
+- Static PV `community-hub-prod-hub-db` is applied and `Available` for future
+  claim `jhub-prod/hub-db-dir`.
+- Manila share `community-jhub-user-homes-prod` created as `available`; ID
+  `5362bbe8-34d6-4d6f-a991-dcbb7d2c6c44`; size `400` GiB.
+- Production CephX access is `active`; ID
+  `409dd19b-12e1-49e0-8acf-9d5a973963f9`.
+- Prod CephFS secret `home-rw-secret-prod` decrypts to the expected Kubernetes
+  Secret shape without printing secret values.
+- PVC `jhub-prod/community-jhub-user-homes` is `Bound` to PV
+  `community-jhub-user-homes-prod`.
+- PVC `jhub-prod/hub-db-dir` does not exist yet; Helm creates it, then it should
+  bind to pre-applied PV `community-hub-prod-hub-db`.
 
 ### Part 3: Direct Helm Production Rollout
 Goal: Deploy `community-jhub-prod` by direct Helm and validate public access.
@@ -170,6 +183,7 @@ Validation/Evidence:
 ## Step Log
 - 2026-05-13T01:12:03Z | created production hub implementation plan | status=active | evidence=current repo and live checks show prod DNS resolves but no service answers; no `jhub-prod` namespace exists
 - 2026-05-13T01:19:04Z | added and validated production config overlays and production BinderHub/build secrets | status=active | evidence=prod render passed image-source validation; CUE validation passed; BinderHub prod token pair matches; prod manifests target `jhub-prod`; exact-value secret scan clean
+- 2026-05-13T01:31:22Z | created production Manila share, CephX access, and static storage manifests; applied prod namespace, PVs, Ceph secret, and homes PVC | status=active | evidence=homes PVC Bound; DB PV Available and waiting for Helm-created `hub-db-dir` PVC
 
 ## Validation
 Planned commands:
@@ -197,5 +211,5 @@ curl -skI https://hub.jetstream-cloud.org/hub/
   Markdown rendering is verified.
 
 ## Handoff
-Next step is adding production config overlays and rendering them without
-secrets or Docker Hub image sources.
+Next step is direct Helm bootstrap for `community-jhub-prod`, then DB PVC bind
+verification and production LoadBalancer/DNS update.
