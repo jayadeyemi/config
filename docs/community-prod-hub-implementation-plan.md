@@ -4,7 +4,7 @@ plan_id: community-prod-hub
 title: Jetstream2 DataHub & Workbench Production Hub
 status: active
 created_at_utc: 2026-05-13T01:12:03Z
-updated_at_utc: 2026-05-13T01:31:22Z
+updated_at_utc: 2026-05-13T01:38:07Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -149,6 +149,7 @@ Green Test:
 - Helm release is deployed, public HTTPS works, and ACCESS login/spawn works.
 
 Steps:
+- [x] Add direct-Helm HTTP bootstrap overlay for first production LoadBalancer.
 - [ ] Install/upgrade `community-jhub-prod` with prod values.
 - [ ] Capture production LoadBalancer IP.
 - [ ] Update DNS target for `hub.jetstream-cloud.org`.
@@ -157,7 +158,11 @@ Steps:
 - [ ] Verify OpenCode and custom image/BinderHub paths.
 
 Validation/Evidence:
-- Pending.
+- `prod-helm-bootstrap.yaml` disables chart HTTPS only for initial
+  LoadBalancer allocation before DNS points at production.
+- Bootstrap render passed `scripts/validate_image_sources.py`.
+- Bootstrap render creates only PVC `hub-db-dir`, LoadBalancer
+  `proxy-public`, port `80`, and no `autohttps` objects.
 
 ### Part 4: GitOps Handoff
 Goal: Add production GitOps only after direct-Helm production acceptance.
@@ -184,6 +189,7 @@ Validation/Evidence:
 - 2026-05-13T01:12:03Z | created production hub implementation plan | status=active | evidence=current repo and live checks show prod DNS resolves but no service answers; no `jhub-prod` namespace exists
 - 2026-05-13T01:19:04Z | added and validated production config overlays and production BinderHub/build secrets | status=active | evidence=prod render passed image-source validation; CUE validation passed; BinderHub prod token pair matches; prod manifests target `jhub-prod`; exact-value secret scan clean
 - 2026-05-13T01:31:22Z | created production Manila share, CephX access, and static storage manifests; applied prod namespace, PVs, Ceph secret, and homes PVC | status=active | evidence=homes PVC Bound; DB PV Available and waiting for Helm-created `hub-db-dir` PVC
+- 2026-05-13T01:38:07Z | added direct-Helm HTTP bootstrap overlay for prod LoadBalancer allocation | status=active | evidence=bootstrap render passed image-source validation and has no `autohttps` objects
 
 ## Validation
 Planned commands:

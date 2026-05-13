@@ -1,0 +1,5 @@
+# Direct-Helm bootstrap overlay for the first production install.
+# Use only until the production LoadBalancer IP is known and DNS is updated.
+proxy:
+  https:
+    enabled: false

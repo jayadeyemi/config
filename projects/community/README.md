@@ -24,6 +24,8 @@ come from normal values.
 - `values/test-access.yaml`: unencrypted ACCESS/CILogon test allow/admin users
 - `values/ceph-csi-cephfs.yaml`: Helm-only CephFS CSI driver values
 - `values/prod.yaml`: `hub.jetstream-cloud.org`
+- `values/prod-helm-bootstrap.yaml`: direct-Helm HTTP bootstrap overlay for
+  initial production LoadBalancer allocation
 - `values/prod-static-homes.yaml`: static CephFS/Manila home overlay for prod
 - `values/prod-access.yaml`: unencrypted ACCESS/CILogon prod allow/admin users
 - `values/registry-cache.yaml`: temporary in-cluster registry-cache values
@@ -118,6 +120,7 @@ helm template community-jhub-prod jupyterhub/jupyterhub \
   --namespace jhub-prod \
   --values projects/community/values/base.yaml \
   --values projects/community/values/prod.yaml \
+  --values projects/community/values/prod-helm-bootstrap.yaml \
   --values projects/community/values/prod-static-homes.yaml \
   --values projects/community/values/prod-access.yaml \
   --values "$tmpdir/binder-service-token-prod.yaml" \

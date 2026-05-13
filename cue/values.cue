@@ -178,6 +178,14 @@ package validate
 	...
 }
 
+#CommunityNoTLSBootstrapValues: {
+	proxy: {
+		https: enabled: false
+		...
+	}
+	...
+}
+
 #CommunityStaticHomesValues: {
 	hub?: config?: Authenticator?: allowed_users?: [...string]
 	singleuser: {
