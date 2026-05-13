@@ -4,7 +4,7 @@ plan_id: community-prod-hub
 title: Jetstream2 DataHub & Workbench Production Hub
 status: active
 created_at_utc: 2026-05-13T01:12:03Z
-updated_at_utc: 2026-05-13T01:38:07Z
+updated_at_utc: 2026-05-13T01:36:58Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -35,13 +35,13 @@ ArgoCD application yet.
 - [x] Production Helm values mirror accepted test workbench features.
 - [x] Production ACCESS allow/admin users match current test policy.
 - [x] Production OAuth/runtime secrets remain only in SOPS.
-- [ ] Production static Hub DB PV/PVC are created and Bound.
+- [x] Production static Hub DB PV/PVC are created and Bound.
 - [x] Production static CephFS/Manila homes PV/PVC are created and Bound.
 - [x] Production BinderHub/build service path is namespace-correct for `jhub-prod`.
 - [x] Production render passes image-source validation and creates only expected PVCs.
-- [ ] Live `community-jhub-prod` deploy succeeds.
-- [ ] `hub.jetstream-cloud.org` points to the production LoadBalancer IP.
-- [ ] HTTPS and CILogon redirect work for production.
+- [x] Live `community-jhub-prod` deploy succeeds.
+- [x] `hub.jetstream-cloud.org` points to the production LoadBalancer IP.
+- [x] HTTPS and CILogon redirect work for production.
 - [ ] Allowlisted ACCESS user logs in and spawns CPU profile in production.
 - [ ] OpenCode and custom image/BinderHub paths are validated in production.
 - [ ] GitOps production app is added only after direct-Helm production acceptance.
@@ -118,7 +118,7 @@ Steps:
 - [x] Create Manila share `community-jhub-user-homes-prod`.
 - [x] Create production CephX access.
 - [x] Add/apply production CephFS Secret, PV, and PVC.
-- [ ] Verify both PVCs are Bound.
+- [x] Verify both PVCs are Bound.
 
 Validation/Evidence:
 - Cinder volume `community-hub-prod-hub-db` already existed and is
@@ -133,8 +133,8 @@ Validation/Evidence:
   Secret shape without printing secret values.
 - PVC `jhub-prod/community-jhub-user-homes` is `Bound` to PV
   `community-jhub-user-homes-prod`.
-- PVC `jhub-prod/hub-db-dir` does not exist yet; Helm creates it, then it should
-  bind to pre-applied PV `community-hub-prod-hub-db`.
+- PVC `jhub-prod/hub-db-dir` is `Bound` to PV
+  `community-hub-prod-hub-db`.
 
 ### Part 3: Direct Helm Production Rollout
 Goal: Deploy `community-jhub-prod` by direct Helm and validate public access.
@@ -150,10 +150,10 @@ Green Test:
 
 Steps:
 - [x] Add direct-Helm HTTP bootstrap overlay for first production LoadBalancer.
-- [ ] Install/upgrade `community-jhub-prod` with prod values.
-- [ ] Capture production LoadBalancer IP.
-- [ ] Update DNS target for `hub.jetstream-cloud.org`.
-- [ ] Verify HTTP redirect, HTTPS, and CILogon redirect.
+- [x] Install/upgrade `community-jhub-prod` with prod values.
+- [x] Capture production LoadBalancer IP.
+- [x] Update DNS target for `hub.jetstream-cloud.org`.
+- [x] Verify HTTP redirect, HTTPS, and CILogon redirect.
 - [ ] Verify allowlisted ACCESS login and CPU spawn.
 - [ ] Verify OpenCode and custom image/BinderHub paths.
 
@@ -163,6 +163,18 @@ Validation/Evidence:
 - Bootstrap render passed `scripts/validate_image_sources.py`.
 - Bootstrap render creates only PVC `hub-db-dir`, LoadBalancer
   `proxy-public`, port `80`, and no `autohttps` objects.
+- Helm release `community-jhub-prod` is deployed in namespace `jhub-prod` at
+  revision `2`.
+- Production LoadBalancer IP is `149.165.152.67`.
+- DNS `hub.jetstream-cloud.org` resolves through
+  `hub.ancillary.projects.jetstream-cloud.org` to `149.165.152.67`.
+- `http://hub.jetstream-cloud.org/hub/login` returns `308` to HTTPS.
+- `https://hub.jetstream-cloud.org/hub/login` returns HTTP/2 with HSTS.
+- `https://hub.jetstream-cloud.org/hub/oauth_login` redirects to CILogon with
+  callback `https://hub.jetstream-cloud.org/hub/oauth_callback` and ACCESS IdP
+  selected.
+- Production pods are running: `autohttps`, `binderhub`, `docker-api`, `hub`,
+  `proxy`, `user-placeholder`, and both `user-scheduler` pods.
 
 ### Part 4: GitOps Handoff
 Goal: Add production GitOps only after direct-Helm production acceptance.
@@ -189,7 +201,8 @@ Validation/Evidence:
 - 2026-05-13T01:12:03Z | created production hub implementation plan | status=active | evidence=current repo and live checks show prod DNS resolves but no service answers; no `jhub-prod` namespace exists
 - 2026-05-13T01:19:04Z | added and validated production config overlays and production BinderHub/build secrets | status=active | evidence=prod render passed image-source validation; CUE validation passed; BinderHub prod token pair matches; prod manifests target `jhub-prod`; exact-value secret scan clean
 - 2026-05-13T01:31:22Z | created production Manila share, CephX access, and static storage manifests; applied prod namespace, PVs, Ceph secret, and homes PVC | status=active | evidence=homes PVC Bound; DB PV Available and waiting for Helm-created `hub-db-dir` PVC
-- 2026-05-13T01:38:07Z | added direct-Helm HTTP bootstrap overlay for prod LoadBalancer allocation | status=active | evidence=bootstrap render passed image-source validation and has no `autohttps` objects
+- 2026-05-13T01:31:29Z | added direct-Helm HTTP bootstrap overlay for prod LoadBalancer allocation | status=active | evidence=bootstrap render passed image-source validation and has no `autohttps` objects
+- 2026-05-13T01:36:58Z | deployed production hub, updated DNS, enabled HTTPS, and verified CILogon redirect | status=active | evidence=Helm revision `2` deployed; both PVCs Bound; DNS resolves to `149.165.152.67`; HTTPS and OAuth redirect work
 
 ## Validation
 Planned commands:
@@ -217,5 +230,5 @@ curl -skI https://hub.jetstream-cloud.org/hub/
   Markdown rendering is verified.
 
 ## Handoff
-Next step is direct Helm bootstrap for `community-jhub-prod`, then DB PVC bind
-verification and production LoadBalancer/DNS update.
+Next step is operator browser validation: log in to production with ACCESS,
+spawn the CPU profile, then verify OpenCode and custom image/BinderHub paths.
