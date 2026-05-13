@@ -1,5 +1,6 @@
 # Helm-only storage overlay for hub-test.
-# Apply after test.yaml and the temporary Dummy-auth smoke overlay.
+# For Dummy smoke, apply after test.yaml and test-helm-smoke.yaml.
+# For ACCESS, apply before test-access.yaml.
 hub:
   config:
     Authenticator:

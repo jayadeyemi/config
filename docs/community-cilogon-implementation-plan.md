@@ -4,7 +4,7 @@ plan_id: community-cilogon
 title: Jetstream2 DataHub & Workbench CILogon
 status: active
 created_at_utc: 2026-05-06T12:46:56Z
-updated_at_utc: 2026-05-12T23:58:26Z
+updated_at_utc: 2026-05-13T00:21:33Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -23,8 +23,9 @@ Use approved test and prod CILogon OIDC clients for the public service
 `Jetstream2 DataHub & Workbench`. Start with `hub-test` only, then promote prod
 after ACCESS login and spawn are verified. The approved test and prod OAuth
 values are now encrypted in the ACCESS overlays. Local ACCESS Helm renders pass.
-The live `hub-test` Helm release now uses ACCESS/CILogon. The next gate is
-operator login and CPU profile spawn verification.
+The live `hub-test` Helm release now uses ACCESS/CILogon. Operator ACCESS login
+and CPU profile spawn work. Test allow/admin users are normal values, not SOPS
+secrets.
 
 ## Problem
 The community hub has a live `jhub-test` Helm release with static Hub DB storage
@@ -38,14 +39,14 @@ not be overwritten.
 - [x] Direct CILogon prod client is approved for `Jetstream2 DataHub & Workbench`.
 - [x] ACCESS COmanage OIDC client-management access request is drafted.
 - [x] Hub values target `CILogonOAuthenticator` with ACCESS IdP `https://access-ci.org/idp`.
-- [x] `projects/community/secrets/test-access.sops.yaml` decrypts and supplies approved test OAuth/runtime/access-control values.
+- [x] `projects/community/secrets/test-access.sops.yaml` decrypts and supplies approved test OAuth/runtime values.
 - [x] `projects/community/secrets/prod-access.sops.yaml` decrypts and supplies approved prod OAuth/runtime values.
 - [x] Existing Dummy smoke `projects/community/secrets/test.sops.yaml` remains intact.
-- [x] Test ACCESS allowlist/admin users replace the bad `jupist@access-ci.org` entry with the operator CILogon username.
+- [x] Test ACCESS allowlist/admin users are stored in unencrypted `projects/community/values/test-access.yaml`.
 - [x] Test ACCESS-backed Helm render passes with approved OAuth values.
 - [x] Live `hub-test` upgrade to ACCESS/CILogon succeeds.
 - [x] `hub-test` public HTTP/HTTPS path works.
-- [ ] Allowlisted ACCESS user logs in and spawns CPU profile.
+- [x] Allowlisted ACCESS user logs in and spawns CPU profile.
 - [ ] Non-allowlisted ACCESS user is denied.
 - [x] `docs/community-jupyterhub-plan.md` reflects completed CILogon plan progress.
 - [ ] MR description/comment Markdown is rendered through GitLab before create/update.
@@ -151,7 +152,7 @@ Validation/Evidence:
 - Automation did not send email.
 
 ### Part 4: ACCESS SOPS Overlays
-Goal: Store OAuth/runtime/access-control values in encrypted overlays without changing the Dummy smoke secret.
+Goal: Store OAuth/runtime values in encrypted overlays and non-secret allowlists in normal values without changing the Dummy smoke secret.
 
 Status: active
 
@@ -159,21 +160,24 @@ Red Test:
 - `test -f projects/community/secrets/test-access.sops.yaml` and `test -f projects/community/secrets/prod-access.sops.yaml` fail.
 
 Green Test:
-- Both ACCESS SOPS overlays decrypt and contain the expected key shape.
+- Both ACCESS SOPS overlays decrypt and contain the expected OAuth/runtime key shape.
+- Test allow/admin users live in unencrypted `projects/community/values/test-access.yaml`.
 
 Steps:
 - [x] Generate 64-hex `hub.cookieSecret` and `proxy.secretToken` for test ACCESS overlay.
 - [x] Generate 64-hex `hub.cookieSecret` and `proxy.secretToken` for prod ACCESS overlay.
 - [x] Replace malformed `hub.config.CILogonOAuthenticator.client_id` and `client_secret` for test with approved values.
 - [x] Replace malformed `hub.config.CILogonOAuthenticator.client_id` and `client_secret` for prod with approved values.
-- [x] Add manual `Authenticator.allowed_users` and `Authenticator.admin_users` for v1 test access control.
+- [x] Add manual `Authenticator.allowed_users` and `Authenticator.admin_users` for v1 test access control in `projects/community/values/test-access.yaml`.
 - [x] Replace invalid `jupist@access-ci.org` with confirmed operator username `julianp@access-ci.org` in test `allowed_users` and `admin_users`.
+- [x] Remove non-secret `Authenticator.allowed_users` and `Authenticator.admin_users` from `projects/community/secrets/test-access.sops.yaml`.
 - [x] Encrypt `projects/community/secrets/test-access.sops.yaml`.
 - [x] Encrypt `projects/community/secrets/prod-access.sops.yaml`.
 - [x] Confirm `projects/community/secrets/test.sops.yaml` remains Dummy smoke only.
 
 Validation/Evidence:
-- `projects/community/secrets/test-access.sops.yaml` decrypts and contains approved OAuth values, 64-hex runtime secrets, and `9` allowed/admin users.
+- `projects/community/secrets/test-access.sops.yaml` decrypts and contains approved OAuth values plus 64-hex runtime secrets; it has no `Authenticator` branch.
+- `projects/community/values/test-access.yaml` contains `9` allowed users and `9` admin users; `julianp@access-ci.org` is present and `jupist@access-ci.org` is absent.
 - `projects/community/secrets/prod-access.sops.yaml` decrypts and contains approved OAuth values plus 64-hex runtime secrets.
 - 2026-05-12 secret-safe SOPS check confirmed test/prod decrypted OAuth values match the local approved env file; no values were printed.
 - `git diff -- projects/community/secrets/test.sops.yaml` is empty; Dummy smoke secret is unchanged.
@@ -199,11 +203,12 @@ Steps:
 - [x] Verify static Hub DB PVC is Bound to `community-hub-test-hub-db`.
 - [x] Verify DNS for `hub-test.jetstream-cloud.org` points to `149.165.172.255`.
 - [x] Repair encrypted OAuth client ID/secret values.
-- [x] Render `hub-test` with base, test, and decrypted `test-access.sops.yaml`.
+- [x] Render `hub-test` with base, test, static homes, `test-access.yaml`, and decrypted `test-access.sops.yaml`.
 - [x] Run image-source validation and PVC inspection.
 - [x] Debug external LoadBalancer/Octavia path if HTTP/HTTPS still fail.
 - [x] Upgrade `community-jhub-test` without `values/test-helm-smoke.yaml`.
-- [ ] Verify login, spawn, and access-control behavior.
+- [x] Verify login and CPU profile spawn behavior.
+- [ ] Verify non-allowlisted access-control behavior.
 
 Validation/Evidence:
 - `kubectl get --raw=/readyz` returned `ok`.
@@ -213,12 +218,15 @@ Validation/Evidence:
 - `proxy-public` LoadBalancer IP is `149.165.172.255`.
 - DNS `hub-test.jetstream-cloud.org` resolves through `hub-test.ancillary.projects.jetstream-cloud.org` to `149.165.172.255`.
 - 2026-05-12 public checks passed: HTTP redirects to HTTPS, and HTTPS reaches JupyterHub `/hub/` and `/hub/login`.
-- Latest ACCESS render uses `base.yaml`, `test.yaml`, `test-static-homes.yaml`, BinderHub service token values, and `test-access.sops.yaml`.
+- Latest ACCESS render uses `base.yaml`, `test.yaml`, `test-static-homes.yaml`, `test-access.yaml`, BinderHub service token values, and `test-access.sops.yaml`.
 - Latest ACCESS render passed image-source validation.
 - Latest ACCESS render creates only PVC `hub-db-dir`; static homes use existing PVC `community-jhub-user-homes`.
 - `helm upgrade community-jhub-test ... --wait --timeout 10m` deployed revision `15` at `2026-05-12T23:38:17Z`.
 - Sanitized live values show `authenticator_class: cilogon`, `enable_auth_state: true`, `allowed_idps` present, `idps` absent, `9` allowed users, `9` admin users, static storage, static PVC `community-jhub-user-homes`, and no smoke XSRF extraConfig.
 - Revision `17` live values include `julianp@access-ci.org` and do not include `jupist@access-ci.org`.
+- Revision `18` live values preserve `9` allowed users and `9` admin users from `test-access.yaml`.
+- Operator reported ACCESS login works; live pod `jupyter-julianp-access-ci-org---ffd6060c` is Running on the `user-cpu` node group.
+- Hub logs after revision `18` show `julianp@access-ci.org still running`.
 - Public login page contains ACCESS OAuth login content and no Dummy password form.
 - `GET /hub/oauth_login?next=%2Fhub%2F` returns `302` to `https://cilogon.org/authorize`.
 - Recent Hub logs show `CILogonOAuthenticator-17.1.0` and no `Config option`, `StopIteration`, or `500 GET` errors after revision `15`.
@@ -237,7 +245,7 @@ Green Test:
 - GitLab Markdown rendering is verified before MR create/update.
 
 Steps:
-- [x] Render test ACCESS values with base, test, and decrypted `test-access.sops.yaml`.
+- [x] Render test ACCESS values with base, test, static homes, `test-access.yaml`, and decrypted `test-access.sops.yaml`.
 - [x] Render prod ACCESS values with base, prod, and decrypted `prod-access.sops.yaml`.
 - [x] Run image-source validation on rendered manifests.
 - [x] Scan for leaked client secrets and stale legacy hub paths, excluding historical rename plan docs.
@@ -277,6 +285,7 @@ Validation/Evidence:
 - 2026-05-12T23:55:00Z | corrected test allow/admin lists by removing invalid `jupist@access-ci.org` | status=active | evidence=decrypted test overlay has `9` allowed users and `9` admin users; `julianp@access-ci.org` present; `jupist@access-ci.org` absent
 - 2026-05-12T23:56:36Z | upgraded live `community-jhub-test` to revision `17` with corrected test allow/admin lists | status=active | evidence=live values have `julianp@access-ci.org`, no `jupist@access-ci.org`, `9` allowed users, and `9` admin users
 - 2026-05-12T23:58:26Z | committed and pushed the allowlist correction | status=active | evidence=`c5159fe community: correct test CILogon allowlist`; `git push origin feat/community-cilogon-access`
+- 2026-05-13T00:21:33Z | moved non-secret test allow/admin users out of SOPS and verified successful ACCESS login/spawn | status=active | evidence=`projects/community/values/test-access.yaml`; `test-access.sops.yaml` has no `Authenticator` branch; live revision `18`; user pod `jupyter-julianp-access-ci-org---ffd6060c` Running
 
 ## Validation
 Planned commands:
@@ -284,7 +293,7 @@ Planned commands:
 plan_doc.py validate docs/community-cilogon-implementation-plan.md
 sops -d projects/community/secrets/test-access.sops.yaml
 sops -d projects/community/secrets/prod-access.sops.yaml
-helm template community-jhub-test jupyterhub/jupyterhub --version 4.3.4 --namespace jhub-test --values projects/community/values/base.yaml --values projects/community/values/test.yaml --values /tmp/community-test-access-secret.yaml
+helm template community-jhub-test jupyterhub/jupyterhub --version 4.3.4 --namespace jhub-test --values projects/community/values/base.yaml --values projects/community/values/test.yaml --values projects/community/values/test-static-homes.yaml --values projects/community/values/test-access.yaml --values /tmp/community-binder-service-token.yaml --values /tmp/community-test-access-secret.yaml
 helm template community-jhub-prod jupyterhub/jupyterhub --version 4.3.4 --namespace jhub-prod --values projects/community/values/base.yaml --values projects/community/values/prod.yaml --values /tmp/community-prod-access-secret.yaml
 python3 scripts/validate_image_sources.py /tmp/community-jhub-test-access.yaml
 python3 scripts/validate_image_sources.py /tmp/community-jhub-prod-access.yaml
@@ -315,11 +324,12 @@ Final validation:
 - `git diff --check` passed.
 - Conflict-marker scan found no matches.
 - Test and prod ACCESS Helm renders passed image-source validation.
-- Test ACCESS render creates only PVC `hub-db-dir`; static homes use existing PVC `community-jhub-user-homes`.
+- Test ACCESS render with `test-access.yaml` creates only PVC `hub-db-dir`; static homes use existing PVC `community-jhub-user-homes`.
 - Prod ACCESS render creates only static PVC `hub-db-dir`.
 - Exact-value scan found no plaintext approved OAuth values in tracked repo files.
 - Decrypted test/prod ACCESS OAuth values match the approved local env input without printing values.
-- Live `community-jhub-test` revision `17` is `deployed`; all `jhub-test` pods are Running/Ready; static PVCs remain Bound.
+- Live `community-jhub-test` revision `18` is `deployed`; all `jhub-test` pods are Running/Ready; static PVCs remain Bound.
+- ACCESS login and CPU spawn are verified by operator report, Running user pod, and Hub log evidence.
 
 ## Risks
 - Risk: CILogon direct registration form requires a field not yet planned.
@@ -344,6 +354,5 @@ Final validation:
 - GitLab config MR: draft from this plan after validation passes and Markdown rendering is verified.
 
 ## Handoff
-Next step is operator login at `https://hub-test.jetstream-cloud.org/hub/login`,
-then CPU profile spawn verification. Never expose client secrets in logs, chat,
-plan evidence, MR text, or rendered artifacts.
+Next step is non-allowlisted denial verification or MR handoff. Never expose
+client secrets in logs, chat, plan evidence, MR text, or rendered artifacts.

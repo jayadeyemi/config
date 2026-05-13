@@ -2,7 +2,7 @@
 
 Work item: https://gitlab.com/jetstream-cloud/jetstream2/project-management/-/work_items/272
 
-Last updated: 2026-05-12
+Last updated: 2026-05-13
 
 ## Decisions
 - [x] Target deployment is a new Community Hub Magnum cluster in the Ancillary OpenStack project.
@@ -89,6 +89,7 @@ Last updated: 2026-05-12
 - [x] Store ACCESS-backed `proxy.secretToken` in `projects/community/secrets/test-access.sops.yaml` and `projects/community/secrets/prod-access.sops.yaml`.
 - [x] Configure manual allowed users for v1 test rollout.
 - [x] Configure admin users for v1 test rollout.
+- [x] Store test ACCESS allow/admin users in unencrypted `projects/community/values/test-access.yaml`.
 - [x] Configure Dummy auth admin and allowed user for Helm-only `hub-test` smoke.
 - [x] Set `singleuser.storage.type: none` for the first Helm-only smoke.
 - [x] Add static shared-home overlay with `singleuser.storage.type: static`.
@@ -216,7 +217,8 @@ Last updated: 2026-05-12
 - [x] Verify the only allowed JupyterHub PVCs after static-home adoption are the static Hub DB PVC and static shared-home PVC.
 - [x] Render `hub-test` Helm smoke values and verify no dynamic user PVCs.
 - [x] Render `hub-test` Helm smoke values and verify the only PVC is `hub-db-dir`.
-- [ ] Verify login with an allowlisted ACCESS/CILogon user.
+- [x] Verify login with an allowlisted ACCESS/CILogon user.
+- [x] Verify CPU profile spawn with an allowlisted ACCESS/CILogon user.
 - [x] Verify ACCESS OAuth redirect to CILogon.
 - [x] Verify login with Dummy auth during direct Helm `hub-test` smoke.
 - [ ] Verify non-allowlisted user is denied.
@@ -262,6 +264,7 @@ Last updated: 2026-05-12
 - [x] 2026-05-06: Confirmed test client secret was missing, operator emailed CILogon, and `hub-test` remained on Dummy auth.
 - [x] 2026-05-12: Upgraded live `community-jhub-test` to ACCESS/CILogon revision `15` and verified `/hub/oauth_login` redirects to CILogon; operator login and CPU profile spawn remain open.
 - [x] 2026-05-12: Corrected the test ACCESS allow/admin lists by replacing invalid `jupist@access-ci.org` with `julianp@access-ci.org`; live `community-jhub-test` revision `17` has the corrected list.
+- [x] 2026-05-13: Moved test ACCESS allow/admin users out of SOPS into `values/test-access.yaml`, deployed live `community-jhub-test` revision `18`, and verified ACCESS login plus CPU user pod `jupyter-julianp-access-ci-org---ffd6060c`.
 - [x] 2026-05-12: Encrypted approved test/prod OAuth values into ACCESS SOPS overlays; secret-safe checks confirmed decrypted values match local approved input, and test/prod ACCESS Helm renders plus image-source validation passed.
 - [x] 2026-05-06: Added Helm-only static shared-home overlay, CephFS CSI values, and CephFS/Manila storage templates; initial live discovery confirmed the Manila share type and missing CephFS CSI driver before creation.
 - [x] 2026-05-06: Created Manila share `community-jhub-user-homes`, installed CephFS CSI, bound static PVC `jhub-test/community-jhub-user-homes`, upgraded `hub-test` to Helm revision `5`, and verified two-user persistence/isolation smoke.
