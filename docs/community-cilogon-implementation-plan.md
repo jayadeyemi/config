@@ -4,7 +4,7 @@ plan_id: community-cilogon
 title: Jetstream2 DataHub & Workbench CILogon
 status: active
 created_at_utc: 2026-05-06T12:46:56Z
-updated_at_utc: 2026-05-13T00:21:33Z
+updated_at_utc: 2026-05-13T00:38:09Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -177,7 +177,7 @@ Steps:
 
 Validation/Evidence:
 - `projects/community/secrets/test-access.sops.yaml` decrypts and contains approved OAuth values plus 64-hex runtime secrets; it has no `Authenticator` branch.
-- `projects/community/values/test-access.yaml` contains `9` allowed users and `9` admin users; `julianp@access-ci.org` is present and `jupist@access-ci.org` is absent.
+- `projects/community/values/test-access.yaml` contains `22` allowed users and `9` admin users; the `13` added normal users are not admins.
 - `projects/community/secrets/prod-access.sops.yaml` decrypts and contains approved OAuth values plus 64-hex runtime secrets.
 - 2026-05-12 secret-safe SOPS check confirmed test/prod decrypted OAuth values match the local approved env file; no values were printed.
 - `git diff -- projects/community/secrets/test.sops.yaml` is empty; Dummy smoke secret is unchanged.
@@ -225,6 +225,7 @@ Validation/Evidence:
 - Sanitized live values show `authenticator_class: cilogon`, `enable_auth_state: true`, `allowed_idps` present, `idps` absent, `9` allowed users, `9` admin users, static storage, static PVC `community-jhub-user-homes`, and no smoke XSRF extraConfig.
 - Revision `17` live values include `julianp@access-ci.org` and do not include `jupist@access-ci.org`.
 - Revision `18` live values preserve `9` allowed users and `9` admin users from `test-access.yaml`.
+- Revision `19` live values have `22` allowed users and `9` admin users; all `13` requested normal users are allowed and none are admins.
 - Operator reported ACCESS login works; live pod `jupyter-julianp-access-ci-org---ffd6060c` is Running on the `user-cpu` node group.
 - Hub logs after revision `18` show `julianp@access-ci.org still running`.
 - Public login page contains ACCESS OAuth login content and no Dummy password form.
@@ -286,6 +287,7 @@ Validation/Evidence:
 - 2026-05-12T23:56:36Z | upgraded live `community-jhub-test` to revision `17` with corrected test allow/admin lists | status=active | evidence=live values have `julianp@access-ci.org`, no `jupist@access-ci.org`, `9` allowed users, and `9` admin users
 - 2026-05-12T23:58:26Z | committed and pushed the allowlist correction | status=active | evidence=`c5159fe community: correct test CILogon allowlist`; `git push origin feat/community-cilogon-access`
 - 2026-05-13T00:21:33Z | moved non-secret test allow/admin users out of SOPS and verified successful ACCESS login/spawn | status=active | evidence=`projects/community/values/test-access.yaml`; `test-access.sops.yaml` has no `Authenticator` branch; live revision `18`; user pod `jupyter-julianp-access-ci-org---ffd6060c` Running
+- 2026-05-13T00:38:09Z | added `13` normal ACCESS users to the unencrypted test allowlist and deployed revision `19` | status=active | evidence=live values have `22` allowed users, `9` admin users, no new admin matches, and no missing requested users
 
 ## Validation
 Planned commands:
@@ -328,7 +330,7 @@ Final validation:
 - Prod ACCESS render creates only static PVC `hub-db-dir`.
 - Exact-value scan found no plaintext approved OAuth values in tracked repo files.
 - Decrypted test/prod ACCESS OAuth values match the approved local env input without printing values.
-- Live `community-jhub-test` revision `18` is `deployed`; all `jhub-test` pods are Running/Ready; static PVCs remain Bound.
+- Live `community-jhub-test` revision `19` is `deployed`; all `jhub-test` pods are Running/Ready; static PVCs remain Bound.
 - ACCESS login and CPU spawn are verified by operator report, Running user pod, and Hub log evidence.
 
 ## Risks

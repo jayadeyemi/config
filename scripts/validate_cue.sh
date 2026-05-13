@@ -15,6 +15,7 @@ check '#CommunityEnvValues' projects/community/values/prod.yaml
 check '#CommunitySmokeValues' projects/community/values/test-helm-smoke.yaml
 check '#CommunitySmokeTLSValues' projects/community/values/test-helm-tls-smoke.yaml
 check '#CommunityStaticHomesValues' projects/community/values/test-static-homes.yaml
+check '#CommunityAccessValues' projects/community/values/test-access.yaml
 check '#MonitoringValues' projects/community/values/monitoring.yaml
 check '#RegistryCacheValues' projects/community/values/registry-cache.yaml
 
