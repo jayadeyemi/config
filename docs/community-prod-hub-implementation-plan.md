@@ -4,7 +4,7 @@ plan_id: community-prod-hub
 title: Jetstream2 DataHub & Workbench Production Hub
 status: active
 created_at_utc: 2026-05-13T01:12:03Z
-updated_at_utc: 2026-05-13T02:55:12Z
+updated_at_utc: 2026-05-13T02:57:38Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -14,7 +14,7 @@ targets:
   github_issue: null
   gitlab_issue: null
   github_pr: null
-  gitlab_mr: null
+  gitlab_mr: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/69
 ---
 # Jetstream2 DataHub & Workbench Production Hub
 
@@ -45,7 +45,7 @@ ArgoCD application yet.
 - [x] Allowlisted ACCESS user logs in and spawns CPU profile in production.
 - [x] OpenCode and custom image/BinderHub paths are validated in production.
 - [ ] GitOps production app is added only after direct-Helm production acceptance.
-- [ ] MR description/comment Markdown is rendered through GitLab before create/update.
+- [x] MR description/comment Markdown is rendered through GitLab before create/update.
 
 ## Out Of Scope
 - Replacing manual allowlists with Keystone, ACCESS groups, or self-service access.
@@ -252,6 +252,7 @@ Validation/Evidence:
 - 2026-05-13T01:43:18Z | requested operator ACCESS login/spawn validation and monitored for singleuser pods | status=blocked | evidence=no `component=singleuser-server` pods appeared during 24 checks over roughly 2 minutes
 - 2026-05-13T02:09:51Z | verified operator ACCESS login and CPU profile spawn | status=active | evidence=two production singleuser pods Running/Ready on `user-cpu`; CPU image and static home PVC mount verified
 - 2026-05-13T02:55:12Z | verified production OpenCode, custom image, and BinderHub build paths; opened smoke fixture MR | status=active | evidence=OpenCode ttyd returned `200`; custom image pod Ready; BinderHub built, pushed, and launched registry image; validation servers cleaned up
+- 2026-05-13T02:57:38Z | created config MR after GitLab Markdown rendering verification | status=active | evidence=https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/69
 
 ## Validation
 Planned commands:
@@ -279,5 +280,5 @@ curl -skI https://hub.jetstream-cloud.org/hub/
   Markdown rendering is verified.
 
 ## Handoff
-Next step is creating the config MR for review. After that MR merges, add the
-Helm-only GitOps handoff MR.
+Next step is operator review and explicit merge of the config MR. After that MR
+merges, add the Helm-only GitOps handoff MR.
