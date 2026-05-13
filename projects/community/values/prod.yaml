@@ -1,7 +1,45 @@
 hub:
   config:
-    GenericOAuthenticator:
+    CILogonOAuthenticator:
       oauth_callback_url: https://hub.jetstream-cloud.org/hub/oauth_callback
+  loadRoles:
+    binder-service-role:
+      services:
+        - binder
+      scopes:
+        - admin:users
+        - admin:servers
+  services:
+    binder:
+      url: http://binderhub
+  extraConfig:
+    enable-fancy-profiles: |
+      from jupyterhub_fancy_profiles import setup_ui
+      setup_ui(c)
+    binderhub-fancy-profiles-compat: |
+      # BinderHub launches pass user_options["image"] directly.
+      # KubeSpawner profile_options expects image--unlisted-choice
+      # when the selected image is not one of the predefined choices.
+      from kubespawner.spawner import KubeSpawner
+
+      _original_load_user_options = KubeSpawner.load_user_options
+
+      async def _load_user_options_with_binder_compat(self):
+          if (
+              isinstance(self.user_options, dict)
+              and self.user_options.get("repo_url")
+              and self.user_options.get("image")
+          ):
+              self.user_options.setdefault(
+                  "image--unlisted-choice",
+                  self.user_options["image"],
+              )
+          return await _original_load_user_options(self)
+
+      KubeSpawner.load_user_options = _load_user_options_with_binder_compat
+  image:
+    name: quay.io/yuvipanda/z2jh-hub-with-fancy-profiles
+    tag: z2jh-v4.0.0-fancy-profiles-sha-6ea91b2
 
 proxy:
   https:
@@ -10,3 +48,84 @@ proxy:
       - hub.jetstream-cloud.org
     letsencrypt:
       contactEmail: jupist@iu.edu
+
+singleuser:
+  image:
+    pullSecrets:
+      - registry-community-build-pull
+  profileList:
+    - display_name: Choose Your Environment
+      profile_options:
+        image:
+          display_name: Image
+          dynamic_image_building:
+            enabled: true
+          choices:
+            cpu:
+              default: true
+              display_name: CPU Environment
+              description: General-purpose CPU environment for the Jetstream2 community hub.
+              kubespawner_override:
+                image: quay.io/jupyter/scipy-notebook:python-3.13.12
+                image_pull_policy: IfNotPresent
+                cpu_guarantee: 1
+                cpu_limit: 2
+                mem_guarantee: 4G
+                mem_limit: 8G
+                extra_pod_config:
+                  affinity:
+                    nodeAffinity:
+                      requiredDuringSchedulingIgnoredDuringExecution:
+                        nodeSelectorTerms:
+                          - matchExpressions:
+                              - key: capi.stackhpc.com/node-group
+                                operator: In
+                                values:
+                                  - user-cpu
+            opencode:
+              display_name: OpenCode Environment
+              description: Browser terminal with OpenCode for Jetstream2 models.
+              kubespawner_override:
+                image: registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode@sha256:3c53048098cb3a2acd02f75b2fa65ed8a53cd610c40694b819f0d57f5e492f9f
+                image_pull_policy: IfNotPresent
+                default_url: /proxy/7681/
+                cpu_guarantee: 1
+                cpu_limit: 2
+                mem_guarantee: 4G
+                mem_limit: 8G
+                extra_labels:
+                  community-profile: opencode
+                extra_pod_config:
+                  affinity:
+                    nodeAffinity:
+                      requiredDuringSchedulingIgnoredDuringExecution:
+                        nodeSelectorTerms:
+                          - matchExpressions:
+                              - key: capi.stackhpc.com/node-group
+                                operator: In
+                                values:
+                                  - user-cpu
+          unlisted_choice:
+            enabled: true
+            display_name: Custom image
+            display_name_in_choices: Specify an existing docker image
+            description_in_choices: Use an existing image from an accessible registry.
+            validation_regex: ^.+:.+$
+            validation_message: Must be an image reference of form <image>:<tag>
+            kubespawner_override:
+              image: "{value}"
+              image_pull_policy: IfNotPresent
+              cpu_guarantee: 1
+              cpu_limit: 2
+              mem_guarantee: 4G
+              mem_limit: 8G
+              extra_pod_config:
+                affinity:
+                  nodeAffinity:
+                    requiredDuringSchedulingIgnoredDuringExecution:
+                      nodeSelectorTerms:
+                        - matchExpressions:
+                            - key: capi.stackhpc.com/node-group
+                              operator: In
+                              values:
+                                - user-cpu

@@ -82,16 +82,27 @@ package validate
 			...
 		}
 		config: {
-			GenericOAuthenticator: {
-				login_service: "ACCESS"
-				authorize_url: "https://cilogon.org/authorize"
-				token_url:     "https://cilogon.org/oauth2/token"
-				userdata_url:  "https://cilogon.org/oauth2/userinfo"
-				username_claim: "sub"
-				scope: [...string]
+			Authenticator: {
+				admin_users: [...string]
+				allowed_users: [...string]
+				allow_all: false
+				enable_auth_state: true
 				...
 			}
-			JupyterHub: authenticator_class: "generic-oauth"
+			CILogonOAuthenticator: {
+				login_service: "ACCESS"
+				scope: [...string]
+				allowed_idps: {
+					"https://access-ci.org/idp": {
+						default: true
+						username_derivation: username_claim: #NonEmpty
+						...
+					}
+					...
+				}
+				...
+			}
+			JupyterHub: authenticator_class: "cilogon"
 			...
 		}
 		...
@@ -105,7 +116,7 @@ package validate
 
 #CommunityEnvValues: #HttpsOverlay & {
 	hub: {
-		config: GenericOAuthenticator: oauth_callback_url: #HttpsURL
+		config: CILogonOAuthenticator: oauth_callback_url: #HttpsURL
 		loadRoles?: [string]: {
 			services?: [...#NonEmpty]
 			scopes?: [...#NonEmpty]
@@ -126,6 +137,15 @@ package validate
 			...
 		}
 		profileList: [...#SafeProfile]
+		...
+	}
+	...
+}
+
+#CommunityAccessValues: {
+	hub: config: Authenticator: {
+		admin_users: [...#Email]
+		allowed_users: [...#Email]
 		...
 	}
 	...
@@ -158,8 +178,16 @@ package validate
 	...
 }
 
+#CommunityNoTLSBootstrapValues: {
+	proxy: {
+		https: enabled: false
+		...
+	}
+	...
+}
+
 #CommunityStaticHomesValues: {
-	hub: config: Authenticator: allowed_users: [...string]
+	hub?: config?: Authenticator?: allowed_users?: [...string]
 	singleuser: {
 		storage: {
 			type: "static"

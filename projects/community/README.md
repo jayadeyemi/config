@@ -1,12 +1,12 @@
-# Community Hub Values
+# Jetstream2 DataHub & Workbench Values
 
 This directory contains the initial JupyterHub values scaffold for the
-Jetstream2 community hub.
+Jetstream2 DataHub & Workbench. JupyterHub is the implementation substrate;
+the user-facing service name is `Jetstream2 DataHub & Workbench`.
 
-The ACCESS-backed scaffold is renderable for review, but it is not deployable
-until the missing external inputs below are supplied through encrypted overlays
-and cluster resources. Use the Helm-only `hub-test` smoke overlay first while
-the JupyterHub path stabilizes.
+The ACCESS-backed `hub-test` path is deployed with direct Helm. OAuth and
+runtime secret values come from encrypted overlays. Non-secret allow/admin users
+come from normal values.
 
 ## Helm Chart
 
@@ -21,13 +21,24 @@ the JupyterHub path stabilizes.
 - `values/test-helm-smoke.yaml`: temporary Dummy-auth HTTP smoke overlay
 - `values/test-helm-tls-smoke.yaml`: Helm-only DNS/TLS smoke overlay for `hub-test`
 - `values/test-static-homes.yaml`: Helm-only static CephFS/Manila home overlay
+- `values/test-access.yaml`: unencrypted ACCESS/CILogon test allow/admin users
 - `values/ceph-csi-cephfs.yaml`: Helm-only CephFS CSI driver values
 - `values/prod.yaml`: `hub.jetstream-cloud.org`
+- `values/prod-helm-bootstrap.yaml`: direct-Helm HTTP bootstrap overlay for
+  initial production LoadBalancer allocation
+- `values/prod-static-homes.yaml`: static CephFS/Manila home overlay for prod
+- `values/prod-access.yaml`: unencrypted ACCESS/CILogon prod allow/admin users
 - `values/registry-cache.yaml`: temporary in-cluster registry-cache values
 - `values/monitoring.yaml`: `kube-prometheus-stack` values for cluster monitoring
 - `build/`: direct-applied `hub-test` image-building registry and BinderHub manifests
 - `secrets/binderhub-hub-service-token.values.sops.yaml`: encrypted Helm values
   overlay for the `binder` JupyterHub service token
+- `secrets/test-access.sops.yaml`: encrypted ACCESS/CILogon test OAuth and
+  runtime values; allow/admin users live in `values/test-access.yaml`
+- `secrets/prod-access.sops.yaml`: encrypted ACCESS/CILogon prod OAuth and
+  runtime values; allow/admin users live in `values/prod-access.yaml`
+- `secrets/binderhub-hub-service-token-prod.values.sops.yaml`: encrypted Helm
+  values overlay for the prod `binder` JupyterHub service token
 - `storage/hub-test-hub-db-pv.yaml`: static Cinder PV for `hub-test` Hub DB
 - `storage/ceph/`: CephFS/Manila shared-home docs and templates
 
@@ -46,6 +57,18 @@ helm template community-jhub-test jupyterhub/jupyterhub \
   --values projects/community/values/test-helm-smoke.yaml \
   --values "$tmpdir/test-secret.yaml" \
   --values "$tmpdir/binder-service-token.yaml"
+
+sops -d projects/community/secrets/test-access.sops.yaml > "$tmpdir/test-access-secret.yaml"
+
+helm template community-jhub-test jupyterhub/jupyterhub \
+  --version 4.3.4 \
+  --namespace jhub-test \
+  --values projects/community/values/base.yaml \
+  --values projects/community/values/test.yaml \
+  --values projects/community/values/test-static-homes.yaml \
+  --values projects/community/values/test-access.yaml \
+  --values "$tmpdir/binder-service-token.yaml" \
+  --values "$tmpdir/test-access-secret.yaml"
 
 kubectl apply -f projects/community/storage/hub-test-hub-db-pv.yaml
 
@@ -89,11 +112,19 @@ helm template community-jhub-test jupyterhub/jupyterhub \
   --values "$tmpdir/test-secret.yaml" \
   --values "$tmpdir/binder-service-token.yaml"
 
+sops -d projects/community/secrets/prod-access.sops.yaml > "$tmpdir/prod-access-secret.yaml"
+sops -d projects/community/secrets/binderhub-hub-service-token-prod.values.sops.yaml > "$tmpdir/binder-service-token-prod.yaml"
+
 helm template community-jhub-prod jupyterhub/jupyterhub \
   --version 4.3.4 \
   --namespace jhub-prod \
   --values projects/community/values/base.yaml \
-  --values projects/community/values/prod.yaml
+  --values projects/community/values/prod.yaml \
+  --values projects/community/values/prod-helm-bootstrap.yaml \
+  --values projects/community/values/prod-static-homes.yaml \
+  --values projects/community/values/prod-access.yaml \
+  --values "$tmpdir/binder-service-token-prod.yaml" \
+  --values "$tmpdir/prod-access-secret.yaml"
 
 helm template community-registry-cache \
   projects/community/charts/registry-cache \
@@ -253,8 +284,9 @@ Smoke test after a live upgrade:
 
 ## Required Before Deployment
 
-- ACCESS/CILogon OAuth client ID and client secret in a SOPS-encrypted values
-  file before ACCESS-backed test or prod deploy.
+- CILogon OAuth client ID and client secret in a SOPS-encrypted values file
+  before ACCESS-backed test or prod deploy. Request direct CILogon clients as
+  `Jetstream2 DataHub & Workbench Test` and `Jetstream2 DataHub & Workbench`.
 - ACCESS-backed `hub.cookieSecret` and `proxy.secretToken` in a SOPS-encrypted
   values file before ACCESS-backed test or prod deploy.
 - Manual allowlist and admin user list before ACCESS-backed v1 access control.
