@@ -24,6 +24,8 @@ come from normal values.
 - `values/test-access.yaml`: unencrypted ACCESS/CILogon test allow/admin users
 - `values/ceph-csi-cephfs.yaml`: Helm-only CephFS CSI driver values
 - `values/prod.yaml`: `hub.jetstream-cloud.org`
+- `values/prod-static-homes.yaml`: static CephFS/Manila home overlay for prod
+- `values/prod-access.yaml`: unencrypted ACCESS/CILogon prod allow/admin users
 - `values/registry-cache.yaml`: temporary in-cluster registry-cache values
 - `values/monitoring.yaml`: `kube-prometheus-stack` values for cluster monitoring
 - `build/`: direct-applied `hub-test` image-building registry and BinderHub manifests
@@ -31,6 +33,10 @@ come from normal values.
   overlay for the `binder` JupyterHub service token
 - `secrets/test-access.sops.yaml`: encrypted ACCESS/CILogon test OAuth and
   runtime values; allow/admin users live in `values/test-access.yaml`
+- `secrets/prod-access.sops.yaml`: encrypted ACCESS/CILogon prod OAuth and
+  runtime values; allow/admin users live in `values/prod-access.yaml`
+- `secrets/binderhub-hub-service-token-prod.values.sops.yaml`: encrypted Helm
+  values overlay for the prod `binder` JupyterHub service token
 - `storage/hub-test-hub-db-pv.yaml`: static Cinder PV for `hub-test` Hub DB
 - `storage/ceph/`: CephFS/Manila shared-home docs and templates
 
@@ -104,11 +110,18 @@ helm template community-jhub-test jupyterhub/jupyterhub \
   --values "$tmpdir/test-secret.yaml" \
   --values "$tmpdir/binder-service-token.yaml"
 
+sops -d projects/community/secrets/prod-access.sops.yaml > "$tmpdir/prod-access-secret.yaml"
+sops -d projects/community/secrets/binderhub-hub-service-token-prod.values.sops.yaml > "$tmpdir/binder-service-token-prod.yaml"
+
 helm template community-jhub-prod jupyterhub/jupyterhub \
   --version 4.3.4 \
   --namespace jhub-prod \
   --values projects/community/values/base.yaml \
-  --values projects/community/values/prod.yaml
+  --values projects/community/values/prod.yaml \
+  --values projects/community/values/prod-static-homes.yaml \
+  --values projects/community/values/prod-access.yaml \
+  --values "$tmpdir/binder-service-token-prod.yaml" \
+  --values "$tmpdir/prod-access-secret.yaml"
 
 helm template community-registry-cache \
   projects/community/charts/registry-cache \

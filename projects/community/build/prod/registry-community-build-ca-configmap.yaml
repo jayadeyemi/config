@@ -1,0 +1,39 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: registry-community-build-ca
+  namespace: jhub-prod
+data:
+  ca.crt: |-
+    -----BEGIN CERTIFICATE-----
+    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
+    jvxELtkc01OjeyCGAQ==
+    -----END CERTIFICATE-----

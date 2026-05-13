@@ -179,7 +179,7 @@ package validate
 }
 
 #CommunityStaticHomesValues: {
-	hub: config: Authenticator: allowed_users: [...string]
+	hub?: config?: Authenticator?: allowed_users?: [...string]
 	singleuser: {
 		storage: {
 			type: "static"

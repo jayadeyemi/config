@@ -1,0 +1,320 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: binderhub
+  namespace: jhub-prod
+  labels:
+    app.kubernetes.io/name: binderhub-service
+    app.kubernetes.io/instance: binderhub-svc
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: binderhub
+  namespace: jhub-prod
+  labels:
+    app.kubernetes.io/name: binderhub-service
+    app.kubernetes.io/instance: binderhub-svc
+type: Opaque
+stringData:
+  chart-config.yaml: |
+    config:
+      BinderHub:
+        base_url: /services/binder
+        enable_api_only_mode: true
+        image_prefix: registry-community-build.registry-community-build.svc.cluster.local/community/build-
+        port: 8585
+        use_registry: true
+    custom: {}
+    extraConfig:
+      binderhub-service-01-build-pods-docker-config: |
+        import os
+        c.KubernetesBuildExecutor.push_secret = os.environ["PUSH_SECRET_NAME"]
+      binderhub-service-02-set-docker-api: |
+        import os
+        helm_release_name = os.environ["HELM_RELEASE_NAME"]
+        namespace = os.environ["NAMESPACE"]
+        c.KubernetesBuildExecutor.docker_host = f"/var/run/{namespace}-{helm_release_name}/docker-api/docker-api.sock"
+      binderhub-service-03-set-hub-api: |
+        import os
+        c.BinderHub.hub_api_token = os.environ["BINDERHUB_HUB_API_TOKEN"]
+        c.BinderHub.hub_url = os.environ["BINDERHUB_HUB_URL"]
+        c.BinderHub.hub_url_local = os.environ["BINDERHUB_HUB_URL_LOCAL"]
+      binderhub-service-04-registry-ca-http-client: |
+        from tornado.httpclient import AsyncHTTPClient
+        AsyncHTTPClient.configure(None, defaults={"ca_certs": "/etc/binderhub/registry-ca/ca.crt"})
+      binderhub-service-05-repo2docker-image: |
+        c.KubernetesBuildExecutor.build_image = "quay.io/jupyterhub/repo2docker:2024.07.0"
+      binderhub-service-06-build-node-selector: |
+        c.KubernetesBuildExecutor.node_selector = {
+            "capi.stackhpc.com/node-group": "default-worker",
+        }
+  binderhub_config.py: |
+    """
+    Load chart-style BinderHub configuration from a mounted Kubernetes Secret.
+    """
+
+    from functools import lru_cache
+
+    from ruamel.yaml import YAML
+
+
+    @lru_cache
+    def _read_chart_config():
+        yaml = YAML(typ="safe")
+        with open("/etc/binderhub/mounted-secret/chart-config.yaml") as f:
+            return yaml.load(f)
+
+
+    @lru_cache
+    def get_chart_config(config_path=None, default=None):
+        config = _read_chart_config()
+        if not config_path:
+            return config
+
+        for key in config_path.split("."):
+            if not isinstance(config, dict):
+                return default
+            if key not in config:
+                return default
+            config = config[key]
+        return config
+
+
+    c = get_config()
+
+    for section, value in get_chart_config("config").items():
+        if not value:
+            continue
+        print(f"Loading config.{section}")
+        c[section].update(value)
+
+    for key, snippet in sorted(get_chart_config("extraConfig").items()):
+        if not snippet:
+            continue
+        print(f"Running extraConfig.{key}")
+        exec(snippet)
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: binderhub
+  namespace: jhub-prod
+  labels:
+    app.kubernetes.io/name: binderhub-service
+    app.kubernetes.io/instance: binderhub-svc
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "watch", "list", "create", "delete"]
+  - apiGroups: [""]
+    resources: ["pods/log"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: binderhub
+  namespace: jhub-prod
+  labels:
+    app.kubernetes.io/name: binderhub-service
+    app.kubernetes.io/instance: binderhub-svc
+subjects:
+  - kind: ServiceAccount
+    namespace: jhub-prod
+    name: binderhub
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: binderhub
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: binderhub
+  namespace: jhub-prod
+  labels:
+    app.kubernetes.io/name: binderhub-service
+    app.kubernetes.io/instance: binderhub-svc
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+  selector:
+    app.kubernetes.io/name: binderhub-service
+    app.kubernetes.io/instance: binderhub-svc
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: docker-api
+  namespace: jhub-prod
+  labels:
+    app.kubernetes.io/name: binderhub-service
+    app.kubernetes.io/instance: binderhub-svc
+    app.kubernetes.io/component: docker-api
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: binderhub-service
+      app.kubernetes.io/instance: binderhub-svc
+      app.kubernetes.io/component: docker-api
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: binderhub-service
+        app.kubernetes.io/instance: binderhub-svc
+        app.kubernetes.io/component: docker-api
+    spec:
+      containers:
+        - name: docker-api
+          image: mirror.gcr.io/library/docker:27.5.1-dind
+          imagePullPolicy: IfNotPresent
+          args:
+            - dockerd
+            - --data-root=/var/lib/jhub-prod-binderhub-svc/docker-api
+            - --exec-root=/var/run/jhub-prod-binderhub-svc/docker-api
+            - --host=unix:///var/run/jhub-prod-binderhub-svc/docker-api/docker-api.sock
+          securityContext:
+            privileged: true
+            runAsUser: 0
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: 2
+              memory: 4Gi
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/jhub-prod-binderhub-svc/docker-api
+            - name: exec
+              mountPath: /var/run/jhub-prod-binderhub-svc/docker-api
+            - name: registry-ca
+              mountPath: /etc/docker/certs.d/registry-community-build.registry-community-build.svc.cluster.local/ca.crt
+              subPath: ca.crt
+              readOnly: true
+      volumes:
+        - name: data
+          hostPath:
+            path: /var/lib/jhub-prod-binderhub-svc/docker-api
+            type: DirectoryOrCreate
+        - name: exec
+          hostPath:
+            path: /var/run/jhub-prod-binderhub-svc/docker-api
+            type: DirectoryOrCreate
+        - name: registry-ca
+          configMap:
+            name: registry-community-build-ca
+      nodeSelector:
+        capi.stackhpc.com/node-group: default-worker
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: binderhub
+  namespace: jhub-prod
+  labels:
+    app.kubernetes.io/name: binderhub-service
+    app.kubernetes.io/instance: binderhub-svc
+    app.kubernetes.io/component: binderhub
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: binderhub-service
+      app.kubernetes.io/instance: binderhub-svc
+      app.kubernetes.io/component: binderhub
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: binderhub-service
+        app.kubernetes.io/instance: binderhub-svc
+        app.kubernetes.io/component: binderhub
+        hub.jupyter.org/network-access-hub: "true"
+    spec:
+      serviceAccountName: binderhub
+      containers:
+        - name: binderhub
+          image: quay.io/2i2c/binderhub-service:0.1.0-0.dev.git.301.h1f89f00
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8585
+          env:
+            - name: PUSH_SECRET_NAME
+              value: build-pods-docker-config
+            - name: HELM_RELEASE_NAME
+              value: binderhub-svc
+            - name: BUILD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: DOCKER_CONFIG
+              value: /etc/binderhub/docker-config
+            - name: CURL_CA_BUNDLE
+              value: /etc/binderhub/registry-ca/ca.crt
+            - name: SSL_CERT_FILE
+              value: /etc/binderhub/registry-ca/ca.crt
+            - name: BINDERHUB_HUB_URL
+              value: https://hub.jetstream-cloud.org/
+            - name: BINDERHUB_HUB_URL_LOCAL
+              value: http://hub:8081/
+            - name: BINDERHUB_HUB_API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: binderhub-hub-api-token
+                  key: token
+          securityContext:
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 1000
+          startupProbe:
+            periodSeconds: 1
+            failureThreshold: 60
+            httpGet:
+              path: /services/binder/versions
+              port: http
+          readinessProbe:
+            periodSeconds: 10
+            failureThreshold: 6
+            httpGet:
+              path: /services/binder/versions
+              port: http
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 1
+              memory: 1Gi
+          volumeMounts:
+            - name: secret
+              mountPath: /etc/binderhub/mounted-secret/
+              readOnly: true
+            - name: registry-auth
+              mountPath: /etc/binderhub/docker-config
+              readOnly: true
+            - name: registry-ca
+              mountPath: /etc/binderhub/registry-ca/ca.crt
+              subPath: ca.crt
+              readOnly: true
+      volumes:
+        - name: secret
+          secret:
+            secretName: binderhub
+        - name: registry-auth
+          secret:
+            secretName: build-pods-docker-config
+        - name: registry-ca
+          configMap:
+            name: registry-community-build-ca

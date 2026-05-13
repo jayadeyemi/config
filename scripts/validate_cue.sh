@@ -15,7 +15,9 @@ check '#CommunityEnvValues' projects/community/values/prod.yaml
 check '#CommunitySmokeValues' projects/community/values/test-helm-smoke.yaml
 check '#CommunitySmokeTLSValues' projects/community/values/test-helm-tls-smoke.yaml
 check '#CommunityStaticHomesValues' projects/community/values/test-static-homes.yaml
+check '#CommunityStaticHomesValues' projects/community/values/prod-static-homes.yaml
 check '#CommunityAccessValues' projects/community/values/test-access.yaml
+check '#CommunityAccessValues' projects/community/values/prod-access.yaml
 check '#MonitoringValues' projects/community/values/monitoring.yaml
 check '#RegistryCacheValues' projects/community/values/registry-cache.yaml
 
@@ -33,9 +35,15 @@ check '#CommunityBuildRegistryHttpSecret' projects/community/secrets/registry-co
 check '#CommunityBuildRegistryHtpasswdSecret' projects/community/secrets/registry-community-build-htpasswd.sops.yaml
 check '#CommunityBuildRegistryTlsSecret' projects/community/secrets/registry-community-build-tls.sops.yaml
 check '#CommunityBuildRegistryPullSecret' projects/community/secrets/registry-community-build-pull.sops.yaml
+check '#CommunityBuildRegistryPullSecret' projects/community/secrets/registry-community-build-pull-prod.sops.yaml
 check '#CommunityBinderHubBuildPodsDockerConfigSecret' projects/community/secrets/binderhub-build-pods-docker-config.sops.yaml
+check '#CommunityBinderHubBuildPodsDockerConfigSecret' projects/community/secrets/binderhub-build-pods-docker-config-prod.sops.yaml
 check '#CommunityBinderHubHubApiTokenSecret' projects/community/secrets/binderhub-hub-api-token.sops.yaml
+check '#CommunityBinderHubHubApiTokenSecret' projects/community/secrets/binderhub-hub-api-token-prod.sops.yaml
 check '#CommunityBinderHubHubServiceTokenValues' projects/community/secrets/binderhub-hub-service-token.values.sops.yaml
+check '#CommunityBinderHubHubServiceTokenValues' projects/community/secrets/binderhub-hub-service-token-prod.values.sops.yaml
+check '#CommunityAccessSecret' projects/community/secrets/test-access.sops.yaml
+check '#CommunityAccessSecret' projects/community/secrets/prod-access.sops.yaml
 check '#Nairr250532ProdSecret' projects/nairr250532/secrets/prod.sops.yaml
 check '#Soc260005DummySecret' projects/soc260005/secrets/staging.sops.yaml
 check '#Soc260005DummySecret' projects/soc260005/secrets/prod.sops.yaml

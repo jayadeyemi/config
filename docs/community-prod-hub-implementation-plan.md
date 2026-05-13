@@ -1,0 +1,201 @@
+---
+schema_version: 1
+plan_id: community-prod-hub
+title: Jetstream2 DataHub & Workbench Production Hub
+status: active
+created_at_utc: 2026-05-13T01:12:03Z
+updated_at_utc: 2026-05-13T01:19:04Z
+default_destination: local_markdown
+publish_policy: draft_then_ask
+update_cadence: every_small_step
+targets:
+  local_path: docs/community-prod-hub-implementation-plan.md
+  logseq_page: null
+  github_issue: null
+  gitlab_issue: null
+  github_pr: null
+  gitlab_mr: null
+---
+# Jetstream2 DataHub & Workbench Production Hub
+
+## Summary
+Deploy `hub.jetstream-cloud.org` as `community-jhub-prod` in namespace
+`jhub-prod`. Use direct Helm first, validate production, then add GitOps after
+production acceptance. Mirror the current test workbench surface: ACCESS/CILogon,
+CPU, OpenCode, custom image/BinderHub, static Hub DB, and static CephFS/Manila
+homes.
+
+## Problem
+The test hub works with ACCESS/CILogon and static homes. Production DNS resolves
+to `149.165.154.156`, but nothing answers on ports `80` or `443`. There is no
+live `jhub-prod` namespace, production static PV/PVC, or community production
+ArgoCD application yet.
+
+## Success Criteria
+- [x] Production Helm values mirror accepted test workbench features.
+- [x] Production ACCESS allow/admin users match current test policy.
+- [x] Production OAuth/runtime secrets remain only in SOPS.
+- [ ] Production static Hub DB PV/PVC are created and Bound.
+- [ ] Production static CephFS/Manila homes PV/PVC are created and Bound.
+- [x] Production BinderHub/build service path is namespace-correct for `jhub-prod`.
+- [x] Production render passes image-source validation and creates only expected PVCs.
+- [ ] Live `community-jhub-prod` deploy succeeds.
+- [ ] `hub.jetstream-cloud.org` points to the production LoadBalancer IP.
+- [ ] HTTPS and CILogon redirect work for production.
+- [ ] Allowlisted ACCESS user logs in and spawns CPU profile in production.
+- [ ] OpenCode and custom image/BinderHub paths are validated in production.
+- [ ] GitOps production app is added only after direct-Helm production acceptance.
+- [ ] MR description/comment Markdown is rendered through GitLab before create/update.
+
+## Out Of Scope
+- Replacing manual allowlists with Keystone, ACCESS groups, or self-service access.
+- Dynamic per-user PVCs.
+- GPU launch unless separately approved.
+- Production GitOps sync before direct-Helm acceptance.
+
+## Constraints
+- Do not use Docker Hub registry image sources.
+- Keep OAuth client IDs/secrets, service tokens, and registry credentials secret.
+- Do not merge any MR without explicit operator instruction.
+- Verify GitLab Markdown rendering before MR descriptions or comments.
+- Use direct Helm for first production rollout.
+- Use a new production Manila/CephFS share, not the test share.
+- Use static PV/PVCs with `Retain` reclaim policy.
+
+## Parts
+
+### Part 1: Production Config
+Goal: Add production values and manifests that mirror the accepted test feature set.
+
+Status: active
+
+Red Test:
+- Production render lacks static homes, ACCESS allowlist, BinderHub service token,
+  or namespace-correct BinderHub/build manifests.
+
+Green Test:
+- Production render uses prod host/callback, ACCESS allowlist, static homes,
+  BinderHub service token, and only expected PVCs.
+
+Steps:
+- [x] Add `prod-access.yaml` with copied test allow/admin policy.
+- [x] Add `prod-static-homes.yaml` for `jhub-prod/community-jhub-user-homes`.
+- [x] Update `prod.yaml` to mirror test workbench features with prod hostname.
+- [x] Add production BinderHub/build manifests or templates for `jhub-prod`.
+- [x] Add production BinderHub service token values in SOPS.
+- [x] Render and validate production values.
+
+Validation/Evidence:
+- `prod-access.yaml` has `22` allowed users and `9` admin users.
+- `prod.yaml` mirrors test workbench features with prod callback and host.
+- `projects/community/build/prod/binderhub-service.yaml` uses namespace
+  `jhub-prod`, host `https://hub.jetstream-cloud.org/`, and prod Docker host
+  paths.
+- Production BinderHub service-token values and API-token Secret decrypt to the
+  same token without printing it.
+- Production render passed `scripts/validate_image_sources.py`.
+- Production render creates only PVC `hub-db-dir` and LoadBalancer
+  `proxy-public`.
+- `./scripts/validate_cue.sh` passed.
+- Exact-value scan found no approved OAuth values in plaintext repo files.
+
+### Part 2: Production Storage
+Goal: Create and bind static production Hub DB and home storage.
+
+Status: active
+
+Red Test:
+- `jhub-prod` has no Bound `hub-db-dir` PVC and no Bound
+  `community-jhub-user-homes` PVC.
+
+Green Test:
+- `jhub-prod/hub-db-dir` and `jhub-prod/community-jhub-user-homes` are Bound to
+  production static PVs.
+
+Steps:
+- [ ] Create Cinder volume `community-hub-prod-hub-db`.
+- [ ] Add and apply static Hub DB PV for `jhub-prod/hub-db-dir`.
+- [ ] Create Manila share `community-jhub-user-homes-prod`.
+- [ ] Create production CephX access.
+- [ ] Add/apply production CephFS Secret, PV, and PVC.
+- [ ] Verify both PVCs are Bound.
+
+Validation/Evidence:
+- Pending.
+
+### Part 3: Direct Helm Production Rollout
+Goal: Deploy `community-jhub-prod` by direct Helm and validate public access.
+
+Status: active
+
+Red Test:
+- `helm status community-jhub-prod -n jhub-prod` fails.
+- `hub.jetstream-cloud.org` does not answer on `80/443`.
+
+Green Test:
+- Helm release is deployed, public HTTPS works, and ACCESS login/spawn works.
+
+Steps:
+- [ ] Install/upgrade `community-jhub-prod` with prod values.
+- [ ] Capture production LoadBalancer IP.
+- [ ] Update DNS target for `hub.jetstream-cloud.org`.
+- [ ] Verify HTTP redirect, HTTPS, and CILogon redirect.
+- [ ] Verify allowlisted ACCESS login and CPU spawn.
+- [ ] Verify OpenCode and custom image/BinderHub paths.
+
+Validation/Evidence:
+- Pending.
+
+### Part 4: GitOps Handoff
+Goal: Add production GitOps only after direct-Helm production acceptance.
+
+Status: active
+
+Red Test:
+- Community GitOps project lacks `jhub-prod` destination and prod app.
+
+Green Test:
+- GitOps app renders and is ready for operator-approved sync.
+
+Steps:
+- [ ] Add `jhub-prod` destination to community project.
+- [ ] Add `community-jhub-prod` ArgoCD application.
+- [ ] Update GitOps validation expectations.
+- [ ] Validate GitOps CUE and cluster-root checks.
+- [ ] Create MR text only after GitLab Markdown rendering is verified.
+
+Validation/Evidence:
+- Pending.
+
+## Step Log
+- 2026-05-13T01:12:03Z | created production hub implementation plan | status=active | evidence=current repo and live checks show prod DNS resolves but no service answers; no `jhub-prod` namespace exists
+- 2026-05-13T01:19:04Z | added and validated production config overlays and production BinderHub/build secrets | status=active | evidence=prod render passed image-source validation; CUE validation passed; BinderHub prod token pair matches; prod manifests target `jhub-prod`; exact-value secret scan clean
+
+## Validation
+Planned commands:
+```bash
+./scripts/validate_cue.sh
+helm template community-jhub-prod jupyterhub/jupyterhub --version 4.3.4 --namespace jhub-prod ...
+python3 scripts/validate_image_sources.py /tmp/community-jhub-prod.yaml
+kubectl -n jhub-prod get pods,pvc,svc
+curl -skI https://hub.jetstream-cloud.org/hub/
+```
+
+## Risks
+- Risk: Production DNS currently points at an IP that does not answer.
+  Mitigation: deploy first, capture the real LoadBalancer IP, then update DNS.
+- Risk: BinderHub/build manifests have hardcoded `jhub-test`.
+  Mitigation: create production-specific manifests or templates before prod use.
+- Risk: Manila or Cinder quota blocks storage creation.
+  Mitigation: stop before deployment and record exact quota/resource blocker.
+- Risk: GitOps takes over before prod acceptance.
+  Mitigation: defer ArgoCD app sync until direct Helm path is verified.
+
+## Publish Targets
+- Local Markdown: canonical at `docs/community-prod-hub-implementation-plan.md`.
+- GitLab config/GitOps MRs: draft from this plan only after validation passes and
+  Markdown rendering is verified.
+
+## Handoff
+Next step is adding production config overlays and rendering them without
+secrets or Docker Hub image sources.

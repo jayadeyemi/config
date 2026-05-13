@@ -126,7 +126,7 @@ package validate
 #CommunityBuildRegistryPullSecret: #KubernetesSecret & {
 	metadata: {
 		name:      "registry-community-build-pull"
-		namespace: "jhub-test"
+		namespace: "jhub-test" | "jhub-prod"
 	}
 	type: "kubernetes.io/dockerconfigjson"
 	data: ".dockerconfigjson": #EncryptedSopsValue
@@ -135,7 +135,7 @@ package validate
 #CommunityBinderHubBuildPodsDockerConfigSecret: #KubernetesSecret & {
 	metadata: {
 		name:      "build-pods-docker-config"
-		namespace: "jhub-test"
+		namespace: "jhub-test" | "jhub-prod"
 	}
 	type: "Opaque"
 	data: "config.json": #EncryptedSopsValue
@@ -144,7 +144,7 @@ package validate
 #CommunityBinderHubHubApiTokenSecret: #KubernetesSecret & {
 	metadata: {
 		name:      "binderhub-hub-api-token"
-		namespace: "jhub-test"
+		namespace: "jhub-test" | "jhub-prod"
 	}
 	type: "Opaque"
 	data: token: #EncryptedSopsValue
@@ -152,4 +152,13 @@ package validate
 
 #CommunityBinderHubHubServiceTokenValues: #SopsMetadata & {
 	hub: services: binder: apiToken: #EncryptedSopsValue
+}
+
+#CommunityAccessSecret: #SopsMetadata & #HubRuntimeSecrets & {
+	hub: config: CILogonOAuthenticator: {
+		client_id:     #EncryptedSopsValue
+		client_secret: #EncryptedSopsValue
+		...
+	}
+	...
 }
