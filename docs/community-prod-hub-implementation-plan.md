@@ -4,7 +4,7 @@ plan_id: community-prod-hub
 title: Jetstream2 DataHub & Workbench Production Hub
 status: active
 created_at_utc: 2026-05-13T01:12:03Z
-updated_at_utc: 2026-05-13T01:36:58Z
+updated_at_utc: 2026-05-13T01:43:18Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -175,6 +175,10 @@ Validation/Evidence:
   selected.
 - Production pods are running: `autohttps`, `binderhub`, `docker-api`, `hub`,
   `proxy`, `user-placeholder`, and both `user-scheduler` pods.
+- Browser automation is blocked in this shell because `node` is unavailable for
+  `browser-tools`, and the only DevTools endpoint is Logseq, which does not
+  support creating new browser targets. Operator ACCESS login/spawn validation
+  remains pending.
 
 ### Part 4: GitOps Handoff
 Goal: Add production GitOps only after direct-Helm production acceptance.
@@ -203,6 +207,7 @@ Validation/Evidence:
 - 2026-05-13T01:31:22Z | created production Manila share, CephX access, and static storage manifests; applied prod namespace, PVs, Ceph secret, and homes PVC | status=active | evidence=homes PVC Bound; DB PV Available and waiting for Helm-created `hub-db-dir` PVC
 - 2026-05-13T01:31:29Z | added direct-Helm HTTP bootstrap overlay for prod LoadBalancer allocation | status=active | evidence=bootstrap render passed image-source validation and has no `autohttps` objects
 - 2026-05-13T01:36:58Z | deployed production hub, updated DNS, enabled HTTPS, and verified CILogon redirect | status=active | evidence=Helm revision `2` deployed; both PVCs Bound; DNS resolves to `149.165.152.67`; HTTPS and OAuth redirect work
+- 2026-05-13T01:43:18Z | requested operator ACCESS login/spawn validation and monitored for singleuser pods | status=blocked | evidence=no `component=singleuser-server` pods appeared during 24 checks over roughly 2 minutes
 
 ## Validation
 Planned commands:
