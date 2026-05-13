@@ -4,7 +4,7 @@ plan_id: community-prod-hub
 title: Jetstream2 DataHub & Workbench Production Hub
 status: active
 created_at_utc: 2026-05-13T01:12:03Z
-updated_at_utc: 2026-05-13T02:09:51Z
+updated_at_utc: 2026-05-13T02:55:12Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -43,7 +43,7 @@ ArgoCD application yet.
 - [x] `hub.jetstream-cloud.org` points to the production LoadBalancer IP.
 - [x] HTTPS and CILogon redirect work for production.
 - [x] Allowlisted ACCESS user logs in and spawns CPU profile in production.
-- [ ] OpenCode and custom image/BinderHub paths are validated in production.
+- [x] OpenCode and custom image/BinderHub paths are validated in production.
 - [ ] GitOps production app is added only after direct-Helm production acceptance.
 - [ ] MR description/comment Markdown is rendered through GitLab before create/update.
 
@@ -155,7 +155,7 @@ Steps:
 - [x] Update DNS target for `hub.jetstream-cloud.org`.
 - [x] Verify HTTP redirect, HTTPS, and CILogon redirect.
 - [x] Verify allowlisted ACCESS login and CPU spawn.
-- [ ] Verify OpenCode and custom image/BinderHub paths.
+- [x] Verify OpenCode and custom image/BinderHub paths.
 
 Validation/Evidence:
 - `prod-helm-bootstrap.yaml` disables chart HTTPS only for initial
@@ -187,6 +187,40 @@ Validation/Evidence:
   per-user `subPath` values.
 - Recent events show the CephFS home volume attached and notebook containers
   started without current spawn errors.
+- OpenCode API spawn for `lenacoke@access-ci.org` created pod
+  `jupyter-lenacoke-access-ci-org---26f326a3`; pod was `Running` and `Ready`.
+- OpenCode pod used image
+  `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode@sha256:3c53048098cb3a2acd02f75b2fa65ed8a53cd610c40694b819f0d57f5e492f9f`,
+  label `community-profile=opencode`, `user-cpu` node group, and static home
+  PVC `community-jhub-user-homes`.
+- OpenCode pod endpoint `http://127.0.0.1:7681/` returned `200` and contained
+  terminal/ttyd content.
+- Custom-image API spawn for `nsmith1@access-ci.org` created pod
+  `jupyter-nsmith1-access-ci-org---3a987bb0`; pod was `Running` and `Ready`.
+- Custom-image pod used `quay.io/jupyter/minimal-notebook:python-3.13.12`,
+  `user-cpu` node group, and static home PVC `community-jhub-user-homes`.
+- BinderHub smoke fixture branch `feat/community-binderhub-smoke` was pushed to
+  `hubs/imgs`; GitLab MR
+  https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/-/merge_requests/6
+  is open for the fixture.
+- GitLab Markdown rendering was verified before creating the smoke fixture MR.
+- BinderHub direct build used provider `gl`, repo
+  `jetstream-cloud/jetstream2/eot/hubs/imgs`, ref
+  `feat/community-binderhub-smoke`, and commit `cfdf14e`.
+- BinderHub built from `quay.io/jupyter/minimal-notebook:python-3.13.12`,
+  pushed to
+  `registry-community-build.registry-community-build.svc.cluster.local/community/build-jetstream-5f-2dcloud-2djetstream2-2deot-2dhubs-2dimgs-aff26b:cfdf14e62762515fab7e495b3787421b56f15f1833db363d51db6276718786ae`,
+  and launched pod `jupyter-jetstream-cloud-2-eot-hubs-imgs-tv9wje64`.
+- BinderHub-launched pod was `Running` and `Ready`, used the built registry
+  image, mounted static home PVC `community-jhub-user-homes`, and contained
+  marker file `/usr/local/share/community-binderhub-smoke.txt`.
+- Cleanup stopped only validation servers for `lenacoke@access-ci.org`,
+  `nsmith1@access-ci.org`, and `jetstream-cloud-2-eot-hubs-imgs-tv9wje64`.
+  Active production user pods for `julianp` and `zegraber` remained running.
+- Product gap: BinderHub supports GitLab provider `gl`, but the current
+  `jupyterhub-fancy-profiles` image-build UI hardcodes GitHub provider `gh`.
+  The GitLab smoke validates BinderHub service/build/push/launch, not a
+  GitLab-selectable UI flow.
 
 ### Part 4: GitOps Handoff
 Goal: Add production GitOps only after direct-Helm production acceptance.
@@ -217,6 +251,7 @@ Validation/Evidence:
 - 2026-05-13T01:36:58Z | deployed production hub, updated DNS, enabled HTTPS, and verified CILogon redirect | status=active | evidence=Helm revision `2` deployed; both PVCs Bound; DNS resolves to `149.165.152.67`; HTTPS and OAuth redirect work
 - 2026-05-13T01:43:18Z | requested operator ACCESS login/spawn validation and monitored for singleuser pods | status=blocked | evidence=no `component=singleuser-server` pods appeared during 24 checks over roughly 2 minutes
 - 2026-05-13T02:09:51Z | verified operator ACCESS login and CPU profile spawn | status=active | evidence=two production singleuser pods Running/Ready on `user-cpu`; CPU image and static home PVC mount verified
+- 2026-05-13T02:55:12Z | verified production OpenCode, custom image, and BinderHub build paths; opened smoke fixture MR | status=active | evidence=OpenCode ttyd returned `200`; custom image pod Ready; BinderHub built, pushed, and launched registry image; validation servers cleaned up
 
 ## Validation
 Planned commands:
@@ -244,4 +279,5 @@ curl -skI https://hub.jetstream-cloud.org/hub/
   Markdown rendering is verified.
 
 ## Handoff
-Next step is production OpenCode and custom image/BinderHub validation.
+Next step is creating the config MR for review. After that MR merges, add the
+Helm-only GitOps handoff MR.
