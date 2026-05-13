@@ -4,7 +4,7 @@ plan_id: community-prod-hub
 title: Jetstream2 DataHub & Workbench Production Hub
 status: active
 created_at_utc: 2026-05-13T01:12:03Z
-updated_at_utc: 2026-05-13T01:43:18Z
+updated_at_utc: 2026-05-13T02:09:51Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -42,7 +42,7 @@ ArgoCD application yet.
 - [x] Live `community-jhub-prod` deploy succeeds.
 - [x] `hub.jetstream-cloud.org` points to the production LoadBalancer IP.
 - [x] HTTPS and CILogon redirect work for production.
-- [ ] Allowlisted ACCESS user logs in and spawns CPU profile in production.
+- [x] Allowlisted ACCESS user logs in and spawns CPU profile in production.
 - [ ] OpenCode and custom image/BinderHub paths are validated in production.
 - [ ] GitOps production app is added only after direct-Helm production acceptance.
 - [ ] MR description/comment Markdown is rendered through GitLab before create/update.
@@ -154,7 +154,7 @@ Steps:
 - [x] Capture production LoadBalancer IP.
 - [x] Update DNS target for `hub.jetstream-cloud.org`.
 - [x] Verify HTTP redirect, HTTPS, and CILogon redirect.
-- [ ] Verify allowlisted ACCESS login and CPU spawn.
+- [x] Verify allowlisted ACCESS login and CPU spawn.
 - [ ] Verify OpenCode and custom image/BinderHub paths.
 
 Validation/Evidence:
@@ -177,8 +177,16 @@ Validation/Evidence:
   `proxy`, `user-placeholder`, and both `user-scheduler` pods.
 - Browser automation is blocked in this shell because `node` is unavailable for
   `browser-tools`, and the only DevTools endpoint is Logseq, which does not
-  support creating new browser targets. Operator ACCESS login/spawn validation
-  remains pending.
+  support creating new browser targets.
+- Operator confirmed ACCESS login works.
+- Production user pods `jupyter-julianp-access-ci-org---ffd6060c` and
+  `jupyter-zegraber-access-ci-org---f53a2539` are `Running` and `Ready`.
+- User pods run CPU image `quay.io/jupyter/scipy-notebook:python-3.13.12` on
+  the `user-cpu` node group.
+- User pods mount PVC `community-jhub-user-homes` at `/home/jovyan` with
+  per-user `subPath` values.
+- Recent events show the CephFS home volume attached and notebook containers
+  started without current spawn errors.
 
 ### Part 4: GitOps Handoff
 Goal: Add production GitOps only after direct-Helm production acceptance.
@@ -208,6 +216,7 @@ Validation/Evidence:
 - 2026-05-13T01:31:29Z | added direct-Helm HTTP bootstrap overlay for prod LoadBalancer allocation | status=active | evidence=bootstrap render passed image-source validation and has no `autohttps` objects
 - 2026-05-13T01:36:58Z | deployed production hub, updated DNS, enabled HTTPS, and verified CILogon redirect | status=active | evidence=Helm revision `2` deployed; both PVCs Bound; DNS resolves to `149.165.152.67`; HTTPS and OAuth redirect work
 - 2026-05-13T01:43:18Z | requested operator ACCESS login/spawn validation and monitored for singleuser pods | status=blocked | evidence=no `component=singleuser-server` pods appeared during 24 checks over roughly 2 minutes
+- 2026-05-13T02:09:51Z | verified operator ACCESS login and CPU profile spawn | status=active | evidence=two production singleuser pods Running/Ready on `user-cpu`; CPU image and static home PVC mount verified
 
 ## Validation
 Planned commands:
@@ -235,5 +244,4 @@ curl -skI https://hub.jetstream-cloud.org/hub/
   Markdown rendering is verified.
 
 ## Handoff
-Next step is operator browser validation: log in to production with ACCESS,
-spawn the CPU profile, then verify OpenCode and custom image/BinderHub paths.
+Next step is production OpenCode and custom image/BinderHub validation.
