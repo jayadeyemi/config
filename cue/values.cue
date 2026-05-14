@@ -163,7 +163,7 @@ package validate
 					display_name: "OpenCode Environment"
 					kubespawner_override: {
 						image:       #OpenCodeImageRef
-						default_url: "/git-pull?repo=https%3A%2F%2Fgitlab.com%2Fjetstream-cloud%2Fjetstream2%2Feot%2Fhubs%2Fimgs&branch=main&targetPath=imgs&urlpath=opencode%2F%3FtargetPath%3Dimgs"
+						default_url: "/lab/workspaces/opencode"
 						environment?: {
 							OPENCODE_AUTOSTART?: _|_
 							OPENCODE_WORKDIR?:    _|_

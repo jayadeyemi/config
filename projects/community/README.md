@@ -205,22 +205,20 @@ Validation:
 
 ## OpenCode Profile
 
-`hub-test` includes a test-only `OpenCode Environment` profile in
-`values/test.yaml`.
+`hub-test` and `hub` include an `OpenCode Environment` profile in
+`values/test.yaml` and `values/prod.yaml`.
 
 - Image:
-  `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode@sha256:82341d89fb3185eb1e23fcffc280376e7e017f7ed8addb39433f528fac22e911`
+  `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode@sha256:cf71aaf87290528046a9a652d4731c5874580ebf41c2e7104424023df01e1be2`
 - Default URL:
-  `/git-pull?repo=https%3A%2F%2Fgitlab.com%2Fjetstream-cloud%2Fjetstream2%2Feot%2Fhubs%2Fimgs&branch=main&targetPath=imgs&urlpath=opencode%2F%3FtargetPath%3Dimgs`
-- Git pull target: branch `main` of
-  `jetstream-cloud/jetstream2/eot/hubs/imgs` without a trailing `.git`
-- OpenCode workdir: `/home/jovyan/imgs`, selected by `targetPath=imgs`
+  `/lab/workspaces/opencode`
+- Starter repository: none. The profile does not use `nbgitpuller`.
 - Pod label: `community-profile=opencode`
 - Scheduling: `user-cpu` node group
 
-`values/test.yaml` defines the full test `singleuser.profileList` because Helm
-replaces arrays. Keep `CPU Environment` first and default when adding test-only
-profiles.
+`values/test.yaml` and `values/prod.yaml` define the full
+`singleuser.profileList` because Helm replaces arrays. Keep `CPU Environment`
+first and default when adding profile choices.
 
 The profile uses the existing hub-test singleuser egress policy. Do not add a
 resclave-style OpenCode-only Calico policy unless hub-test later narrows
@@ -229,13 +227,13 @@ non-private singleuser egress.
 Smoke test after a live upgrade:
 
 - select `OpenCode Environment`;
-- verify `nbgitpuller` pulls the image repository before OpenCode starts;
-- verify the spawned server opens `/opencode/`;
-- verify `opencode debug skill` discovers the pulled skill fixture;
+- verify the spawned server opens `/lab/workspaces/opencode`;
+- verify the OpenCode tab is visible inside JupyterLab;
+- verify no `imgs` repository is auto-cloned into the user home;
 - verify the user pod image matches the digest above;
 - verify `jhub-test/community-jhub-user-homes` remains `Bound`.
 
-Live OpenCode evidence on 2026-05-06:
+Historical OpenCode evidence on 2026-05-06:
 
 - Helm release `community-jhub-test` runs at revision `6`.
 - Dummy-auth spawn created `jupyter-admin` with image digest above.
