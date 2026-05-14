@@ -99,7 +99,7 @@ singleuser:
     - display_name: DevOps Environment
       description: OpenCode plus OpenStack and Kubernetes support tools. Uses 1-2 CPU, 4-8G memory, and the user-cpu node group.
       kubespawner_override:
-        image: registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/opencode-devops@sha256:959986fd7fd520100e855d4029ecacb3f3490cd95d94cd7a493d5cc0b8667b2b
+        image: registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/opencode-devops@sha256:55e14ef278f104971b3edd88b613b8571a5615b548d7fc9bcb7dd4ef9c5be780
         image_pull_policy: IfNotPresent
         default_url: /lab/workspaces/opencode
         cpu_guarantee: 1

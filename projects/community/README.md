@@ -257,7 +257,7 @@ The cards are:
 | Profile | Image | Pod label |
 | --- | --- | --- |
 | `OpenCode Environment` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode@sha256:b16477b9f87dade0304bb19040a33aa6838c0a62692acf3956600acc6bc7a12d` | `community-profile=opencode` |
-| `DevOps Environment` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/opencode-devops@sha256:959986fd7fd520100e855d4029ecacb3f3490cd95d94cd7a493d5cc0b8667b2b` | `community-profile=opencode-devops` |
+| `DevOps Environment` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/opencode-devops@sha256:55e14ef278f104971b3edd88b613b8571a5615b548d7fc9bcb7dd4ef9c5be780` | `community-profile=opencode-devops` |
 | `AI-Unlocked 26 Environment` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26@sha256:7aa85114ca58d021e5eb5fa7f00a77710aa635958644b6e7bf373bfbe50d0a2b` | `community-profile=ai-unlocked-26` |
 
 Each profile uses:
@@ -290,6 +290,20 @@ Smoke test after a live upgrade:
 - verify no `imgs` repository is auto-cloned into the user home;
 - verify the user pod image matches the configured digest;
 - verify `jhub-test/community-jhub-user-homes` remains `Bound`.
+
+Automated profile smoke test:
+
+```bash
+KUBECONFIG=/path/to/community-hub.kubeconfig \
+  scripts/community-profile-e2e.py \
+  --hub-url https://hub.jetstream-cloud.org \
+  --namespace jhub-prod
+```
+
+Use `--hub-url https://hub-test.jetstream-cloud.org --namespace jhub-test` for
+the test hub. The script uses the live Hub API token in the `hub` Secret,
+spawns synthetic `community-e2e-*` users, checks each profile pod, and cleans
+up users after each check.
 
 Historical OpenCode evidence on 2026-05-06:
 
