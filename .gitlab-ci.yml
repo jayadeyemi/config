@@ -15,6 +15,11 @@ image_source_validation:
   image: ghcr.io/astral-sh/uv:python3.12-bookworm-slim@sha256:5d275ca5f0da33c3368ac8fbb85fafabad023b3b8a7cff39a94ac0baecfd9a50
   script:
   - python3 scripts/validate_image_sources.py projects/community/values/base.yaml projects/community/values/test.yaml projects/community/values/prod.yaml projects/community/values/monitoring.yaml projects/community/values/registry-cache.yaml projects/nairr250532/values/base.yaml projects/nairr250532/values/prod.yaml
+community_hostname_hook_validation:
+  stage: test
+  image: ghcr.io/astral-sh/uv:python3.12-bookworm-slim@sha256:5d275ca5f0da33c3368ac8fbb85fafabad023b3b8a7cff39a94ac0baecfd9a50
+  script:
+  - python3 scripts/validate_community_user_hostname.py
 cue_validation:
   stage: test
   image: quay.io/projectquay/golang:1.25@sha256:4a53e58a2f0ddd77bae0973654d20da7b7e4fd8b7c2807b0644ce0b12105b2f0

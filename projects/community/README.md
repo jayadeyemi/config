@@ -275,6 +275,18 @@ Each profile uses:
 `singleuser.profileList` because Helm replaces arrays. Keep `CPU Environment`
 first and default when adding profile choices.
 
+## User Pod Hostname
+
+User pod metadata names keep the KubeSpawner-managed `jupyter-{user_server}`
+shape. This keeps pod names unique and preserves JupyterHub cleanup behavior.
+
+The Hub sets `pod.spec.hostname` at spawn time from the sanitized JupyterHub
+username, with the `js2-` prefix. For example, `julianp@access-ci.org` becomes
+`js2-julianp-access-ci-org` inside the pod. This shortens terminal prompts
+without exposing auth tokens or changing Kubernetes object names.
+
+Existing user pods keep their old hostname until users restart their server.
+
 `Use existing image` accepts fully-qualified non-Docker Hub image references.
 `Build from Git repository` uses BinderHub and repo2docker to build an image
 from a Git repository before spawn.
@@ -292,6 +304,7 @@ Smoke test after a live upgrade:
 - verify the OpenCode tab is visible inside JupyterLab;
 - verify no `imgs` repository is auto-cloned into the user home;
 - verify the user pod image matches the configured image reference;
+- verify `hostname` inside the user pod returns `js2-<sanitized-username>`;
 - verify `jhub-test/community-jhub-user-homes` remains `Bound`.
 
 Automated profile smoke test:

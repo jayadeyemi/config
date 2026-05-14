@@ -105,6 +105,7 @@ package validate
 			JupyterHub: authenticator_class: "cilogon"
 			...
 		}
+		extraConfig: "20-js2-user-hostname": #NonEmpty
 		...
 	}
 	singleuser: storage: {
