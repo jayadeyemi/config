@@ -254,11 +254,14 @@ The cards are:
 - `Use existing image`
 - `Build from Git repository`
 
-| Profile | Image | Pod label |
-| --- | --- | --- |
-| `OpenCode Environment` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode@sha256:b16477b9f87dade0304bb19040a33aa6838c0a62692acf3956600acc6bc7a12d` | `community-profile=opencode` |
-| `DevOps Environment` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/opencode-devops@sha256:d123f88330f330ec7adcdd06faaa68833568c1b28bc936d22ea6d5119f24c2e5` | `community-profile=opencode-devops` |
-| `AI-Unlocked 26 Environment` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26@sha256:7aa85114ca58d021e5eb5fa7f00a77710aa635958644b6e7bf373bfbe50d0a2b` | `community-profile=ai-unlocked-26` |
+| Profile | Test image | Prod image | Pod label |
+| --- | --- | --- | --- |
+| `OpenCode Environment` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode:latest` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode@sha256:b16477b9f87dade0304bb19040a33aa6838c0a62692acf3956600acc6bc7a12d` | `community-profile=opencode` |
+| `DevOps Environment` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/opencode-devops:latest` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/opencode-devops@sha256:d123f88330f330ec7adcdd06faaa68833568c1b28bc936d22ea6d5119f24c2e5` | `community-profile=opencode-devops` |
+| `AI-Unlocked 26 Environment` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26:latest` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26@sha256:7aa85114ca58d021e5eb5fa7f00a77710aa635958644b6e7bf373bfbe50d0a2b` | `community-profile=ai-unlocked-26` |
+
+`hub-test` uses `:latest` for the Jetstream2-built OpenCode-derived profiles
+and sets `image_pull_policy: Always`. Production stays digest-pinned.
 
 Each profile uses:
 
@@ -288,7 +291,7 @@ Smoke test after a live upgrade:
 - verify the spawned server opens `/lab/workspaces/opencode`;
 - verify the OpenCode tab is visible inside JupyterLab;
 - verify no `imgs` repository is auto-cloned into the user home;
-- verify the user pod image matches the configured digest;
+- verify the user pod image matches the configured image reference;
 - verify `jhub-test/community-jhub-user-homes` remains `Bound`.
 
 Automated profile smoke test:
