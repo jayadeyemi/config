@@ -208,6 +208,16 @@ Validation:
 `hub-test` and `hub` include curated OpenCode-derived profiles in
 `values/test.yaml` and `values/prod.yaml`.
 
+The profile selector uses first-level cards instead of a nested image dropdown.
+The cards are:
+
+- `CPU Environment`
+- `OpenCode Environment`
+- `DevOps Environment`
+- `AI-Unlocked 26 Environment`
+- `Use existing image`
+- `Build from Git repository`
+
 | Profile | Image | Pod label |
 | --- | --- | --- |
 | `OpenCode Environment` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode@sha256:b16477b9f87dade0304bb19040a33aa6838c0a62692acf3956600acc6bc7a12d` | `community-profile=opencode` |
@@ -226,12 +236,18 @@ Each profile uses:
 `singleuser.profileList` because Helm replaces arrays. Keep `CPU Environment`
 first and default when adding profile choices.
 
+`Use existing image` accepts fully-qualified non-Docker Hub image references.
+`Build from Git repository` uses BinderHub and repo2docker to build an image
+from a Git repository before spawn.
+
 The profiles use the existing hub-test singleuser egress policy. Do not add a
 resclave-style profile-specific Calico policy unless hub-test later narrows
 non-private singleuser egress.
 
 Smoke test after a live upgrade:
 
+- verify the profile selector shows the six cards above on desktop and mobile
+  widths;
 - select each curated OpenCode-derived profile;
 - verify the spawned server opens `/lab/workspaces/opencode`;
 - verify the OpenCode tab is visible inside JupyterLab;
@@ -283,15 +299,17 @@ The `hub-test` profile UI offers:
 - `OpenCode Environment`
 - `DevOps Environment`
 - `AI-Unlocked 26 Environment`
-- custom image reference
-- Git repository image build through BinderHub
+- `Use existing image`
+- `Build from Git repository`
 
 Smoke test after a live upgrade:
 
-- build a small public Git repository from the profile UI;
+- select `Build from Git repository` and build a small public Git repository;
 - verify BinderHub creates a build pod in `jhub-test`;
 - verify BinderHub pushes the built image to the build registry;
 - verify the spawned user pod image uses the build registry prefix;
+- select `Use existing image` and spawn from an accessible non-Docker Hub image
+  reference;
 - verify `CPU Environment` and curated OpenCode-derived profiles still spawn;
 - verify `jhub-test/community-jhub-user-homes` remains `Bound`.
 
