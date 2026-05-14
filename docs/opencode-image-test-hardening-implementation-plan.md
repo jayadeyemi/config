@@ -4,7 +4,7 @@ plan_id: opencode-image-test-hardening
 title: Robust OpenCode Image Tests And Clean Admin Retest
 status: done
 created_at_utc: 2026-05-11T23:30:34Z
-updated_at_utc: 2026-05-14T03:03:46Z
+updated_at_utc: 2026-05-14T03:06:15Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -192,6 +192,7 @@ admin home cleaned again with `home_entries_after=0`.
 - 2026-05-11T23:30:34Z | Created plan and started implementation. | status=active | evidence=plan file created
 - 2026-05-11T23:40:14Z | Completed image CI hardening, config CUE validation, config value updates, Docker smoke, Helm render, clean-admin live smoke, and final admin home cleanup. | status=done | evidence=Docker smoke passed; CUE passed; Helm render passed; live clean-home smoke passed; final cleanup `home_entries_after=0`
 - 2026-05-14T03:03:46Z | Rebasing config MR !68 after imgs !7 and !8 merged; refreshed hub-test OpenCode digest to the image published by imgs main pipeline 2523955813. | status=done | evidence=imgs pipeline 2523955813 passed; `opencode:latest` digest `sha256:82341d89fb3185eb1e23fcffc280376e7e017f7ed8addb39433f528fac22e911`
+- 2026-05-14T03:06:15Z | Validated rebased config MR !68 against current `origin/main`. | status=done | evidence=plan doc valid; CUE passed; values image-source validation passed; pinned digest exists; Helm render produced 32 docs; rendered image-source validation passed; `git diff --check` passed
 
 ## Validation
 
@@ -219,6 +220,7 @@ Completed validation:
 - Hardened nbgitpuller Docker smoke passed.
 - Live clean-admin smoke passed.
 - Final admin home cleanup returned `home_entries_after=0`.
+- Rebase refresh validation on 2026-05-14 passed: plan doc validation, `scripts/validate_cue.sh`, `python3 scripts/validate_image_sources.py projects/community/values/test.yaml`, pinned digest manifest inspect, Helm render with rendered image-source validation, and `git diff --check`.
 
 ## Risks
 
