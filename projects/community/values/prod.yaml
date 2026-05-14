@@ -54,110 +54,137 @@ singleuser:
     pullSecrets:
       - registry-community-build-pull
   profileList:
-    - display_name: Choose Your Environment
+    - display_name: CPU Environment
+      description: General-purpose Jupyter SciPy environment. Uses 1-2 CPU, 4-8G memory, and the user-cpu node group.
+      default: true
+      kubespawner_override:
+        image: quay.io/jupyter/scipy-notebook:python-3.13.12
+        image_pull_policy: IfNotPresent
+        cpu_guarantee: 1
+        cpu_limit: 2
+        mem_guarantee: 4G
+        mem_limit: 8G
+        extra_pod_config:
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: capi.stackhpc.com/node-group
+                        operator: In
+                        values:
+                          - user-cpu
+    - display_name: OpenCode Environment
+      description: OpenCode for Jetstream2 models. Uses 1-2 CPU, 4-8G memory, and the user-cpu node group.
+      kubespawner_override:
+        image: registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode@sha256:b16477b9f87dade0304bb19040a33aa6838c0a62692acf3956600acc6bc7a12d
+        image_pull_policy: IfNotPresent
+        default_url: /lab/workspaces/opencode
+        cpu_guarantee: 1
+        cpu_limit: 2
+        mem_guarantee: 4G
+        mem_limit: 8G
+        extra_labels:
+          community-profile: opencode
+        extra_pod_config:
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: capi.stackhpc.com/node-group
+                        operator: In
+                        values:
+                          - user-cpu
+    - display_name: DevOps Environment
+      description: OpenCode plus OpenStack and Kubernetes support tools. Uses 1-2 CPU, 4-8G memory, and the user-cpu node group.
+      kubespawner_override:
+        image: registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/opencode-devops@sha256:959986fd7fd520100e855d4029ecacb3f3490cd95d94cd7a493d5cc0b8667b2b
+        image_pull_policy: IfNotPresent
+        default_url: /lab/workspaces/opencode
+        cpu_guarantee: 1
+        cpu_limit: 2
+        mem_guarantee: 4G
+        mem_limit: 8G
+        extra_labels:
+          community-profile: opencode-devops
+        extra_pod_config:
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: capi.stackhpc.com/node-group
+                        operator: In
+                        values:
+                          - user-cpu
+    - display_name: AI-Unlocked 26 Environment
+      description: OpenCode environment for the AI-Unlocked 26 tutorial workflow. Uses 1-2 CPU, 4-8G memory, and the user-cpu node group.
+      kubespawner_override:
+        image: registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26@sha256:7aa85114ca58d021e5eb5fa7f00a77710aa635958644b6e7bf373bfbe50d0a2b
+        image_pull_policy: IfNotPresent
+        default_url: /lab/workspaces/opencode
+        cpu_guarantee: 1
+        cpu_limit: 2
+        mem_guarantee: 4G
+        mem_limit: 8G
+        extra_labels:
+          community-profile: ai-unlocked-26
+        extra_pod_config:
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: capi.stackhpc.com/node-group
+                        operator: In
+                        values:
+                          - user-cpu
+    - display_name: Use existing image
+      description: Paste an accessible, fully-qualified, non-Docker Hub image reference. Uses 1-2 CPU, 4-8G memory, and the user-cpu node group.
       profile_options:
         image:
           display_name: Image
-          dynamic_image_building:
-            enabled: true
-          choices:
-            cpu:
-              default: true
-              display_name: CPU Environment
-              description: General-purpose CPU environment for the Jetstream2 community hub.
-              kubespawner_override:
-                image: quay.io/jupyter/scipy-notebook:python-3.13.12
-                image_pull_policy: IfNotPresent
-                cpu_guarantee: 1
-                cpu_limit: 2
-                mem_guarantee: 4G
-                mem_limit: 8G
-                extra_pod_config:
-                  affinity:
-                    nodeAffinity:
-                      requiredDuringSchedulingIgnoredDuringExecution:
-                        nodeSelectorTerms:
-                          - matchExpressions:
-                              - key: capi.stackhpc.com/node-group
-                                operator: In
-                                values:
-                                  - user-cpu
-            opencode:
-              display_name: OpenCode Environment
-              description: Browser terminal with OpenCode for Jetstream2 models.
-              kubespawner_override:
-                image: registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode@sha256:b16477b9f87dade0304bb19040a33aa6838c0a62692acf3956600acc6bc7a12d
-                image_pull_policy: IfNotPresent
-                default_url: /lab/workspaces/opencode
-                cpu_guarantee: 1
-                cpu_limit: 2
-                mem_guarantee: 4G
-                mem_limit: 8G
-                extra_labels:
-                  community-profile: opencode
-                extra_pod_config:
-                  affinity:
-                    nodeAffinity:
-                      requiredDuringSchedulingIgnoredDuringExecution:
-                        nodeSelectorTerms:
-                          - matchExpressions:
-                              - key: capi.stackhpc.com/node-group
-                                operator: In
-                                values:
-                                  - user-cpu
-            opencode-devops:
-              display_name: DevOps Environment
-              description: OpenCode plus OpenStack and Kubernetes support tools for Jetstream2 DevOps work.
-              kubespawner_override:
-                image: registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/opencode-devops@sha256:959986fd7fd520100e855d4029ecacb3f3490cd95d94cd7a493d5cc0b8667b2b
-                image_pull_policy: IfNotPresent
-                default_url: /lab/workspaces/opencode
-                cpu_guarantee: 1
-                cpu_limit: 2
-                mem_guarantee: 4G
-                mem_limit: 8G
-                extra_labels:
-                  community-profile: opencode-devops
-                extra_pod_config:
-                  affinity:
-                    nodeAffinity:
-                      requiredDuringSchedulingIgnoredDuringExecution:
-                        nodeSelectorTerms:
-                          - matchExpressions:
-                              - key: capi.stackhpc.com/node-group
-                                operator: In
-                                values:
-                                  - user-cpu
-            ai-unlocked-26:
-              display_name: AI-Unlocked 26 Environment
-              description: OpenCode environment for the AI-Unlocked 26 tutorial workflow.
-              kubespawner_override:
-                image: registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26@sha256:7aa85114ca58d021e5eb5fa7f00a77710aa635958644b6e7bf373bfbe50d0a2b
-                image_pull_policy: IfNotPresent
-                default_url: /lab/workspaces/opencode
-                cpu_guarantee: 1
-                cpu_limit: 2
-                mem_guarantee: 4G
-                mem_limit: 8G
-                extra_labels:
-                  community-profile: ai-unlocked-26
-                extra_pod_config:
-                  affinity:
-                    nodeAffinity:
-                      requiredDuringSchedulingIgnoredDuringExecution:
-                        nodeSelectorTerms:
-                          - matchExpressions:
-                              - key: capi.stackhpc.com/node-group
-                                operator: In
-                                values:
-                                  - user-cpu
+          choices: {}
           unlisted_choice:
             enabled: true
             display_name: Custom image
-            display_name_in_choices: Specify an existing docker image
-            description_in_choices: Use an existing image from an accessible registry.
-            validation_regex: ^.+:.+$
-            validation_message: Must be an image reference of form <image>:<tag>
+            display_name_in_choices: Specify an existing image
+            description_in_choices: Use an existing image from an accessible non-Docker Hub registry.
+            validation_regex: ^(?!(docker\.io|index\.docker\.io|registry-1\.docker\.io)/)[^/]+[.:][^/]*/.+:.+$
+            validation_message: Must be a fully-qualified non-Docker Hub image reference of form <registry>/<image>:<tag>
+            kubespawner_override:
+              image: "{value}"
+              image_pull_policy: IfNotPresent
+              cpu_guarantee: 1
+              cpu_limit: 2
+              mem_guarantee: 4G
+              mem_limit: 8G
+              extra_pod_config:
+                affinity:
+                  nodeAffinity:
+                    requiredDuringSchedulingIgnoredDuringExecution:
+                      nodeSelectorTerms:
+                        - matchExpressions:
+                            - key: capi.stackhpc.com/node-group
+                              operator: In
+                              values:
+                                - user-cpu
+    - display_name: Build from Git repository
+      description: Build a repo2docker image from a Git repository with BinderHub. Uses 1-2 CPU, 4-8G memory, and the user-cpu node group.
+      profile_options:
+        image:
+          display_name: Git repository image
+          dynamic_image_building:
+            enabled: true
+          choices: {}
+          unlisted_choice:
+            enabled: true
+            display_name: Built image
+            display_name_in_choices: Use BinderHub build output
+            description_in_choices: Launch the image produced by the Git repository build.
+            validation_regex: ^(?!(docker\.io|index\.docker\.io|registry-1\.docker\.io)/)[^/]+[.:][^/]*/.+:.+$
+            validation_message: Must be a fully-qualified non-Docker Hub image reference of form <registry>/<image>:<tag>
             kubespawner_override:
               image: "{value}"
               image_pull_policy: IfNotPresent
