@@ -2,7 +2,7 @@
 
 Work item: https://gitlab.com/jetstream-cloud/jetstream2/project-management/-/work_items/272
 
-Last updated: 2026-05-13
+Last updated: 2026-05-14
 
 ## Decisions
 - [x] Target deployment is a new Community Hub Magnum cluster in the Ancillary OpenStack project.
@@ -26,7 +26,8 @@ Last updated: 2026-05-13
 - [x] Use a temporary in-cluster registry cache for this hub until the Jetstream2 container image registry is ready to consume.
 - [x] Treat the Jetstream2 container image registry as the future integration target, not as part of this tranche.
 - [x] Ban Docker Hub image sources, unqualified image names, and `:latest` tags in new registry-cache manifests.
-- [x] Deploy `hub-test` with direct Helm until the JupyterHub path is stable enough for GitOps.
+- [x] Used direct Helm for early `hub-test` rollout until the JupyterHub path was stable enough for GitOps.
+- [x] Add a GitOps-managed `community-jhub-test` app after ACCESS, static homes, and image-building paths are accepted.
 - [x] Use Dummy auth for the first `hub-test` smoke.
 - [x] Use a static Cinder-backed PV for the first `hub-test` Hub DB PVC.
 

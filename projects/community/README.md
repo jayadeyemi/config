@@ -4,9 +4,10 @@ This directory contains the initial JupyterHub values scaffold for the
 Jetstream2 DataHub & Workbench. JupyterHub is the implementation substrate;
 the user-facing service name is `Jetstream2 DataHub & Workbench`.
 
-The ACCESS-backed `hub-test` path is deployed with direct Helm. OAuth and
-runtime secret values come from encrypted overlays. Non-secret allow/admin users
-come from normal values.
+The ACCESS-backed `hub-test` path is GitOps-managed after the matching GitOps
+MR is merged. Direct Helm remains the emergency override path. OAuth and runtime
+secret values come from encrypted overlays. Non-secret allow/admin users come
+from normal values.
 
 ## Helm Chart
 
@@ -140,10 +141,45 @@ helm template community-monitoring prometheus-community/kube-prometheus-stack \
   --values /tmp/community-monitoring-secret.yaml
 ```
 
-## Temporary Helm Smoke
+## GitOps And Manual Override
 
-Deploy `hub-test` with direct Helm until the JupyterHub path is stable enough
-for GitOps. The smoke overlay uses:
+`community-jhub-test` is owned by the Argo CD `Application` of the same name
+in the GitOps repo. It deploys from config `main` into namespace `jhub-test`
+with the same ACCESS-backed value stack used above.
+
+The `Application` has automated sync with `prune: true` and no `selfHeal`.
+Manual Helm changes can hold while the config revision is unchanged. A later
+commit to config `main` can reconcile `hub-test` back to Git.
+
+Use this direct Helm command only for an urgent override:
+
+```bash
+tmpdir="$(mktemp -d)"
+trap 'rm -rf "$tmpdir"' EXIT
+sops -d projects/community/secrets/test-access.sops.yaml > "$tmpdir/test-access-secret.yaml"
+sops -d projects/community/secrets/binderhub-hub-service-token.values.sops.yaml > "$tmpdir/binder-service-token.yaml"
+helm upgrade --install community-jhub-test jupyterhub/jupyterhub \
+  --version 4.3.4 \
+  --namespace jhub-test \
+  --create-namespace \
+  --values projects/community/values/base.yaml \
+  --values projects/community/values/test.yaml \
+  --values projects/community/values/test-static-homes.yaml \
+  --values projects/community/values/test-access.yaml \
+  --values "$tmpdir/binder-service-token.yaml" \
+  --values "$tmpdir/test-access-secret.yaml" \
+  --wait \
+  --timeout 10m
+```
+
+If the override should persist, commit the same values change to config `main`
+before another config change lands. If the override is temporary, let the next
+config `main` commit reconcile it.
+
+## Historical Helm Smoke
+
+The first `hub-test` smoke used direct Helm before the ACCESS-backed GitOps
+path. The smoke overlay uses:
 
 - Dummy auth with one admin and allowed test user.
 - `proxy.https.enabled=false` for LoadBalancer-IP HTTP smoke.
@@ -163,7 +199,7 @@ Do not run or repeat the live Helm install until these checks pass:
 - rendered manifests pass `scripts/validate_image_sources.py`;
 - rendered manifests contain only the Hub DB PVC.
 
-Current live smoke evidence:
+Historical smoke evidence:
 
 - Helm release `community-jhub-test` is deployed in namespace `jhub-test`.
 - Service `proxy-public` has LoadBalancer IP `149.165.172.255`.
