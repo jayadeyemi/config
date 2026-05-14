@@ -203,40 +203,47 @@ Validation:
 - `curl -I https://hub-test.jetstream-cloud.org/hub/login` succeeds without
   `-k`.
 
-## OpenCode Profile
+## Curated OpenCode Profiles
 
-`hub-test` and `hub` include an `OpenCode Environment` profile in
+`hub-test` and `hub` include curated OpenCode-derived profiles in
 `values/test.yaml` and `values/prod.yaml`.
 
-- Image:
-  `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode@sha256:cf71aaf87290528046a9a652d4731c5874580ebf41c2e7104424023df01e1be2`
-- Default URL:
-  `/lab/workspaces/opencode`
-- Starter repository: none. The profile does not use `nbgitpuller`.
-- Pod label: `community-profile=opencode`
+| Profile | Image | Pod label |
+| --- | --- | --- |
+| `OpenCode Environment` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode@sha256:a2256ee88ed70872a812b3317ff13f40a0a3287d2dc7044b2d7159b547226380` | `community-profile=opencode` |
+| `DevOps Environment` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/opencode-devops@sha256:82804f7c5b4c13e4138d3da5a2170ba0af23da22cc16bd0e533ffa29634dae17` | `community-profile=opencode-devops` |
+| `AI-Unlocked 26 Environment` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26@sha256:459c05528af83343d3748d0ae77709aea871c5dce11b0df986ad673b8ab38c10` | `community-profile=ai-unlocked-26` |
+
+Each profile uses:
+
+- Default URL: `/lab/workspaces/opencode`
+- Starter repository: none. These profiles do not use `nbgitpuller`.
 - Scheduling: `user-cpu` node group
+- Resources: `1` guaranteed CPU, `2` CPU limit, `4G` guaranteed memory, `8G`
+  memory limit
 
 `values/test.yaml` and `values/prod.yaml` define the full
 `singleuser.profileList` because Helm replaces arrays. Keep `CPU Environment`
 first and default when adding profile choices.
 
-The profile uses the existing hub-test singleuser egress policy. Do not add a
-resclave-style OpenCode-only Calico policy unless hub-test later narrows
+The profiles use the existing hub-test singleuser egress policy. Do not add a
+resclave-style profile-specific Calico policy unless hub-test later narrows
 non-private singleuser egress.
 
 Smoke test after a live upgrade:
 
-- select `OpenCode Environment`;
+- select each curated OpenCode-derived profile;
 - verify the spawned server opens `/lab/workspaces/opencode`;
 - verify the OpenCode tab is visible inside JupyterLab;
 - verify no `imgs` repository is auto-cloned into the user home;
-- verify the user pod image matches the digest above;
+- verify the user pod image matches the configured digest;
 - verify `jhub-test/community-jhub-user-homes` remains `Bound`.
 
 Historical OpenCode evidence on 2026-05-06:
 
 - Helm release `community-jhub-test` runs at revision `6`.
-- Dummy-auth spawn created `jupyter-admin` with image digest above.
+- Dummy-auth spawn created `jupyter-admin` with the then-current OpenCode
+  image digest.
 - The pod had label `community-profile=opencode` and ran on the `user-cpu`
   node group.
 - https://hub-test.jetstream-cloud.org/user/admin/proxy/7681/ returned `200`
@@ -274,6 +281,8 @@ The `hub-test` profile UI offers:
 
 - `CPU Environment`
 - `OpenCode Environment`
+- `DevOps Environment`
+- `AI-Unlocked 26 Environment`
 - custom image reference
 - Git repository image build through BinderHub
 
@@ -281,9 +290,9 @@ Smoke test after a live upgrade:
 
 - build a small public Git repository from the profile UI;
 - verify BinderHub creates a build pod in `jhub-test`;
-- verify the built image is pushed to the build registry;
+- verify BinderHub pushes the built image to the build registry;
 - verify the spawned user pod image uses the build registry prefix;
-- verify `CPU Environment` and `OpenCode Environment` still spawn;
+- verify `CPU Environment` and curated OpenCode-derived profiles still spawn;
 - verify `jhub-test/community-jhub-user-homes` remains `Bound`.
 
 ## Required Before Deployment

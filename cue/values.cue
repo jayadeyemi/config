@@ -151,25 +151,66 @@ package validate
 	...
 }
 
-#OpenCodeImageRef: string & =~"^registry\\.gitlab\\.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode@sha256:[a-f0-9]{64}$"
+#OpenCodeImageRef:       string & =~"^registry\\.gitlab\\.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode@sha256:[a-f0-9]{64}$"
+#OpenCodeDevOpsImageRef: string & =~"^registry\\.gitlab\\.com/jetstream-cloud/jetstream2/eot/hubs/images/opencode-devops@sha256:[a-f0-9]{64}$"
+#AIUnlocked26ImageRef:   string & =~"^registry\\.gitlab\\.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26@sha256:[a-f0-9]{64}$"
 
-#CommunityTestValues: #CommunityEnvValues & {
+#CommunityOpenCodeDerivedProfile: {
+	kubespawner_override: {
+		image_pull_policy: "IfNotPresent"
+		default_url:        "/lab/workspaces/opencode"
+		cpu_guarantee:     1
+		cpu_limit:         2
+		mem_guarantee:     "4G"
+		mem_limit:         "8G"
+		extra_pod_config: affinity: nodeAffinity: requiredDuringSchedulingIgnoredDuringExecution: nodeSelectorTerms: [{
+			matchExpressions: [{
+				key:      "capi.stackhpc.com/node-group"
+				operator: "In"
+				values: ["user-cpu"]
+				...
+			}, ...]
+			...
+		}, ...]
+		...
+	}
+	...
+}
+
+#CommunityProfileValues: #CommunityEnvValues & {
 	singleuser: profileList: [{
 		display_name: "Choose Your Environment"
 		profile_options: image: {
 			display_name: "Image"
 			choices: {
-				opencode: {
+				opencode: #CommunityOpenCodeDerivedProfile & {
 					display_name: "OpenCode Environment"
 					kubespawner_override: {
 						image:       #OpenCodeImageRef
-						default_url: "/lab/workspaces/opencode"
 						environment?: {
 							OPENCODE_AUTOSTART?: _|_
 							OPENCODE_WORKDIR?:    _|_
 							...
 						}
 						extra_labels: "community-profile": "opencode"
+						...
+					}
+					...
+				}
+				"opencode-devops": #CommunityOpenCodeDerivedProfile & {
+					display_name: "DevOps Environment"
+					kubespawner_override: {
+						image:        #OpenCodeDevOpsImageRef
+						extra_labels: "community-profile": "opencode-devops"
+						...
+					}
+					...
+				}
+				"ai-unlocked-26": #CommunityOpenCodeDerivedProfile & {
+					display_name: "AI-Unlocked 26 Environment"
+					kubespawner_override: {
+						image:        #AIUnlocked26ImageRef
+						extra_labels: "community-profile": "ai-unlocked-26"
 						...
 					}
 					...
@@ -182,6 +223,8 @@ package validate
 	}, ...]
 	...
 }
+
+#CommunityTestValues: #CommunityProfileValues
 
 #CommunitySmokeValues: {
 	hub: {
