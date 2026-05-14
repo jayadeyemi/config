@@ -86,9 +86,9 @@ singleuser:
               display_name: OpenCode Environment
               description: Browser terminal with OpenCode for Jetstream2 models.
               kubespawner_override:
-                image: registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode@sha256:82341d89fb3185eb1e23fcffc280376e7e017f7ed8addb39433f528fac22e911
+                image: registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode@sha256:cf71aaf87290528046a9a652d4731c5874580ebf41c2e7104424023df01e1be2
                 image_pull_policy: IfNotPresent
-                default_url: /git-pull?repo=https%3A%2F%2Fgitlab.com%2Fjetstream-cloud%2Fjetstream2%2Feot%2Fhubs%2Fimgs&branch=main&targetPath=imgs&urlpath=opencode%2F%3FtargetPath%3Dimgs
+                default_url: /lab/workspaces/opencode
                 cpu_guarantee: 1
                 cpu_limit: 2
                 mem_guarantee: 4G
