@@ -210,9 +210,9 @@ Validation:
 
 | Profile | Image | Pod label |
 | --- | --- | --- |
-| `OpenCode Environment` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode@sha256:a2256ee88ed70872a812b3317ff13f40a0a3287d2dc7044b2d7159b547226380` | `community-profile=opencode` |
-| `DevOps Environment` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/opencode-devops@sha256:82804f7c5b4c13e4138d3da5a2170ba0af23da22cc16bd0e533ffa29634dae17` | `community-profile=opencode-devops` |
-| `AI-Unlocked 26 Environment` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26@sha256:459c05528af83343d3748d0ae77709aea871c5dce11b0df986ad673b8ab38c10` | `community-profile=ai-unlocked-26` |
+| `OpenCode Environment` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode@sha256:b16477b9f87dade0304bb19040a33aa6838c0a62692acf3956600acc6bc7a12d` | `community-profile=opencode` |
+| `DevOps Environment` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/opencode-devops@sha256:959986fd7fd520100e855d4029ecacb3f3490cd95d94cd7a493d5cc0b8667b2b` | `community-profile=opencode-devops` |
+| `AI-Unlocked 26 Environment` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26@sha256:7aa85114ca58d021e5eb5fa7f00a77710aa635958644b6e7bf373bfbe50d0a2b` | `community-profile=ai-unlocked-26` |
 
 Each profile uses:
 
