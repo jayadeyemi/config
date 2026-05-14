@@ -257,7 +257,7 @@ The cards are:
 | Profile | Image | Pod label |
 | --- | --- | --- |
 | `OpenCode Environment` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode@sha256:b16477b9f87dade0304bb19040a33aa6838c0a62692acf3956600acc6bc7a12d` | `community-profile=opencode` |
-| `DevOps Environment` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/opencode-devops@sha256:55e14ef278f104971b3edd88b613b8571a5615b548d7fc9bcb7dd4ef9c5be780` | `community-profile=opencode-devops` |
+| `DevOps Environment` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/opencode-devops@sha256:d123f88330f330ec7adcdd06faaa68833568c1b28bc936d22ea6d5119f24c2e5` | `community-profile=opencode-devops` |
 | `AI-Unlocked 26 Environment` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26@sha256:7aa85114ca58d021e5eb5fa7f00a77710aa635958644b6e7bf373bfbe50d0a2b` | `community-profile=ai-unlocked-26` |
 
 Each profile uses:
