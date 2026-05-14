@@ -25,6 +25,77 @@ hub:
             username_claim: eppn
     JupyterHub:
       authenticator_class: cilogon
+  extraConfig:
+    20-js2-user-hostname: |
+      import hashlib
+      import re
+
+      HOSTNAME_PREFIX = "js2-"
+      HOSTNAME_MAX_LEN = 63
+      HOSTNAME_HASH_LEN = 8
+      AUTH_STATE_IDENTITY_KEYS = (
+          "eppn",
+          "preferred_username",
+          "email",
+          "sub",
+      )
+
+      def _first_auth_state_value(value, key):
+          if isinstance(value, dict):
+              candidate = value.get(key)
+              if isinstance(candidate, str) and candidate.strip():
+                  return candidate
+              for child in value.values():
+                  candidate = _first_auth_state_value(child, key)
+                  if candidate:
+                      return candidate
+          elif isinstance(value, (list, tuple)):
+              for child in value:
+                  candidate = _first_auth_state_value(child, key)
+                  if candidate:
+                      return candidate
+          return None
+
+      async def _auth_state_identity(spawner):
+          user = getattr(spawner, "user", None)
+          get_auth_state = getattr(user, "get_auth_state", None)
+          if get_auth_state is None:
+              return None
+
+          try:
+              auth_state = await get_auth_state()
+          except Exception:
+              return None
+
+          for key in AUTH_STATE_IDENTITY_KEYS:
+              candidate = _first_auth_state_value(auth_state, key)
+              if candidate:
+                  return candidate
+          return None
+
+      def _safe_hostname(value):
+          slug = re.sub(r"[^a-z0-9]+", "-", str(value).lower())
+          slug = re.sub(r"-+", "-", slug).strip("-") or "user"
+          hostname = f"{HOSTNAME_PREFIX}{slug}"
+          if len(hostname) <= HOSTNAME_MAX_LEN:
+              return hostname
+
+          digest = hashlib.sha1(hostname.encode("utf-8")).hexdigest()[
+              :HOSTNAME_HASH_LEN
+          ]
+          prefix_len = HOSTNAME_MAX_LEN - HOSTNAME_HASH_LEN - 1
+          return f"{hostname[:prefix_len].rstrip('-')}-{digest}"
+
+      async def _js2_user_hostname_hook(spawner, pod):
+          user = getattr(spawner, "user", None)
+          identity = getattr(user, "name", None)
+          if not isinstance(identity, str) or not identity.strip():
+              identity = await _auth_state_identity(spawner)
+
+          pod.spec.hostname = _safe_hostname(identity or "user")
+          return pod
+
+      c.KubeSpawner.modify_pod_hook = _js2_user_hostname_hook
   nodeSelector:
     capi.stackhpc.com/node-group: default-worker
 
