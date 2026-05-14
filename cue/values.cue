@@ -18,7 +18,7 @@ package validate
 #SafeProfile: {
 	display_name: string
 	kubespawner_override?: {
-		image?: #ImageRef
+		image?: #ImageRef | #Js2CommunityLatestImageRef
 		...
 	}
 	...
@@ -155,8 +155,14 @@ package validate
 #OpenCodeDevOpsImageRef: string & =~"^registry\\.gitlab\\.com/jetstream-cloud/jetstream2/eot/hubs/images/opencode-devops@sha256:[a-f0-9]{64}$"
 #AIUnlocked26ImageRef:   string & =~"^registry\\.gitlab\\.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26@sha256:[a-f0-9]{64}$"
 
+#OpenCodeLatestImageRef:       "registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode:latest"
+#OpenCodeDevOpsLatestImageRef: "registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/opencode-devops:latest"
+#AIUnlocked26LatestImageRef:   "registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26:latest"
+
+#Js2CommunityLatestImageRef: #OpenCodeLatestImageRef | #OpenCodeDevOpsLatestImageRef | #AIUnlocked26LatestImageRef
+
 #CommunityUserCpuOverride: {
-	image_pull_policy: "IfNotPresent"
+	image_pull_policy: "IfNotPresent" | "Always"
 	cpu_guarantee:     1
 	cpu_limit:         2
 	mem_guarantee:     "4G"
@@ -173,10 +179,18 @@ package validate
 	...
 }
 
+#CommunityIfNotPresentUserCpuOverride: #CommunityUserCpuOverride & {
+	image_pull_policy: "IfNotPresent"
+}
+
+#CommunityAlwaysUserCpuOverride: #CommunityUserCpuOverride & {
+	image_pull_policy: "Always"
+}
+
 #CommunityCpuProfile: {
 	display_name: "CPU Environment"
 	default:      true
-	kubespawner_override: #CommunityUserCpuOverride & {
+	kubespawner_override: #CommunityIfNotPresentUserCpuOverride & {
 		image: "quay.io/jupyter/scipy-notebook:python-3.13.12"
 	}
 	...
@@ -204,7 +218,7 @@ package validate
 			enabled:                 true
 			display_name:            "Custom image"
 			display_name_in_choices: "Specify an existing image"
-			kubespawner_override: #CommunityUserCpuOverride & {
+			kubespawner_override: #CommunityIfNotPresentUserCpuOverride & {
 				image: "{value}"
 			}
 			...
@@ -224,7 +238,7 @@ package validate
 			enabled:                 true
 			display_name:            "Built image"
 			display_name_in_choices: "Use BinderHub build output"
-			kubespawner_override: #CommunityUserCpuOverride & {
+			kubespawner_override: #CommunityIfNotPresentUserCpuOverride & {
 				image: "{value}"
 			}
 			...
@@ -234,13 +248,14 @@ package validate
 	...
 }
 
-#CommunityProfileValues: #CommunityEnvValues & {
+#CommunityProdProfileValues: #CommunityEnvValues & {
 	singleuser: profileList: [
 		#CommunityCpuProfile,
 		#CommunityOpenCodeDerivedProfile & {
 			display_name: "OpenCode Environment"
 			kubespawner_override: {
 				image:        #OpenCodeImageRef
+				image_pull_policy: "IfNotPresent"
 				extra_labels: "community-profile": "opencode"
 				...
 			}
@@ -249,6 +264,7 @@ package validate
 			display_name: "DevOps Environment"
 			kubespawner_override: {
 				image:        #OpenCodeDevOpsImageRef
+				image_pull_policy: "IfNotPresent"
 				extra_labels: "community-profile": "opencode-devops"
 				...
 			}
@@ -257,6 +273,7 @@ package validate
 			display_name: "AI-Unlocked 26 Environment"
 			kubespawner_override: {
 				image:        #AIUnlocked26ImageRef
+				image_pull_policy: "IfNotPresent"
 				extra_labels: "community-profile": "ai-unlocked-26"
 				...
 			}
@@ -267,7 +284,41 @@ package validate
 	...
 }
 
-#CommunityTestValues: #CommunityProfileValues
+#CommunityTestProfileValues: #CommunityEnvValues & {
+	singleuser: profileList: [
+		#CommunityCpuProfile,
+		#CommunityOpenCodeDerivedProfile & {
+			display_name: "OpenCode Environment"
+			kubespawner_override: #CommunityAlwaysUserCpuOverride & {
+				image:        #OpenCodeLatestImageRef
+				extra_labels: "community-profile": "opencode"
+				...
+			}
+		},
+		#CommunityOpenCodeDerivedProfile & {
+			display_name: "DevOps Environment"
+			kubespawner_override: #CommunityAlwaysUserCpuOverride & {
+				image:        #OpenCodeDevOpsLatestImageRef
+				extra_labels: "community-profile": "opencode-devops"
+				...
+			}
+		},
+		#CommunityOpenCodeDerivedProfile & {
+			display_name: "AI-Unlocked 26 Environment"
+			kubespawner_override: #CommunityAlwaysUserCpuOverride & {
+				image:        #AIUnlocked26LatestImageRef
+				extra_labels: "community-profile": "ai-unlocked-26"
+				...
+			}
+		},
+		#CommunityCustomImageProfile,
+		#CommunityBuildFromRepoProfile,
+	]
+	...
+}
+
+#CommunityProfileValues: #CommunityProdProfileValues
+#CommunityTestValues:    #CommunityTestProfileValues
 
 #CommunitySmokeValues: {
 	hub: {

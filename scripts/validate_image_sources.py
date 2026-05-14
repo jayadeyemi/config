@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reject Docker Hub, unqualified, and latest-tag image references."""
+"""Reject Docker Hub, unqualified, and unsanctioned latest-tag image references."""
 
 from __future__ import annotations
 
@@ -17,6 +17,11 @@ DOCKER_HUB_PREFIXES = (
 )
 PLACEHOLDER_IMAGES = {
     "{value}",
+}
+ALLOWED_LATEST_IMAGES = {
+    "registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode:latest",
+    "registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/opencode-devops:latest",
+    "registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26:latest",
 }
 
 
@@ -41,7 +46,7 @@ def validate_image(image: str) -> list[str]:
         errors.append("Docker Hub image reference")
     if is_unqualified(image):
         errors.append("unqualified image reference")
-    if uses_latest(image):
+    if uses_latest(image) and image not in ALLOWED_LATEST_IMAGES:
         errors.append("latest tag")
     return errors
 
