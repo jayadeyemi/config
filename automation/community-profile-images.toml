@@ -1,0 +1,23 @@
+[[profiles]]
+key = "opencode"
+display_name = "OpenCode Environment"
+project_path = "jetstream-cloud/jetstream2/eot/hubs/imgs"
+repository = "registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode"
+values_path = "projects/community/values/prod.yaml"
+readme_path = "projects/community/README.md"
+
+[[profiles]]
+key = "opencode-devops"
+display_name = "DevOps Environment"
+project_path = "jetstream-cloud/jetstream2/eot/hubs/images/opencode-devops"
+repository = "registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/opencode-devops"
+values_path = "projects/community/values/prod.yaml"
+readme_path = "projects/community/README.md"
+
+[[profiles]]
+key = "ai-unlocked-26"
+display_name = "AI-Unlocked 26 Environment"
+project_path = "jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26"
+repository = "registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26"
+values_path = "projects/community/values/prod.yaml"
+readme_path = "projects/community/README.md"
