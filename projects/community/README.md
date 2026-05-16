@@ -239,10 +239,10 @@ Validation:
 - `curl -I https://hub-test.jetstream-cloud.org/hub/login` succeeds without
   `-k`.
 
-## Curated OpenCode Profiles
+## Curated Profiles
 
-`hub-test` and `hub` include curated OpenCode-derived profiles in
-`values/test.yaml` and `values/prod.yaml`.
+`hub-test` and `hub` include curated image-backed profiles in `values/test.yaml`
+and `values/prod.yaml`.
 
 The profile selector uses first-level cards instead of a nested image dropdown.
 The cards are:
@@ -251,6 +251,7 @@ The cards are:
 - `OpenCode Environment`
 - `DevOps Environment`
 - `AI-Unlocked 26 Environment`
+- `Marimo Environment`
 - `Use existing image`
 - `Build from Git repository`
 
@@ -259,14 +260,27 @@ The cards are:
 | `OpenCode Environment` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode:latest` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode@sha256:b16477b9f87dade0304bb19040a33aa6838c0a62692acf3956600acc6bc7a12d` | `community-profile=opencode` |
 | `DevOps Environment` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/opencode-devops:latest` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/opencode-devops@sha256:d123f88330f330ec7adcdd06faaa68833568c1b28bc936d22ea6d5119f24c2e5` | `community-profile=opencode-devops` |
 | `AI-Unlocked 26 Environment` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26:latest` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26@sha256:8406651c048ace65244e96fba6b4913c406802ec9476e1415289e4395ce570d9` | `community-profile=ai-unlocked-26` |
+| `Marimo Environment` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/marimo:latest` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/marimo@sha256:6cbebbaed4cf6e0d9aabe2d32af4036fe624de004175a051210ba4ce5d45a5b0` | `community-profile=marimo` |
 
-`hub-test` uses `:latest` for the Jetstream2-built OpenCode-derived profiles
-and sets `image_pull_policy: Always`. Production stays digest-pinned.
+`hub-test` uses `:latest` for the Jetstream2-built curated profiles and sets
+`image_pull_policy: Always`. Production stays digest-pinned.
 
-Each profile uses:
+The OpenCode-derived profiles use:
 
 - Default URL: `/lab/workspaces/opencode`
 - Starter repository: none. These profiles do not use `nbgitpuller`.
+
+The Marimo profile uses:
+
+- Default URL: `/marimo/`
+- Starter repository: none. Use `nbgitpuller` for task-specific repositories.
+- Marimo config: Jetstream2 LLM inference providers in
+  `~/.config/marimo/marimo.toml`
+- Agent Skill: `marimo-pair` in the user home for Codex, OpenCode, and
+  Claude Code
+
+Each curated profile uses:
+
 - Scheduling: `user-cpu` node group
 - Resources: `1` guaranteed CPU, `2` CPU limit, `4G` guaranteed memory, `8G`
   memory limit
@@ -297,11 +311,16 @@ non-private singleuser egress.
 
 Smoke test after a live upgrade:
 
-- verify the profile selector shows the six cards above on desktop and mobile
+- verify the profile selector shows the seven cards above on desktop and mobile
   widths;
 - select each curated OpenCode-derived profile;
 - verify the spawned server opens `/lab/workspaces/opencode`;
 - verify the OpenCode tab is visible inside JupyterLab;
+- select `Marimo Environment`;
+- verify the spawned server opens `/marimo/`;
+- verify `~/.config/marimo/marimo.toml` exists and lists the Jetstream2 LLM
+  inference providers;
+- verify `~/.agents/skills/marimo-pair/SKILL.md` exists;
 - verify no `imgs` repository is auto-cloned into the user home;
 - verify the user pod image matches the configured image reference;
 - verify `hostname` inside the user pod returns `js2-<sanitized-username>`;
@@ -365,6 +384,7 @@ The `hub-test` profile UI offers:
 - `OpenCode Environment`
 - `DevOps Environment`
 - `AI-Unlocked 26 Environment`
+- `Marimo Environment`
 - `Use existing image`
 - `Build from Git repository`
 
@@ -376,7 +396,8 @@ Smoke test after a live upgrade:
 - verify the spawned user pod image uses the build registry prefix;
 - select `Use existing image` and spawn from an accessible non-Docker Hub image
   reference;
-- verify `CPU Environment` and curated OpenCode-derived profiles still spawn;
+- verify `CPU Environment`, `Marimo Environment`, and curated OpenCode-derived
+  profiles still spawn;
 - verify `jhub-test/community-jhub-user-homes` remains `Bound`.
 
 ## Required Before Deployment

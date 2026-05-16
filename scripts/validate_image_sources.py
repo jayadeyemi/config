@@ -22,6 +22,7 @@ ALLOWED_LATEST_IMAGES = {
     "registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode:latest",
     "registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/opencode-devops:latest",
     "registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26:latest",
+    "registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/marimo:latest",
 }
 
 
