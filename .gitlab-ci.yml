@@ -7,6 +7,7 @@
 # See https://docs.gitlab.com/ci/variables/#cicd-variable-precedence
 stages:
 - test
+- automation
 - secret-detection
 variables:
   SECRET_DETECTION_ENABLED: 'true'
@@ -20,6 +21,21 @@ community_hostname_hook_validation:
   image: ghcr.io/astral-sh/uv:python3.12-bookworm-slim@sha256:5d275ca5f0da33c3368ac8fbb85fafabad023b3b8a7cff39a94ac0baecfd9a50
   script:
   - python3 scripts/validate_community_user_hostname.py
+community_profile_image_automation_validation:
+  stage: test
+  image: ghcr.io/astral-sh/uv:python3.12-bookworm-slim@sha256:5d275ca5f0da33c3368ac8fbb85fafabad023b3b8a7cff39a94ac0baecfd9a50
+  rules:
+  - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    changes:
+    - .gitlab-ci.yml
+    - automation/community-profile-images.toml
+    - scripts/check_community_profile_images.py
+    - scripts/test_check_community_profile_images.py
+  - if: '$CI_PIPELINE_SOURCE == "schedule" && $CHECK_COMMUNITY_PROFILE_IMAGES == "true"'
+  - if: '$CI_PIPELINE_SOURCE == "web" && $CHECK_COMMUNITY_PROFILE_IMAGES == "true"'
+  script:
+  - python3 -m py_compile scripts/check_community_profile_images.py scripts/test_check_community_profile_images.py
+  - python3 scripts/test_check_community_profile_images.py
 cue_validation:
   stage: test
   image: quay.io/projectquay/golang:1.25@sha256:4a53e58a2f0ddd77bae0973654d20da7b7e4fd8b7c2807b0644ce0b12105b2f0
@@ -32,6 +48,14 @@ cue_validation:
   - export PATH="$CI_PROJECT_DIR/.bin:$PATH"
   - cue version
   - scripts/validate_cue.sh
+check_community_profile_images:
+  stage: automation
+  image: ghcr.io/astral-sh/uv:python3.12-bookworm-slim@sha256:5d275ca5f0da33c3368ac8fbb85fafabad023b3b8a7cff39a94ac0baecfd9a50
+  rules:
+  - if: '$CI_PIPELINE_SOURCE == "schedule" && $CHECK_COMMUNITY_PROFILE_IMAGES == "true"'
+  - if: '$CI_PIPELINE_SOURCE == "web" && $CHECK_COMMUNITY_PROFILE_IMAGES == "true"'
+  script:
+  - python3 scripts/check_community_profile_images.py
 secret_detection:
   stage: secret-detection
 include:
