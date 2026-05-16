@@ -143,7 +143,7 @@ singleuser:
     - display_name: Marimo Environment
       description: Marimo notebook environment with Jetstream2 LLM inference and marimo-pair. Uses 1-2 CPU, 4-8G memory, and the user-cpu node group.
       kubespawner_override:
-        image: registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/marimo@sha256:a50b8d4a3441e2064252090ab3770b76fb5ca12da26f459b718d62f77c033458
+        image: registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/marimo@sha256:6fcec0128fcf47e3fbe8fc78dbe413e3d723efc2b67065a7cea9741ebe3b1b26
         image_pull_policy: IfNotPresent
         default_url: /marimo/
         cpu_guarantee: 1
