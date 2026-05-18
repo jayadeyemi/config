@@ -140,6 +140,28 @@ singleuser:
                         operator: In
                         values:
                           - user-cpu
+    - display_name: Marimo Environment
+      description: Marimo notebook environment with Jetstream2 LLM inference and marimo-pair. Uses 1-2 CPU, 4-8G memory, and the user-cpu node group.
+      kubespawner_override:
+        image: registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/marimo@sha256:74575dbc77c2395426627e6369ad033665779b894d13e306fd8aa4af20adf615
+        image_pull_policy: IfNotPresent
+        default_url: /marimo/
+        cpu_guarantee: 1
+        cpu_limit: 2
+        mem_guarantee: 4G
+        mem_limit: 8G
+        extra_labels:
+          community-profile: marimo
+        extra_pod_config:
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: capi.stackhpc.com/node-group
+                        operator: In
+                        values:
+                          - user-cpu
     - display_name: Use existing image
       description: Paste an accessible, fully-qualified, non-Docker Hub image reference. Uses 1-2 CPU, 4-8G memory, and the user-cpu node group.
       profile_options:

@@ -155,12 +155,14 @@ package validate
 #OpenCodeImageRef:       string & =~"^registry\\.gitlab\\.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode@sha256:[a-f0-9]{64}$"
 #OpenCodeDevOpsImageRef: string & =~"^registry\\.gitlab\\.com/jetstream-cloud/jetstream2/eot/hubs/images/opencode-devops@sha256:[a-f0-9]{64}$"
 #AIUnlocked26ImageRef:   string & =~"^registry\\.gitlab\\.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26@sha256:[a-f0-9]{64}$"
+#MarimoImageRef:         string & =~"^registry\\.gitlab\\.com/jetstream-cloud/jetstream2/eot/hubs/images/marimo@sha256:[a-f0-9]{64}$"
 
 #OpenCodeLatestImageRef:       "registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode:latest"
 #OpenCodeDevOpsLatestImageRef: "registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/opencode-devops:latest"
 #AIUnlocked26LatestImageRef:   "registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26:latest"
+#MarimoLatestImageRef:         "registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/marimo:latest"
 
-#Js2CommunityLatestImageRef: #OpenCodeLatestImageRef | #OpenCodeDevOpsLatestImageRef | #AIUnlocked26LatestImageRef
+#Js2CommunityLatestImageRef: #OpenCodeLatestImageRef | #OpenCodeDevOpsLatestImageRef | #AIUnlocked26LatestImageRef | #MarimoLatestImageRef
 
 #CommunityUserCpuOverride: {
 	image_pull_policy: "IfNotPresent" | "Always"
@@ -205,6 +207,16 @@ package validate
 			OPENCODE_WORKDIR?:    _|_
 			...
 		}
+		...
+	}
+	...
+}
+
+#CommunityMarimoProfile: {
+	display_name: "Marimo Environment"
+	kubespawner_override: #CommunityUserCpuOverride & {
+		default_url: "/marimo/"
+		extra_labels: "community-profile": "marimo"
 		...
 	}
 	...
@@ -279,6 +291,13 @@ package validate
 				...
 			}
 		},
+		#CommunityMarimoProfile & {
+			kubespawner_override: {
+				image:        #MarimoImageRef
+				image_pull_policy: "IfNotPresent"
+				...
+			}
+		},
 		#CommunityCustomImageProfile,
 		#CommunityBuildFromRepoProfile,
 	]
@@ -309,6 +328,12 @@ package validate
 			kubespawner_override: #CommunityAlwaysUserCpuOverride & {
 				image:        #AIUnlocked26LatestImageRef
 				extra_labels: "community-profile": "ai-unlocked-26"
+				...
+			}
+		},
+		#CommunityMarimoProfile & {
+			kubespawner_override: #CommunityAlwaysUserCpuOverride & {
+				image: #MarimoLatestImageRef
 				...
 			}
 		},
