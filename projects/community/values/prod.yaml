@@ -99,7 +99,7 @@ singleuser:
     - display_name: DevOps Environment
       description: OpenCode plus OpenStack and Kubernetes support tools. Uses 1-2 CPU, 4-8G memory, and the user-cpu node group.
       kubespawner_override:
-        image: registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/opencode-devops@sha256:d123f88330f330ec7adcdd06faaa68833568c1b28bc936d22ea6d5119f24c2e5
+        image: registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/opencode-devops@sha256:849869d7a83138ff30434b6d3ecd29e3bdaa9dbe8b913307d42763f817c23a58
         image_pull_policy: IfNotPresent
         default_url: /lab/workspaces/opencode
         cpu_guarantee: 1
@@ -143,7 +143,7 @@ singleuser:
     - display_name: Marimo Environment
       description: Marimo notebook environment with Jetstream2 LLM inference and marimo-pair. Uses 1-2 CPU, 4-8G memory, and the user-cpu node group.
       kubespawner_override:
-        image: registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/marimo@sha256:74575dbc77c2395426627e6369ad033665779b894d13e306fd8aa4af20adf615
+        image: registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/marimo@sha256:3f7d94960235c1358693694e6a41fda966187741df49a6f8972ea7c5a400e2ff
         image_pull_policy: IfNotPresent
         default_url: /marimo/
         cpu_guarantee: 1
