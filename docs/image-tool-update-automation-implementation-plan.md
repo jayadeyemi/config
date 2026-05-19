@@ -4,7 +4,7 @@ plan_id: image-tool-update-automation
 title: Image Tool Update Automation
 status: active
 created_at_utc: 2026-05-19T01:46:10Z
-updated_at_utc: 2026-05-19T02:03:29Z
+updated_at_utc: 2026-05-19T02:09:04Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -134,11 +134,13 @@ Green Test: MRs exist, pipelines start, and rendered Markdown is verified.
 
 - [x] Run local validation.
 - [ ] Commit and push branches.
-- [ ] Open MRs.
-- [ ] Verify GitLab Markdown rendering.
-- [ ] Record MR URLs and pipeline state.
+- [x] Open image MRs.
+- [x] Verify GitLab Markdown rendering for image MR descriptions.
+- [x] Record image MR URLs.
+- [ ] Open config plan MR.
+- [ ] Record pipeline state.
 
-Validation: pending.
+Validation: Image MR descriptions rendered through GitLab Markdown API before MR creation.
 
 ## Step Log
 
@@ -148,6 +150,7 @@ Validation: pending.
 - 2026-05-19T01:51:39Z: Added Renovate config, Renovate CI, pinned uv tools, metadata fallback, and smoke checks for downstream OpenCode images.
 - 2026-05-19T01:52:41Z: Added `marimo-image` Renovate config, Renovate CI, explicit OpenAI pin, base image tag+digest, version metadata, and smoke checks.
 - 2026-05-19T02:03:29Z: Ran static checks, Renovate validators, local Renovate dry-runs, Docker builds, and image smoke checks.
+- 2026-05-19T02:09:04Z: Pushed image branches and opened image MRs after GitLab Markdown render checks.
 
 ## Validation
 
@@ -170,4 +173,9 @@ Local Markdown only unless the operator asks to publish elsewhere.
 
 ## Handoff
 
-Implementation branches will be separate per repo. Each MR must be reviewed and merged by a human.
+Implementation branches are separate per repo. Each MR must be reviewed and merged by a human.
+
+- `imgs`: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/-/merge_requests/14
+- `opencode-devops-image`: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/opencode-devops/-/merge_requests/7
+- `ai-unlocked-26-image`: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26/-/merge_requests/7
+- `marimo-image`: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/marimo/-/merge_requests/2
