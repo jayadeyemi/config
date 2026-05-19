@@ -4,7 +4,7 @@ plan_id: image-tool-update-automation
 title: Image Tool Update Automation
 status: active
 created_at_utc: 2026-05-19T01:46:10Z
-updated_at_utc: 2026-05-19T02:09:04Z
+updated_at_utc: 2026-05-19T02:10:45Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -36,7 +36,7 @@ This makes rebuilds less reproducible and lets tools drift without review.
 - [x] Floating user-facing Python tools are pinned.
 - [x] Smoke tests compare installed tool versions to image metadata.
 - [x] Existing custom digest-propagation scripts remain in place.
-- [ ] GitLab Markdown rendering is verified for MR text before review.
+- [x] GitLab Markdown rendering is verified for MR text before review.
 
 ## Out Of Scope
 
@@ -126,21 +126,21 @@ Validation: `docker build --pull -t marimo-renovate:test .`, `scripts/smoke.sh m
 
 Goal: Push branches and open reviewable MRs without merging.
 
-Status: Pending
+Status: Done
 
 Red Test: Changes are local only.
 
 Green Test: MRs exist, pipelines start, and rendered Markdown is verified.
 
 - [x] Run local validation.
-- [ ] Commit and push branches.
+- [x] Commit and push branches.
 - [x] Open image MRs.
 - [x] Verify GitLab Markdown rendering for image MR descriptions.
 - [x] Record image MR URLs.
-- [ ] Open config plan MR.
-- [ ] Record pipeline state.
+- [x] Open config plan MR.
+- [x] Record pipeline state.
 
-Validation: Image MR descriptions rendered through GitLab Markdown API before MR creation.
+Validation: Image and config MR descriptions rendered through GitLab Markdown API before MR creation. MR pipelines started.
 
 ## Step Log
 
@@ -151,6 +151,7 @@ Validation: Image MR descriptions rendered through GitLab Markdown API before MR
 - 2026-05-19T01:52:41Z: Added `marimo-image` Renovate config, Renovate CI, explicit OpenAI pin, base image tag+digest, version metadata, and smoke checks.
 - 2026-05-19T02:03:29Z: Ran static checks, Renovate validators, local Renovate dry-runs, Docker builds, and image smoke checks.
 - 2026-05-19T02:09:04Z: Pushed image branches and opened image MRs after GitLab Markdown render checks.
+- 2026-05-19T02:10:45Z: Opened config plan MR and recorded running MR pipelines.
 
 ## Validation
 
@@ -160,6 +161,7 @@ Validation: Image MR descriptions rendered through GitLab Markdown API before MR
 - `docker build --pull` passed for `opencode`, `binder`, `opencode-devops`, `ai-unlocked-26`, and `marimo`.
 - Existing smoke scripts passed for `opencode`, `opencode-devops`, `ai-unlocked-26`, and `marimo`.
 - Added-line audit found no new Docker Hub image references.
+- GitLab Markdown API returned non-empty HTML for all MR descriptions.
 
 ## Risks
 
@@ -179,3 +181,12 @@ Implementation branches are separate per repo. Each MR must be reviewed and merg
 - `opencode-devops-image`: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/opencode-devops/-/merge_requests/7
 - `ai-unlocked-26-image`: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26/-/merge_requests/7
 - `marimo-image`: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/marimo/-/merge_requests/2
+- `config`: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/88
+
+Pipeline state at 2026-05-19T02:10:45Z:
+
+- `imgs`: running, https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/-/pipelines/2535779350
+- `opencode-devops-image`: running, https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/opencode-devops/-/pipelines/2535779376
+- `ai-unlocked-26-image`: running, https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26/-/pipelines/2535779359
+- `marimo-image`: running, https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/marimo/-/pipelines/2535779347
+- `config`: running, https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/pipelines/2535780020
