@@ -77,7 +77,7 @@ singleuser:
     - display_name: OpenCode Environment
       description: OpenCode for Jetstream2 models. Uses 1-2 CPU, 4-8G memory, and the user-cpu node group.
       kubespawner_override:
-        image: registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode@sha256:b16477b9f87dade0304bb19040a33aa6838c0a62692acf3956600acc6bc7a12d
+        image: registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode@sha256:8553eede9d33aa5202180a9269b7f05ed1cd78d4873ad564a8db741b664ae42b
         image_pull_policy: IfNotPresent
         default_url: /lab/workspaces/opencode
         cpu_guarantee: 1
