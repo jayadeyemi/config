@@ -20,6 +20,15 @@ PROFILE = updater.Profile(
     readme_path="projects/community/README.md",
 )
 
+MARIMO_PROFILE = updater.Profile(
+    key="marimo",
+    display_name="Marimo Environment",
+    project_path="jetstream-cloud/jetstream2/eot/hubs/images/marimo",
+    repository="registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/marimo",
+    values_path="projects/community/values/prod.yaml",
+    readme_path="projects/community/README.md",
+)
+
 
 class UpdateProfileImageTest(unittest.TestCase):
     def test_updates_prod_values_image(self) -> None:
@@ -91,6 +100,75 @@ readme_path = "m"
             )
             with self.assertRaisesRegex(RuntimeError, "profile keys must be unique"):
                 updater.load_profiles(path)
+
+    def test_build_updated_files_batches_profiles_in_same_files(self) -> None:
+        old_devops = "sha256:" + "a" * 64
+        new_devops = "sha256:" + "b" * 64
+        old_marimo = "sha256:" + "c" * 64
+        new_marimo = "sha256:" + "d" * 64
+        with tempfile.TemporaryDirectory() as tmp:
+            repo_root = Path(tmp)
+            values_path = repo_root / PROFILE.values_path
+            readme_path = repo_root / PROFILE.readme_path
+            values_path.parent.mkdir(parents=True)
+            readme_path.parent.mkdir(parents=True, exist_ok=True)
+            values_path.write_text(
+                f"""
+singleuser:
+  profileList:
+    - display_name: DevOps Environment
+      kubespawner_override:
+        image: {PROFILE.repository}@{old_devops}
+    - display_name: Marimo Environment
+      kubespawner_override:
+        image: {MARIMO_PROFILE.repository}@{old_marimo}
+"""
+            )
+            readme_path.write_text(
+                "\n".join(
+                    [
+                        "| Profile | Test image | Prod image | Pod label |",
+                        "| --- | --- | --- | --- |",
+                        f"| `{PROFILE.display_name}` | `{PROFILE.repository}:latest` | `{PROFILE.repository}@{old_devops}` | `community-profile=opencode-devops` |",
+                        f"| `{MARIMO_PROFILE.display_name}` | `{MARIMO_PROFILE.repository}:latest` | `{MARIMO_PROFILE.repository}@{old_marimo}` | `community-profile=marimo` |",
+                    ]
+                )
+            )
+
+            files = updater.build_updated_files(
+                repo_root,
+                [
+                    updater.ProfileChange(PROFILE, old_devops, new_devops),
+                    updater.ProfileChange(MARIMO_PROFILE, old_marimo, new_marimo),
+                ],
+            )
+
+        self.assertIn(f"{PROFILE.repository}@{new_devops}", files[PROFILE.values_path])
+        self.assertIn(f"{MARIMO_PROFILE.repository}@{new_marimo}", files[PROFILE.values_path])
+        self.assertIn(f"{PROFILE.repository}@{new_devops}", files[PROFILE.readme_path])
+        self.assertIn(f"{MARIMO_PROFILE.repository}@{new_marimo}", files[PROFILE.readme_path])
+        self.assertNotIn(old_devops, files[PROFILE.values_path])
+        self.assertNotIn(old_marimo, files[PROFILE.readme_path])
+
+    def test_batch_description_lists_all_changes(self) -> None:
+        old_devops = "sha256:" + "a" * 64
+        new_devops = "sha256:" + "b" * 64
+        old_marimo = "sha256:" + "c" * 64
+        new_marimo = "sha256:" + "d" * 64
+
+        text = updater.build_description(
+            [
+                updater.ProfileChange(PROFILE, old_devops, new_devops),
+                updater.ProfileChange(MARIMO_PROFILE, old_marimo, new_marimo),
+            ]
+        )
+
+        self.assertIn("2 production curated profiles", text)
+        self.assertIn("Per-image digest MRs conflict", text)
+        self.assertIn(PROFILE.display_name, text)
+        self.assertIn(MARIMO_PROFILE.display_name, text)
+        self.assertIn(new_devops, text)
+        self.assertIn(new_marimo, text)
 
     def test_manifest_covers_readme_curated_image_rows(self) -> None:
         repo_root = Path(__file__).resolve().parents[1]

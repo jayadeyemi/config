@@ -268,7 +268,7 @@ The cards are:
 ## Profile Image Automation
 
 The `check_community_profile_images` CI job detects curated profile image
-changes and opens or updates one config MR per stale production digest.
+changes and opens or updates one config MR for all stale production digests.
 
 Run it from a scheduled or manual pipeline on `main` with
 `CHECK_COMMUNITY_PROFILE_IMAGES=true`. Write mode requires the protected CI
@@ -277,7 +277,7 @@ access to the image registries.
 
 The job reads `automation/community-profile-images.toml`, resolves each managed
 image `latest` tag to a digest, compares it with the production pin in
-`values/prod.yaml`, and updates the README image table in the MR.
+`values/prod.yaml`, and updates the README image table in the batch MR.
 
 The OpenCode-derived profiles use:
 

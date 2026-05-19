@@ -30,6 +30,13 @@ class Profile:
     readme_path: str
 
 
+@dataclass(frozen=True)
+class ProfileChange:
+    profile: Profile
+    old_digest: str
+    new_digest: str
+
+
 class ApiError(RuntimeError):
     def __init__(self, message: str, status: int | None = None) -> None:
         super().__init__(message)
@@ -181,22 +188,25 @@ def commit_files(
     token: str,
 ) -> None:
     exists = branch_exists(api_url, target_project, branch, token)
-    if exists:
-        unchanged = True
-        for path, content in files.items():
-            if get_file_raw(api_url, target_project, path, branch, token) != content:
-                unchanged = False
-                break
-        if unchanged:
-            print(f"branch {branch} already has desired files")
-            return
+    actions: list[dict[str, str]] = []
+    for path, content in sorted(files.items()):
+        current = get_file_raw(api_url, target_project, path, branch if exists else default_branch, token)
+        if current == content:
+            continue
+        actions.append(
+            {
+                "action": "update" if current is not None else "create",
+                "file_path": path,
+                "content": content,
+            }
+        )
+    if not actions:
+        print(f"branch {branch} already has desired files")
+        return
     data: dict[str, Any] = {
         "branch": branch,
         "commit_message": message,
-        "actions": [
-            {"action": "update", "file_path": path, "content": content}
-            for path, content in sorted(files.items())
-        ],
+        "actions": actions,
     }
     if not exists:
         data["start_branch"] = default_branch
@@ -269,59 +279,116 @@ def assert_write_allowed(dry_run: bool) -> str | None:
     return token
 
 
-def build_description(profile: Profile, old_digest: str, new_digest: str) -> str:
+def build_description(changes: list[ProfileChange]) -> str:
+    rows = "\n".join(
+        "| `{name}` | `{old}` | `{new}` |".format(
+            name=change.profile.display_name,
+            old=f"{change.profile.repository}@{change.old_digest}",
+            new=f"{change.profile.repository}@{change.new_digest}",
+        )
+        for change in changes
+    )
+    profile_count = len(changes)
+    problem_line = (
+        "- 1 production curated profile pins a stale image digest."
+        if profile_count == 1
+        else f"- {profile_count} production curated profiles pin stale image digests."
+    )
     return f"""## Problem
-- Production `{profile.display_name}` pins `{profile.repository}@{old_digest}`.
-- The profile image `latest` tag now resolves to `{new_digest}`.
+{problem_line}
+- Per-image digest MRs conflict because they edit the same production values and README table.
 
 ## Solution
-- Update the production profile image digest to `{profile.repository}@{new_digest}`.
-- Update the Community profile README table.
+- Update all stale production profile image digests in one batch MR.
+- Update the Community profile README table in the same MR.
 - Keep test on `:latest`.
 
+| Profile | Old prod image | New prod image |
+| --- | --- | --- |
+{rows}
+
 ## Risk
-- Low. This changes only the production digest for one curated profile.
+- Low to medium. This changes only curated production image digests, but may affect multiple profiles.
 - Argo CD will reconcile production after merge.
 
 ## Validation
-- Automation detected profile image digest drift.
+- Automation detected profile image digest drift for each profile listed above.
 - Config MR pipeline will run CUE and image-source validation.
 
 ## Rollback
-- Revert this MR to restore the previous production digest.
+- Revert this MR to restore the previous production digests.
 """
 
 
-def process_profile(
-    profile: Profile,
+def collect_changes(
+    profiles: list[Profile],
+    *,
+    repo_root: Path,
+    api_url: str,
+    token: str | None,
+) -> list[ProfileChange]:
+    read_token = token or os.environ.get("GITLAB_TOKEN")
+    changes: list[ProfileChange] = []
+    for profile in profiles:
+        desired_digest = registry_tag_digest(api_url, profile.project_path, profile.repository, "latest", read_token)
+        values_path = repo_root / profile.values_path
+        _, current_digest = update_values_text(values_path.read_text(), profile, desired_digest)
+
+        print(f"profile={profile.key}")
+        print(f"current={current_digest}")
+        print(f"desired={desired_digest}")
+        if current_digest == desired_digest:
+            print(f"{profile.key}: prod digest is current")
+            continue
+        changes.append(ProfileChange(profile=profile, old_digest=current_digest, new_digest=desired_digest))
+    return changes
+
+
+def build_updated_files(repo_root: Path, changes: list[ProfileChange]) -> dict[str, str]:
+    files: dict[str, str] = {}
+    for change in changes:
+        profile = change.profile
+        values_path = profile.values_path
+        readme_path = profile.readme_path
+        values_text = files.get(values_path)
+        if values_text is None:
+            values_text = (repo_root / values_path).read_text()
+        readme_text = files.get(readme_path)
+        if readme_text is None:
+            readme_text = (repo_root / readme_path).read_text()
+
+        values_updated, current_digest = update_values_text(values_text, profile, change.new_digest)
+        if current_digest != change.old_digest:
+            raise RuntimeError(
+                f"{profile.key} current digest changed while building files: "
+                f"expected {change.old_digest}, found {current_digest}"
+            )
+        files[values_path] = values_updated
+        files[readme_path] = update_readme_text(readme_text, profile, change.new_digest)
+    return files
+
+
+def process_profiles(
+    profiles: list[Profile],
     *,
     repo_root: Path,
     api_url: str,
     target_project: str,
     default_branch: str,
+    branch: str,
     dry_run: bool,
     token: str | None,
 ) -> bool:
-    read_token = token or os.environ.get("GITLAB_TOKEN")
-    desired_digest = registry_tag_digest(api_url, profile.project_path, profile.repository, "latest", read_token)
-    values_path = repo_root / profile.values_path
-    readme_path = repo_root / profile.readme_path
-    values_updated, current_digest = update_values_text(values_path.read_text(), profile, desired_digest)
-
-    print(f"profile={profile.key}")
-    print(f"current={current_digest}")
-    print(f"desired={desired_digest}")
-    if current_digest == desired_digest:
-        print(f"{profile.key}: prod digest is current")
+    changes = collect_changes(profiles, repo_root=repo_root, api_url=api_url, token=token)
+    if not changes:
         return False
 
-    readme_updated = update_readme_text(readme_path.read_text(), profile, desired_digest)
-    digest_short = desired_digest.split(":", 1)[1][:12]
-    branch = f"bot/update-community-profile-{profile.key}-{digest_short}"
-    title = f"community: update {profile.key} image digest"
-    description = build_description(profile, current_digest, desired_digest)
+    files = build_updated_files(repo_root, changes)
+    title = "community: update profile image digests"
+    description = build_description(changes)
     print(f"branch={branch}")
     print(f"title={title}")
+    print(f"changed_profiles={','.join(change.profile.key for change in changes)}")
     if dry_run:
         print("dry-run: no branch or MR created")
         return True
@@ -333,10 +400,7 @@ def process_profile(
         target_project,
         branch,
         default_branch,
-        {
-            profile.values_path: values_updated,
-            profile.readme_path: readme_updated,
-        },
+        files,
         title,
         token,
     )
@@ -353,6 +417,7 @@ def main() -> int:
     parser.add_argument("--api-url", default=os.environ.get("CI_API_V4_URL", "https://gitlab.com/api/v4"))
     parser.add_argument("--target-project", default=os.environ.get("CI_PROJECT_PATH", ""))
     parser.add_argument("--default-branch", default=os.environ.get("CI_DEFAULT_BRANCH", "main"))
+    parser.add_argument("--branch", default="bot/update-community-profile-digests")
     parser.add_argument("--dry-run", action="store_true", default=env_truthy("DRY_RUN"))
     args = parser.parse_args()
 
@@ -366,17 +431,16 @@ def main() -> int:
         if missing:
             raise RuntimeError(f"unknown profile key(s): {sorted(missing)}")
 
-    changed = False
-    for profile in profiles:
-        changed = process_profile(
-            profile,
-            repo_root=repo_root,
-            api_url=args.api_url,
-            target_project=args.target_project,
-            default_branch=args.default_branch,
-            dry_run=args.dry_run,
-            token=token,
-        ) or changed
+    changed = process_profiles(
+        profiles,
+        repo_root=repo_root,
+        api_url=args.api_url,
+        target_project=args.target_project,
+        default_branch=args.default_branch,
+        branch=args.branch,
+        dry_run=args.dry_run,
+        token=token,
+    )
     if not changed:
         print("all managed profile digests are current")
     return 0
