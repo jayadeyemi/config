@@ -77,7 +77,7 @@ singleuser:
     - display_name: OpenCode Environment
       description: OpenCode for Jetstream2 models. Uses 1-2 CPU, 4-8G memory, and the user-cpu node group.
       kubespawner_override:
-        image: registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode@sha256:8553eede9d33aa5202180a9269b7f05ed1cd78d4873ad564a8db741b664ae42b
+        image: registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode@sha256:d4d70dac0ed073219ad4d4d3e8a04fb83e3d23d8328a4bbcaf7ba25e530d3cfc
         image_pull_policy: IfNotPresent
         default_url: /lab/workspaces/opencode
         cpu_guarantee: 1
@@ -121,7 +121,7 @@ singleuser:
     - display_name: AI-Unlocked 26 Environment
       description: OpenCode environment for the AI-Unlocked 26 tutorial workflow. Uses 1-2 CPU, 4-8G memory, and the user-cpu node group.
       kubespawner_override:
-        image: registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26@sha256:0570c4b275449e4e344b75b166a94df5cc3c1782f7360689db0936d02c6f784e
+        image: registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26@sha256:2315d045fbd54b41e9a560fa93ad76b4a5977a463755281477a89450bf06c1cf
         image_pull_policy: IfNotPresent
         default_url: /lab/workspaces/opencode
         cpu_guarantee: 1
