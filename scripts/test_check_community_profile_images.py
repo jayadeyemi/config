@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -90,6 +91,22 @@ readme_path = "m"
             )
             with self.assertRaisesRegex(RuntimeError, "profile keys must be unique"):
                 updater.load_profiles(path)
+
+    def test_manifest_covers_readme_curated_image_rows(self) -> None:
+        repo_root = Path(__file__).resolve().parents[1]
+        profiles = updater.load_profiles(repo_root / "automation/community-profile-images.toml")
+        managed_names = {profile.display_name for profile in profiles}
+        readme = (repo_root / "projects/community/README.md").read_text()
+        row_re = re.compile(
+            r"^\| `(?P<name>[^`]+)` \| "
+            r"`registry\.gitlab\.com/jetstream-cloud/jetstream2/eot/hubs/(?:imgs|images)/[^`]+:latest` \| "
+            r"`registry\.gitlab\.com/jetstream-cloud/jetstream2/eot/hubs/(?:imgs|images)/[^`]+@sha256:[a-f0-9]{64}` \| "
+            r"`community-profile=[^`]+` \|$",
+            re.MULTILINE,
+        )
+        readme_names = {match.group("name") for match in row_re.finditer(readme)}
+
+        self.assertEqual(readme_names, managed_names)
 
 
 if __name__ == "__main__":

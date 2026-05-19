@@ -21,3 +21,11 @@ project_path = "jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26"
 repository = "registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26"
 values_path = "projects/community/values/prod.yaml"
 readme_path = "projects/community/README.md"
+
+[[profiles]]
+key = "marimo"
+display_name = "Marimo Environment"
+project_path = "jetstream-cloud/jetstream2/eot/hubs/images/marimo"
+repository = "registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/marimo"
+values_path = "projects/community/values/prod.yaml"
+readme_path = "projects/community/README.md"
