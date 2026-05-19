@@ -265,6 +265,20 @@ The cards are:
 `hub-test` uses `:latest` for the Jetstream2-built curated profiles and sets
 `image_pull_policy: Always`. Production stays digest-pinned.
 
+## Profile Image Automation
+
+The `check_community_profile_images` CI job detects curated profile image
+changes and opens or updates one config MR per stale production digest.
+
+Run it from a scheduled or manual pipeline on `main` with
+`CHECK_COMMUNITY_PROFILE_IMAGES=true`. Write mode requires the protected CI
+variable `HUBS_AUTOMATION_TOKEN` with API access to the config project and read
+access to the image registries.
+
+The job reads `automation/community-profile-images.toml`, resolves each managed
+image `latest` tag to a digest, compares it with the production pin in
+`values/prod.yaml`, and updates the README image table in the MR.
+
 The OpenCode-derived profiles use:
 
 - Default URL: `/lab/workspaces/opencode`
