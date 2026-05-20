@@ -4,7 +4,7 @@ plan_id: community-hub-test-image-building
 title: Add Hub-Test Image Building
 status: active
 created_at_utc: 2026-05-07T23:35:37Z
-updated_at_utc: 2026-05-20T23:55:33Z
+updated_at_utc: 2026-05-20T23:59:00Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -14,7 +14,7 @@ targets:
   github_issue: null
   gitlab_issue: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/work_items/5
   github_pr: null
-  gitlab_mr: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/67
+  gitlab_mr: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/93
 ---
 
 ## Summary
@@ -164,6 +164,7 @@ Validation/Evidence: local validation passed; server-side dry-runs passed; regis
 - 2026-05-20T23:00:54Z | Removed user-facing BinderHub output wording. The Git repository profile now describes a repository URL workflow, and `scripts/community-profile-e2e.py` tests BinderHub through its event stream instead of faking the profile with a pasted image. | status=active | evidence=`./scripts/validate_cue.sh` passed; `python3 -m py_compile scripts/community-profile-e2e.py` passed; test/prod Helm renders passed image-source validation; GitLab Markdown rendered `projects/community/README.md` and this plan
 - 2026-05-20T23:42:41Z | Post-merge smoke found the e2e script used BinderHub launch mode instead of build-only mode. Follow-up changes make the e2e script call BinderHub with `build_only=true`, use the Quay-based GitLab smoke fixture by default, and spawn the built image through the Hub profile API. | status=active | evidence=community apps synced healthy at config revision `9de5710b260ccc9b45411c227a151fcf61289dcd`; failed smoke built image but launched CPU image; build-only GitLab fixture returned built registry image without Docker Hub base image
 - 2026-05-20T23:55:33Z | Fixed the follow-up e2e script and ran a full live profile smoke on `hub-test`. | status=active | evidence=`scripts/community-profile-e2e.py --profiles "CPU Environment" "OpenCode Environment" "DevOps Environment" "AI-Unlocked 26 Environment" "Use existing image" "Build from Git repository"` passed; e2e user pods cleaned up; `community-jhub-user-homes` stayed `Bound`; `community-jhub-test` stayed `Synced Healthy`; `helm history community-jhub-test -n jhub-test` captured revision 24 as deployed
+- 2026-05-20T23:59:00Z | Opened follow-up MR for the build-only e2e fix. | status=active | evidence=https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/93
 
 ## Validation
 
@@ -228,7 +229,7 @@ KUBECONFIG=<community-kubeconfig> scripts/community-profile-e2e.py \
 
 - Canonical local plan: `docs/community-hub-test-image-building-implementation-plan.md`.
 - GitLab issue: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/work_items/5.
-- GitLab MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/67.
+- GitLab MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/93.
 
 ## Handoff
 
