@@ -161,6 +161,7 @@ Validation/Evidence: local validation passed; server-side dry-runs passed; live 
 - 2026-05-08T01:16:57Z | Fixed `scripts/validate_image_sources.py` to ignore the fancy-profiles custom-image placeholder `{value}`. | status=blocked | evidence=exact failed CI command now passes locally
 - 2026-05-08T01:20:16Z | Opened implementation MR and confirmed pipeline success. Reviewer assignment failed because GitLab API returned `403 Forbidden`. | status=blocked | evidence=https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/67
 - 2026-05-10T17:02:38Z | Posted review comments and constrained privileged DaemonSets to worker node groups. | status=blocked | evidence=MR comments posted; `docker-api` and build pods use `default-worker`; registry trust uses `user-cpu`; trust script restarts containerd only on file changes
+- 2026-05-20T23:00:54Z | Removed user-facing BinderHub output wording. The Git repository profile now describes a repository URL workflow, and `scripts/community-profile-e2e.py` tests BinderHub through its event stream instead of faking the profile with a pasted image. | status=active | evidence=`./scripts/validate_cue.sh` passed; `python3 -m py_compile scripts/community-profile-e2e.py` passed; test/prod Helm renders passed image-source validation; GitLab Markdown rendered `projects/community/README.md` and this plan
 
 ## Validation
 
@@ -189,6 +190,7 @@ helm template community-jhub-test jupyterhub/jupyterhub \
   > "$tmpdir/render.yaml"
 scripts/validate_image_sources.py "$tmpdir/render.yaml"
 git diff --check
+python3 -m py_compile scripts/community-profile-e2e.py
 ```
 
 Required live checks:
@@ -199,6 +201,10 @@ kubectl --kubeconfig <community-kubeconfig> -n registry-community-build get pods
 kubectl --kubeconfig <community-kubeconfig> -n jhub-test get pods,svc,secrets
 helm --kubeconfig <community-kubeconfig> status community-jhub-test -n jhub-test
 helm --kubeconfig <community-kubeconfig> history community-jhub-test -n jhub-test
+KUBECONFIG=<community-kubeconfig> scripts/community-profile-e2e.py \
+  --hub-url https://hub-test.jetstream-cloud.org \
+  --namespace jhub-test \
+  --profiles "Build from Git repository"
 ```
 
 ## Risks
@@ -213,6 +219,8 @@ helm --kubeconfig <community-kubeconfig> history community-jhub-test -n jhub-tes
   Mitigation: Use a dedicated S3 bucket or root prefix and define cleanup separately.
 - Risk: Fancy Profiles hub image or BinderHub service image can drift from chart compatibility.
   Mitigation: Pin known image tags and test against JupyterHub chart `4.3.4`.
+- Risk: Fancy Profiles still requires an unlisted image field for BinderHub API compatibility.
+  Mitigation: Keep the field enabled, label it as an advanced admin/API fallback, and browser-test the profile UI after deployment.
 
 ## Publish Targets
 

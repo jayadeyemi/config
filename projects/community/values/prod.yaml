@@ -195,7 +195,7 @@ singleuser:
                               values:
                                 - user-cpu
     - display_name: Build from Git repository
-      description: Build a repo2docker image from a Git repository with BinderHub. Uses 1-2 CPU, 4-8G memory, and the user-cpu node group.
+      description: Enter a Git repository URL. BinderHub builds and launches the resulting repo2docker image. Uses 1-2 CPU, 4-8G memory, and the user-cpu node group.
       profile_options:
         image:
           display_name: Git repository image
@@ -204,9 +204,9 @@ singleuser:
           choices: {}
           unlisted_choice:
             enabled: true
-            display_name: Built image
-            display_name_in_choices: Use BinderHub build output
-            description_in_choices: Launch the image produced by the Git repository build.
+            display_name: Advanced image reference
+            display_name_in_choices: "Advanced: use image reference"
+            description_in_choices: Admin/API fallback. BinderHub normally fills this after a repository build. Use "Use existing image" if you already have an image reference.
             validation_regex: ^(?!(docker\.io|index\.docker\.io|registry-1\.docker\.io)/)[^/]+[.:][^/]*/.+:.+$
             validation_message: Must be a fully-qualified non-Docker Hub image reference of form <registry>/<image>:<tag>
             kubespawner_override:
