@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Run live JupyterHub profile smoke tests through the Hub API.
+"""Run live JupyterHub profile smoke tests.
 
 The script uses a JupyterHub service token stored in the live Hub Secret. It
-does not need a browser session or user password. Each profile is spawned for a
-synthetic user, checked from Kubernetes, then stopped and deleted.
+does not need a browser session or user password. Most profiles are spawned for
+a synthetic user through the Hub API. The Git repository build profile is
+checked through BinderHub's event stream, then checked from Kubernetes and
+cleaned up.
 """
 
 from __future__ import annotations
@@ -17,6 +19,7 @@ import subprocess
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 from typing import Any
@@ -31,6 +34,9 @@ if hasattr(sys.stdout, "reconfigure"):
 
 
 DEFAULT_CUSTOM_IMAGE = "quay.io/jupyter/scipy-notebook:python-3.13.12"
+DEFAULT_BINDER_PROVIDER = "gh"
+DEFAULT_BINDER_SPEC = "binder-examples/requirements/HEAD"
+DEFAULT_BINDER_IMAGE_PREFIX = "registry-community-build.registry-community-build.svc.cluster.local/community/build-"
 
 
 @dataclass(frozen=True)
@@ -39,6 +45,7 @@ class ProfileCheck:
     user_suffix: str
     expected_label: str | None = None
     unlisted_image: str | None = None
+    binder_build: bool = False
     command: str = "python -c 'import sys; print(sys.version)'"
 
 
@@ -105,7 +112,7 @@ done
     ProfileCheck(
         "Build from Git repository",
         "built-image",
-        unlisted_image=DEFAULT_CUSTOM_IMAGE,
+        binder_build=True,
     ),
 ]
 
@@ -268,6 +275,93 @@ def exec_check(namespace: str, pod_name: str, command: str) -> None:
     kubectl(["exec", pod_name, "--", "bash", "-lc", command], namespace=namespace)
 
 
+def read_binder_events(token: str, hub_url: str, provider: str, spec: str, timeout: int) -> tuple[str, dict[str, Any]]:
+    encoded_provider = urllib.parse.quote(provider, safe="")
+    encoded_spec = urllib.parse.quote(spec, safe="/")
+    url = f"{hub_url.rstrip('/')}/services/binder/build/{encoded_provider}/{encoded_spec}"
+    request = urllib.request.Request(url, headers={"Authorization": f"token {token}"})
+    image = ""
+    ready: dict[str, Any] | None = None
+    last_phase = ""
+    deadline = time.monotonic() + timeout
+
+    with urllib.request.urlopen(request, timeout=60) as response:
+        for raw_line in response:
+            if time.monotonic() > deadline:
+                raise RuntimeError(f"timed out waiting for BinderHub build {provider}/{spec}")
+            line = raw_line.decode(errors="replace").strip()
+            if not line or line.startswith(":") or not line.startswith("data:"):
+                continue
+            payload = line.removeprefix("data:").strip()
+            try:
+                event = json.loads(payload)
+            except json.JSONDecodeError as exc:
+                raise RuntimeError(f"invalid BinderHub event: {payload}") from exc
+            phase = event.get("phase", "")
+            message = str(event.get("message", "")).replace("\n", " ")[:180]
+            if phase != last_phase or phase in {"built", "failed", "ready"}:
+                print(f"  binder phase={phase}: {message}")
+                last_phase = phase
+            if phase == "built":
+                image = event.get("imageName", "")
+            elif phase == "failed":
+                raise RuntimeError(f"BinderHub build failed: {message}")
+            elif phase == "ready":
+                ready = event
+                break
+
+    if ready is None:
+        raise RuntimeError(f"BinderHub build ended before ready event for {provider}/{spec}")
+    if not image:
+        raise RuntimeError(f"BinderHub ready event did not include prior built image for {provider}/{spec}")
+    return image, ready
+
+
+def username_from_ready_url(ready_url: str) -> str:
+    path = urllib.parse.urlparse(ready_url).path
+    match = re.search(r"/user/([^/]+)/", f"{path}/")
+    if not match:
+        raise RuntimeError(f"could not parse BinderHub user from ready URL: {ready_url}")
+    return urllib.parse.unquote(match.group(1))
+
+
+def run_binder_build_profile(
+    token: str,
+    hub_url: str,
+    namespace: str,
+    profile: dict[str, Any],
+    check: ProfileCheck,
+    timeout: int,
+    keep: bool,
+    provider: str,
+    spec: str,
+    image_prefix: str,
+) -> None:
+    image_option = profile.get("profile_options", {}).get("image", {})
+    if not image_option.get("dynamic_image_building", {}).get("enabled"):
+        raise RuntimeError(f"{check.display_name}: dynamic_image_building is not enabled")
+
+    print(f"[profile] {check.display_name} provider={provider} spec={spec}")
+    image, ready = read_binder_events(token, hub_url, provider, spec, timeout)
+    if not image.startswith(image_prefix):
+        raise RuntimeError(f"{check.display_name}: expected built image prefix {image_prefix}, got {image}")
+
+    user = username_from_ready_url(ready.get("url", ""))
+    try:
+        pod = wait_for_server(token, hub_url, namespace, user, timeout)
+        pod_name = pod["metadata"]["name"]
+        pod_image = pod["spec"]["containers"][0]["image"]
+        if pod_image != image:
+            raise RuntimeError(f"{check.display_name}: expected image {image}, got {pod_image}")
+        exec_check(namespace, pod_name, check.command)
+        print(f"  ok pod={pod_name} image={pod_image}")
+    finally:
+        if keep:
+            print(f"  kept user={user}")
+        else:
+            stop_and_delete_user(token, hub_url, namespace, user, keep=False)
+
+
 def run_profile(
     token: str,
     hub_url: str,
@@ -278,9 +372,27 @@ def run_profile(
     timeout: int,
     keep: bool,
     custom_image: str,
+    binder_provider: str,
+    binder_spec: str,
+    binder_image_prefix: str,
 ) -> None:
     profile = profiles[check.display_name]
     slug = profile["slug"]
+    if check.binder_build:
+        run_binder_build_profile(
+            token,
+            hub_url,
+            namespace,
+            profile,
+            check,
+            timeout,
+            keep,
+            binder_provider,
+            binder_spec,
+            binder_image_prefix,
+        )
+        return
+
     user = f"{prefix}-{check.user_suffix}"
     user_options: dict[str, Any] = {"profile": slug}
     expected_image = profile.get("kubespawner_override", {}).get("image")
@@ -332,6 +444,13 @@ def main() -> int:
     parser.add_argument("--user-prefix", default=os.environ.get("E2E_USER_PREFIX", "community-e2e"))
     parser.add_argument("--timeout", type=int, default=int(os.environ.get("E2E_TIMEOUT", "900")))
     parser.add_argument("--custom-image", default=os.environ.get("E2E_CUSTOM_IMAGE", DEFAULT_CUSTOM_IMAGE))
+    parser.add_argument("--binder-provider", default=os.environ.get("E2E_BINDER_PROVIDER", DEFAULT_BINDER_PROVIDER))
+    parser.add_argument("--binder-spec", default=os.environ.get("E2E_BINDER_SPEC", DEFAULT_BINDER_SPEC))
+    parser.add_argument(
+        "--binder-image-prefix",
+        default=os.environ.get("E2E_BINDER_IMAGE_PREFIX", DEFAULT_BINDER_IMAGE_PREFIX),
+        help="Expected registry prefix for images built by BinderHub.",
+    )
     parser.add_argument("--keep-users", action="store_true", help="Do not stop or delete synthetic users after tests.")
     parser.add_argument(
         "--profiles",
@@ -363,6 +482,9 @@ def main() -> int:
             args.timeout,
             args.keep_users,
             args.custom_image,
+            args.binder_provider,
+            args.binder_spec,
+            args.binder_image_prefix,
         )
     print("profile e2e passed")
     return 0

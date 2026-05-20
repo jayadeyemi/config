@@ -250,8 +250,8 @@ package validate
 		choices: {}
 		unlisted_choice: {
 			enabled:                 true
-			display_name:            "Built image"
-			display_name_in_choices: "Use BinderHub build output"
+			display_name:            "Advanced image reference"
+			display_name_in_choices: "Advanced: use image reference"
 			kubespawner_override: #CommunityIfNotPresentUserCpuOverride & {
 				image: "{value}"
 			}

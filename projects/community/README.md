@@ -317,8 +317,9 @@ without exposing auth tokens or changing Kubernetes object names.
 Existing user pods keep their old hostname until users restart their server.
 
 `Use existing image` accepts fully-qualified non-Docker Hub image references.
-`Build from Git repository` uses BinderHub and repo2docker to build an image
-from a Git repository before spawn.
+`Build from Git repository` asks for a Git repository URL, then BinderHub and
+repo2docker build and launch the image. Users do not need to copy a BinderHub
+output image reference.
 
 The profiles use the existing hub-test singleuser egress policy. Do not add a
 resclave-style profile-specific Calico policy unless hub-test later narrows
@@ -351,9 +352,13 @@ KUBECONFIG=/path/to/community-hub.kubeconfig \
 ```
 
 Use `--hub-url https://hub-test.jetstream-cloud.org --namespace jhub-test` for
-the test hub. The script uses the live Hub API token in the `hub` Secret,
-spawns synthetic `community-e2e-*` users, checks each profile pod, and cleans
-up users after each check.
+the test hub. The script uses the live Hub API token in the `hub` Secret. It
+spawns synthetic `community-e2e-*` users for normal profiles. For
+`Build from Git repository`, it calls BinderHub at `/services/binder`, checks
+the event stream, verifies the launched pod uses the internal build registry
+prefix, and cleans up the launched user. The default BinderHub fixture is
+`gh/binder-examples/requirements/HEAD`; override it with `--binder-provider`
+and `--binder-spec`.
 
 Historical OpenCode evidence on 2026-05-06:
 
@@ -368,8 +373,8 @@ Historical OpenCode evidence on 2026-05-06:
 
 ## Image Building Profile
 
-`hub-test` uses the enclave BinderHub and `jupyterhub-fancy-profiles` pattern
-for Git repository image builds.
+The community hubs use the enclave BinderHub and `jupyterhub-fancy-profiles`
+pattern for Git repository image builds.
 
 - Registry host:
   `registry-community-build.registry-community-build.svc.cluster.local`
@@ -390,10 +395,17 @@ for Git repository image builds.
 - Repo2docker build image:
   `quay.io/jupyterhub/repo2docker:2024.07.0`
 
+BinderHub emits the built image reference in its event stream, but the
+[BinderHub API docs](https://binderhub.readthedocs.io/en/latest/api.html#events)
+document this as an internal implementation detail. Users should use the profile
+UI repository field, wait for the build, and launch the server. Operators can
+find the built image in BinderHub logs, the event stream, registry state, or the
+launched pod `spec.containers[].image`.
+
 Apply `projects/community/build/` resources directly before the Helm upgrade.
 Use the apply order in `projects/community/build/README.md`.
 
-The `hub-test` profile UI offers:
+The community hub profile UI offers:
 
 - `CPU Environment`
 - `OpenCode Environment`
