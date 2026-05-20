@@ -34,8 +34,8 @@ if hasattr(sys.stdout, "reconfigure"):
 
 
 DEFAULT_CUSTOM_IMAGE = "quay.io/jupyter/scipy-notebook:python-3.13.12"
-DEFAULT_BINDER_PROVIDER = "gh"
-DEFAULT_BINDER_SPEC = "binder-examples/requirements/HEAD"
+DEFAULT_BINDER_PROVIDER = "gl"
+DEFAULT_BINDER_SPEC = "jetstream-cloud/jetstream2/eot/hubs/imgs/main"
 DEFAULT_BINDER_IMAGE_PREFIX = "registry-community-build.registry-community-build.svc.cluster.local/community/build-"
 
 
@@ -113,6 +113,7 @@ done
         "Build from Git repository",
         "built-image",
         binder_build=True,
+        command="test -f /usr/local/share/community-binderhub-smoke.txt",
     ),
 ]
 
@@ -275,10 +276,19 @@ def exec_check(namespace: str, pod_name: str, command: str) -> None:
     kubectl(["exec", pod_name, "--", "bash", "-lc", command], namespace=namespace)
 
 
+def encode_binder_spec(provider: str, spec: str) -> str:
+    if provider == "gl" and "%2F" not in spec:
+        namespace, sep, ref = spec.rpartition("/")
+        if not sep or not namespace or not ref:
+            raise RuntimeError("GitLab Binder spec must be <namespace>/<repo>/<ref>")
+        return f"{urllib.parse.quote(namespace, safe='')}/{urllib.parse.quote(ref, safe='')}"
+    return urllib.parse.quote(spec, safe="/%")
+
+
 def read_binder_events(token: str, hub_url: str, provider: str, spec: str, timeout: int) -> tuple[str, dict[str, Any]]:
     encoded_provider = urllib.parse.quote(provider, safe="")
-    encoded_spec = urllib.parse.quote(spec, safe="/")
-    url = f"{hub_url.rstrip('/')}/services/binder/build/{encoded_provider}/{encoded_spec}"
+    encoded_spec = encode_binder_spec(provider, spec)
+    url = f"{hub_url.rstrip('/')}/services/binder/build/{encoded_provider}/{encoded_spec}?build_only=true"
     request = urllib.request.Request(url, headers={"Authorization": f"token {token}"})
     image = ""
     ready: dict[str, Any] | None = None
@@ -302,11 +312,11 @@ def read_binder_events(token: str, hub_url: str, provider: str, spec: str, timeo
             if phase != last_phase or phase in {"built", "failed", "ready"}:
                 print(f"  binder phase={phase}: {message}")
                 last_phase = phase
-            if phase == "built":
-                image = event.get("imageName", "")
-            elif phase == "failed":
+            if phase == "failed":
                 raise RuntimeError(f"BinderHub build failed: {message}")
-            elif phase == "ready":
+            if phase in {"built", "ready"}:
+                image = event.get("imageName") or event.get("image") or image
+            if phase == "ready":
                 ready = event
                 break
 
@@ -317,20 +327,13 @@ def read_binder_events(token: str, hub_url: str, provider: str, spec: str, timeo
     return image, ready
 
 
-def username_from_ready_url(ready_url: str) -> str:
-    path = urllib.parse.urlparse(ready_url).path
-    match = re.search(r"/user/([^/]+)/", f"{path}/")
-    if not match:
-        raise RuntimeError(f"could not parse BinderHub user from ready URL: {ready_url}")
-    return urllib.parse.unquote(match.group(1))
-
-
 def run_binder_build_profile(
     token: str,
     hub_url: str,
     namespace: str,
     profile: dict[str, Any],
     check: ProfileCheck,
+    prefix: str,
     timeout: int,
     keep: bool,
     provider: str,
@@ -346,8 +349,20 @@ def run_binder_build_profile(
     if not image.startswith(image_prefix):
         raise RuntimeError(f"{check.display_name}: expected built image prefix {image_prefix}, got {image}")
 
-    user = username_from_ready_url(ready.get("url", ""))
+    user = f"{prefix}-{check.user_suffix}"
+    user_options = {
+        "profile": profile["slug"],
+        "image--unlisted-choice": image,
+    }
+    stop_and_delete_user(token, hub_url, namespace, user, keep=False)
+    status, payload = hub_api(token, "POST", hub_url, f"/hub/api/users/{user}")
+    if status not in {201, 409}:
+        raise RuntimeError(f"create user failed HTTP {status}: {payload}")
+
     try:
+        status, payload = hub_api(token, "POST", hub_url, f"/hub/api/users/{user}/server", user_options)
+        if status not in {201, 202}:
+            raise RuntimeError(f"spawn failed HTTP {status}: {payload}")
         pod = wait_for_server(token, hub_url, namespace, user, timeout)
         pod_name = pod["metadata"]["name"]
         pod_image = pod["spec"]["containers"][0]["image"]
@@ -385,6 +400,7 @@ def run_profile(
             namespace,
             profile,
             check,
+            prefix,
             timeout,
             keep,
             binder_provider,
