@@ -146,6 +146,8 @@ singleuser:
         image: registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/marimo:latest
         image_pull_policy: Always
         default_url: /marimo/
+        server_token_scopes:
+          - servers!user
         cpu_guarantee: 1
         cpu_limit: 2
         mem_guarantee: 4G
