@@ -216,6 +216,7 @@ package validate
 	display_name: "Marimo Environment"
 	kubespawner_override: #CommunityUserCpuOverride & {
 		default_url: "/marimo/"
+		server_token_scopes: ["servers!user"]
 		extra_labels: "community-profile": "marimo"
 		...
 	}
