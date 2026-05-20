@@ -260,7 +260,7 @@ The cards are:
 | `OpenCode Environment` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode:latest` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode@sha256:d4d70dac0ed073219ad4d4d3e8a04fb83e3d23d8328a4bbcaf7ba25e530d3cfc` | `community-profile=opencode` |
 | `DevOps Environment` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/opencode-devops:latest` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/opencode-devops@sha256:849869d7a83138ff30434b6d3ecd29e3bdaa9dbe8b913307d42763f817c23a58` | `community-profile=opencode-devops` |
 | `AI-Unlocked 26 Environment` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26:latest` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26@sha256:2315d045fbd54b41e9a560fa93ad76b4a5977a463755281477a89450bf06c1cf` | `community-profile=ai-unlocked-26` |
-| `Marimo Environment` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/marimo:latest` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/marimo@sha256:4ab7deb4f9b56102d9dda623727b834673d09d851b0980f65f048cb5a048a357` | `community-profile=marimo` |
+| `Marimo Environment` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/marimo:latest` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/marimo@sha256:433c451f8f0587539f65909042f7921ad84af50f6e9983a5e1927b48f6ed1349` | `community-profile=marimo` |
 
 `hub-test` uses `:latest` for the Jetstream2-built curated profiles and sets
 `image_pull_policy: Always`. Production stays digest-pinned.
