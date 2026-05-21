@@ -4,7 +4,7 @@ plan_id: central-hub-remote-openstack
 title: Central Hub Remote OpenStack Project Spawning
 status: active
 created_at_utc: 2026-05-21T02:04:43Z
-updated_at_utc: 2026-05-21T05:28:17Z
+updated_at_utc: 2026-05-21T05:31:55Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -234,7 +234,7 @@ Steps:
 - [x] Run the read-only OpenStack preflight.
 - [x] Run the live one-VM OpenStack K3s smoke.
 - [x] Verify default cleanup removed OpenStack and Kind resources.
-- [ ] Record smoke evidence in GitLab issue #21.
+- [x] Record smoke evidence in GitLab issue #21.
 
 Validation/Evidence:
 - `bash -n scripts/remote-outpost-openstack-k3s-smoke.sh` passed.
@@ -253,6 +253,7 @@ Validation/Evidence:
 - Cleanup read-back returned no `js2-outpost-smoke` servers, no tagged smoke
   floating IPs, no tagged smoke security groups, no smoke keypairs, and
   `No kind clusters found.`
+- GitLab issue #21 contains Part 1B checklist and evidence note `3370858972`.
 
 ### Part 2: Authorization Design And Tests
 
@@ -564,6 +565,7 @@ Validation/Evidence:
 - 2026-05-21T05:19:32Z | Added the one-VM OpenStack K3s Outpost smoke slice with fail-closed live mutation gates and default cleanup. | status=active | evidence=`scripts/remote-outpost-openstack-k3s-smoke.sh`; `docs/remote-outpost-openstack-k3s-smoke.md`
 - 2026-05-21T05:21:09Z | Validated the OpenStack K3s smoke harness syntax, operator doc style, plan schema, whitespace, secret scan, and read-only OpenStack preflight. | status=active | evidence=`bash -n`; `writing-style warnings=0`; `plan_doc.py validate`; `git diff --check`; secret-pattern `rg`; `PREFLIGHT_ONLY=1 scripts/remote-outpost-openstack-k3s-smoke.sh`
 - 2026-05-21T05:28:17Z | Ran the live one-VM OpenStack K3s Outpost smoke and verified default cleanup. | status=complete | evidence=`OpenStack K3s smoke PASSED`; server `js2-outpost-smoke-20260521052224`; remote Pod `jupyter-remote-openstack-user--remote`; cleanup read-back returned empty OpenStack smoke resource lists and no Kind clusters
+- 2026-05-21T05:31:55Z | Updated GitLab issue #21 and MR !95 with Part 1B evidence and verified both by read-back. | status=complete | evidence=issue note `3370858972`; MR !95 description contains OpenStack K3s smoke validation and LLM disclosure
 
 ## Validation
 
