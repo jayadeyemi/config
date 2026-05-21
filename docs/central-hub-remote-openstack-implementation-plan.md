@@ -4,7 +4,7 @@ plan_id: central-hub-remote-openstack
 title: Central Hub Remote OpenStack Project Spawning
 status: active
 created_at_utc: 2026-05-21T02:04:43Z
-updated_at_utc: 2026-05-21T05:21:09Z
+updated_at_utc: 2026-05-21T05:28:17Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -50,7 +50,7 @@ logging, and cleanup of billable resources.
 
 - [ ] The Central Hub lists only OpenStack projects the authenticated user is allowed to use.
 - [x] The local two-Kind smoke proves a central Hub can spawn one notebook through a remote Outpost.
-- [ ] The one-VM OpenStack K3s smoke proves a central Hub can spawn one notebook through a remote Outpost in a sacrificial OpenStack project.
+- [x] The one-VM OpenStack K3s smoke proves a central Hub can spawn one notebook through a remote Outpost in a sacrificial OpenStack project.
 - [ ] The Central Hub can spawn one CPU-only notebook server into a sacrificial user OpenStack project.
 - [ ] The notebook is reachable only through the Central Hub route.
 - [ ] The notebook is not reachable through broad public ingress in the user project.
@@ -195,7 +195,7 @@ Validation/Evidence:
 Goal: Prove the same central-Hub-to-remote-Outpost spawn path on one
 disposable Ubuntu Minimal OpenStack VM with direct K3s.
 
-Status: active
+Status: complete
 
 Red Test:
 - A live OpenStack run is denied unless the operator supplies
@@ -232,8 +232,8 @@ Steps:
 - [x] Add the stop-and-delete check for the remote notebook Pod.
 - [x] Run `bash -n scripts/remote-outpost-openstack-k3s-smoke.sh`.
 - [x] Run the read-only OpenStack preflight.
-- [ ] Run the live one-VM OpenStack K3s smoke.
-- [ ] Verify default cleanup removed OpenStack and Kind resources.
+- [x] Run the live one-VM OpenStack K3s smoke.
+- [x] Verify default cleanup removed OpenStack and Kind resources.
 - [ ] Record smoke evidence in GitLab issue #21.
 
 Validation/Evidence:
@@ -244,6 +244,15 @@ Validation/Evidence:
   `149.165.156.187/32`.
 - OpenStack emitted a non-fatal `403` warning for flavor access metadata during
   `flavor show`; the flavor facts and quota checks still completed.
+- Live smoke passed with server `js2-outpost-smoke-20260521052224`, floating IP
+  `149.165.152.147`, remote K3s node `10.4.129.173`, and remote Pod
+  `jupyter-remote-openstack-user--remote`.
+- Smoke output reported `OpenStack K3s smoke PASSED`.
+- Smoke output reported remote Pod image
+  `quay.io/jupyter/minimal-notebook:python-3.13.12`.
+- Cleanup read-back returned no `js2-outpost-smoke` servers, no tagged smoke
+  floating IPs, no tagged smoke security groups, no smoke keypairs, and
+  `No kind clusters found.`
 
 ### Part 2: Authorization Design And Tests
 
@@ -554,6 +563,7 @@ Validation/Evidence:
 - 2026-05-21T03:18:57Z | Updated GitLab issue #21 with Part 1A evidence and verified the remote issue and MR text by API read-back. | status=complete | evidence=issue note `3370647282`; MR !95 description contains smoke validation and LLM disclosure
 - 2026-05-21T05:19:32Z | Added the one-VM OpenStack K3s Outpost smoke slice with fail-closed live mutation gates and default cleanup. | status=active | evidence=`scripts/remote-outpost-openstack-k3s-smoke.sh`; `docs/remote-outpost-openstack-k3s-smoke.md`
 - 2026-05-21T05:21:09Z | Validated the OpenStack K3s smoke harness syntax, operator doc style, plan schema, whitespace, secret scan, and read-only OpenStack preflight. | status=active | evidence=`bash -n`; `writing-style warnings=0`; `plan_doc.py validate`; `git diff --check`; secret-pattern `rg`; `PREFLIGHT_ONLY=1 scripts/remote-outpost-openstack-k3s-smoke.sh`
+- 2026-05-21T05:28:17Z | Ran the live one-VM OpenStack K3s Outpost smoke and verified default cleanup. | status=complete | evidence=`OpenStack K3s smoke PASSED`; server `js2-outpost-smoke-20260521052224`; remote Pod `jupyter-remote-openstack-user--remote`; cleanup read-back returned empty OpenStack smoke resource lists and no Kind clusters
 
 ## Validation
 
