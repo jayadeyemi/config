@@ -4,7 +4,7 @@ plan_id: central-hub-remote-openstack
 title: Central Hub Remote OpenStack Project Spawning
 status: active
 created_at_utc: 2026-05-21T02:04:43Z
-updated_at_utc: 2026-05-21T05:31:55Z
+updated_at_utc: 2026-05-21T16:52:26Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -374,7 +374,7 @@ Validation/Evidence:
 Goal: Decide whether the backend stays Kairos-based or uses direct K3s plus
 EdgeVPN.
 
-Status: pending
+Status: blocked
 
 Red Test:
 - Cluster bootstrap timeout marks the session failed and starts cleanup.
@@ -383,6 +383,16 @@ Green Test:
 - `kubectl get nodes` shows Ready controller and worker nodes.
 
 Steps:
+- [x] Add a two-project no-floating-IP Kairos, K3s, and EdgeVPN smoke harness.
+- [x] Validate read-only preflight against `CCR190024` and `TRA230023`.
+- [x] Validate attached-volume Kairos installation from Ubuntu Minimal.
+- [x] Preserve UEFI/Q35 boot metadata on blank Kairos boot volumes.
+- [x] Verify the installed Kairos OEM config persists hostname, K3s, p2p, and SSH key settings.
+- [x] Verify the final Kairos VM boots and SSH listens on the private project network.
+- [x] Diagnose K3s inactive state on the booted Kairos VM.
+- [ ] Validate EdgeVPN discovery and VPN IP assignment with no floating IPs.
+- [ ] Validate `kubectl get nodes` through EdgeVPN.
+- [ ] Validate browser notebook behavior after K3s and EdgeVPN pass.
 - [ ] Validate Kairos-on-Ubuntu installation path on Jetstream2 Ubuntu Minimal.
 - [ ] Validate direct K3s plus EdgeVPN fallback with the same broker API.
 - [ ] Decide backend implementation after live spike evidence.
@@ -393,7 +403,31 @@ Steps:
 - [ ] Fail production gate if tunnel performance makes notebook use materially worse.
 
 Validation/Evidence:
-- Pending.
+- `bash -n scripts/remote-kairos-edgevpn-jupyterhub-smoke.sh` passed.
+- `PREFLIGHT_ONLY=1 scripts/remote-kairos-edgevpn-jupyterhub-smoke.sh` passed for
+  `CCR190024` and `TRA230023` with no floating IP allocation.
+- Direct `kairos-agent manual-install --device auto` against the running Ubuntu
+  root disk failed closed with `target device /dev/sda has mounted partitions`.
+- Attached-volume install initially failed at partition-label discovery with
+  `Failed finding partition COS_GRUB by partition label`; mounting host
+  `/run/udev` into the installer container fixed the install marker gate.
+- Blank Cinder boot volumes initially had no image metadata. Adding
+  `hw_firmware_type=uefi`, `hw_machine_type=q35`, `hw_disk_bus=scsi`, and
+  `hw_scsi_model=virtio-scsi` let the final Kairos VM boot.
+- Offline volume inspection verified `COS_GRUB`, `COS_OEM`, `COS_RECOVERY`,
+  `COS_STATE`, and `COS_PERSISTENT` partitions and redacted `90_custom.yaml`
+  with hostname, K3s, p2p, and network token fields.
+- No-FIP private-network helper verified the TRA Kairos VM answered ICMP and
+  SSH on the project network; `6443` stayed closed.
+- Private SSH diagnostics showed `edgevpn@kairos.service` active and
+  `kairos-agent.service` active, but `k3s.service` inactive with no journal
+  entries.
+- Kairos provider logs repeatedly reported `Not enough nodes` and
+  `Failed applying rolemasternode doesn't have an ip yet`.
+- Enabling EdgeVPN DHCP in Kairos p2p config and on the local operator did not
+  make the nodes appear in the local EdgeVPN API before the run was stopped.
+- Cleanup read-back returned no `js2-kairos-edgevpn` servers, volumes,
+  security groups, keypairs, Docker containers, or local disposable smoke keys.
 
 ### Part 7: Outpost Deployment
 
@@ -566,6 +600,12 @@ Validation/Evidence:
 - 2026-05-21T05:21:09Z | Validated the OpenStack K3s smoke harness syntax, operator doc style, plan schema, whitespace, secret scan, and read-only OpenStack preflight. | status=active | evidence=`bash -n`; `writing-style warnings=0`; `plan_doc.py validate`; `git diff --check`; secret-pattern `rg`; `PREFLIGHT_ONLY=1 scripts/remote-outpost-openstack-k3s-smoke.sh`
 - 2026-05-21T05:28:17Z | Ran the live one-VM OpenStack K3s Outpost smoke and verified default cleanup. | status=complete | evidence=`OpenStack K3s smoke PASSED`; server `js2-outpost-smoke-20260521052224`; remote Pod `jupyter-remote-openstack-user--remote`; cleanup read-back returned empty OpenStack smoke resource lists and no Kind clusters
 - 2026-05-21T05:31:55Z | Updated GitLab issue #21 and MR !95 with Part 1B evidence and verified both by read-back. | status=complete | evidence=issue note `3370858972`; MR !95 description contains OpenStack K3s smoke validation and LLM disclosure
+- 2026-05-21T16:52:26Z | Added the two-project no-FIP Kairos, K3s, and EdgeVPN smoke harness for `CCR190024` and `TRA230023`. | status=active | evidence=`scripts/remote-kairos-edgevpn-jupyterhub-smoke.sh`; `bash -n`; read-only preflight passed
+- 2026-05-21T16:52:26Z | Added the no-FIP Kairos smoke operator document with usage, safety gates, and current blocker. | status=active | evidence=`docs/remote-kairos-edgevpn-jupyterhub-smoke.md`
+- 2026-05-21T16:52:26Z | Proved attached-volume Kairos installation from Ubuntu Minimal after binding host udev state into the installer container. | status=active | evidence=direct root install failed on mounted `/dev/sda`; attached-volume install reached `JS2_KAIROS_VOLUME_INSTALL_DONE`
+- 2026-05-21T16:52:26Z | Proved blank Cinder Kairos boot volumes need UEFI/Q35 image metadata before final server boot. | status=active | evidence=volume metadata absent before patch; final Kairos console booted after setting `hw_firmware_type=uefi`, `hw_machine_type=q35`, `hw_disk_bus=scsi`, and `hw_scsi_model=virtio-scsi`
+- 2026-05-21T16:52:26Z | Diagnosed current blocker: Kairos boots and SSH works on the private network, but K3s stays inactive because EdgeVPN has no assigned node IP. | status=blocked | evidence=private helper showed SSH open, `edgevpn@kairos.service` active, `k3s.service` inactive, and provider log `node doesn't have an ip yet`
+- 2026-05-21T16:52:26Z | Verified cleanup after failed no-FIP Kairos/EdgeVPN runs. | status=active | evidence=empty OpenStack server, volume, keypair, security group lists; empty Docker smoke container list; no leftover local smoke keys
 
 ## Validation
 
