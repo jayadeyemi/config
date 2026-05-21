@@ -4,7 +4,7 @@ plan_id: central-hub-remote-openstack
 title: Central Hub Remote OpenStack Project Spawning
 status: active
 created_at_utc: 2026-05-21T02:04:43Z
-updated_at_utc: 2026-05-21T02:11:25Z
+updated_at_utc: 2026-05-21T03:11:43Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -49,6 +49,7 @@ logging, and cleanup of billable resources.
 ## Success Criteria
 
 - [ ] The Central Hub lists only OpenStack projects the authenticated user is allowed to use.
+- [x] The local two-Kind smoke proves a central Hub can spawn one notebook through a remote Outpost.
 - [ ] The Central Hub can spawn one CPU-only notebook server into a sacrificial user OpenStack project.
 - [ ] The notebook is reachable only through the Central Hub route.
 - [ ] The notebook is not reachable through broad public ingress in the user project.
@@ -130,6 +131,59 @@ Validation/Evidence:
 - `git diff --check` passed.
 - Required-section `rg` found all required plan sections.
 - Secret-marker `rg` returned no matches after removing the self-matching example command.
+
+### Part 1A: Two-Kind Outpost Smoke
+
+Goal: Prove the smallest remote-spawn path without OpenStack, Kairos, K3s on a
+VM, EdgeVPN, quota, or production auth.
+
+Status: active
+
+Red Test:
+- An unauthenticated request to the remote Outpost spawn endpoint is denied.
+
+Green Test:
+- A central Hub running in one Kind cluster spawns one single-user Pod through
+  Outpost in a second Kind cluster.
+- The Hub cluster contains zero single-user Pods for the smoke user.
+- The remote notebook Pod receives no OpenStack, EdgeVPN, kubeconfig, or
+  Outpost auth environment variables.
+
+Steps:
+- [x] Add an operator smoke document for the two-Kind slice.
+- [x] Add a repeatable `scripts/remote-outpost-kind-smoke.sh` harness.
+- [x] Pin the JupyterHub chart version used by the smoke.
+- [x] Pin the JupyterHub Outpost chart version used by the smoke.
+- [x] Pin `jupyterhub-outpostspawner`.
+- [x] Pin `jupyterhub-kubespawner`.
+- [x] Pin the Hub sync Kubernetes Python client to a version that sends the in-cluster service-account token.
+- [x] Build a local Hub image that contains `OutpostSpawner` and `openssh-client`.
+- [x] Deploy JupyterHub Outpost with `KubeSpawner` on the remote Kind cluster.
+- [x] Configure the Hub to call the remote Outpost API through NodePort.
+- [x] Configure the Hub to create the Outpost SSH tunnel through NodePort.
+- [x] Add the unauthenticated Outpost denial check.
+- [x] Add the required Outpost `minimal` flavor selection.
+- [x] Use a named Hub server so the Outpost service path is non-empty.
+- [x] Add the remote Pod placement check.
+- [x] Add the Hub-cluster no-user-Pod check.
+- [x] Add the forbidden environment variable check.
+- [x] Add the stop-and-delete check for the remote notebook Pod.
+- [x] Run `bash -n scripts/remote-outpost-kind-smoke.sh`.
+- [x] Run the two-Kind smoke on local Docker.
+- [ ] Record smoke evidence in GitLab issue #21.
+
+Validation/Evidence:
+- `bash -n scripts/remote-outpost-kind-smoke.sh` passed.
+- `RECREATE_CLUSTERS=1 KEEP_CLUSTERS=1 scripts/remote-outpost-kind-smoke.sh` passed.
+- Smoke output reported `pod/jupyter-remote-kind-user--remote condition met`.
+- Smoke output reported `Smoke test PASSED`.
+- Smoke output reported Hub cluster `kind-js2-central-hub-kind`.
+- Smoke output reported remote cluster `kind-js2-remote-user-kind`.
+- Smoke output reported remote Pod image `quay.io/jupyter/minimal-notebook:python-3.13.12`.
+- `kind get clusters` returned `No kind clusters found.` after cleanup.
+- Secret-pattern `rg` scans returned no matches for private keys, raw kubeconfigs,
+  OpenStack password assignments, Outpost auth assignments, generated Fernet
+  keys, Hub API token values, or generated password values.
 
 ### Part 2: Authorization Design And Tests
 
@@ -428,6 +482,15 @@ Validation/Evidence:
 - 2026-05-21T02:04:43Z | Created initial local implementation plan and threat model from GitLab issue #21 scope. | status=active | evidence=local plan file
 - 2026-05-21T02:07:27Z | Validated the plan frontmatter, required sections, whitespace, and secret-marker hygiene. | status=active | evidence=`plan_doc.py validate`; `git diff --check`; required-section `rg`; secret-marker `rg`
 - 2026-05-21T02:11:25Z | Opened MR !95, requested reviewer `julianpistorius`, and updated GitLab issue #21 with Part 1 evidence. | status=active | evidence=https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/95; issue note `3370534200`
+- 2026-05-21T02:34:01Z | Added the two-Kind Outpost smoke slice and operator document. | status=active | evidence=`scripts/remote-outpost-kind-smoke.sh`; `docs/remote-outpost-kind-smoke.md`
+- 2026-05-21T02:35:13Z | Validated the two-Kind smoke harness syntax and plan schema. | status=active | evidence=`bash -n scripts/remote-outpost-kind-smoke.sh`; `plan_doc.py validate`; `git diff --check`
+- 2026-05-21T02:36:45Z | First two-Kind smoke attempt hit Docker Hub auth on the default Kind node image, so the harness now defaults Kind and Outpost pulls to `mirror.gcr.io`. | status=active | evidence=`kindest/node:v1.35.0` Docker Hub pull failed with PAT-required auth; `docker manifest inspect mirror.gcr.io/kindest/node:v1.35.0` and `mirror.gcr.io/jupyterjsc/jupyterhub-outpost:2.1.1` passed
+- 2026-05-21T02:48:49Z | Second two-Kind smoke attempt reached Outpost and failed because no flavor was sent, so the harness now sends Outpost flavor `minimal`. | status=active | evidence=Hub log: `Start with flavor None not allowed. Allowed values for user: ['default', 'minimal']`
+- 2026-05-21T02:58:37Z | Third two-Kind smoke attempt created the remote notebook Pod. Hub-side SSH service creation failed because the sync Kubernetes client sent API requests as `system:anonymous`. The harness now pins `kubernetes==30.1.0`. | status=active | evidence=remote Pod `jupyter-remote-kind-user` Running; `kubernetes==36.0.0` `auth_settings()` was `{}`; `kubernetes==30.1.0` read `service/hub` with the Hub service-account token
+- 2026-05-21T03:05:23Z | Fourth two-Kind smoke attempt spawned the remote notebook and built the SSH route, but unnamed-server poll/stop used `/services//...`; the harness now uses named server `remote`. | status=active | evidence=Hub log: `User remote-kind-user took 3.470 seconds to start`; remote Pod remained after stop because Outpost returned `405` for `/services//`
+- 2026-05-21T03:09:09Z | Two-Kind Outpost smoke passed end to end. | status=active | evidence=`RECREATE_CLUSTERS=1 KEEP_CLUSTERS=1 scripts/remote-outpost-kind-smoke.sh`; remote Pod `jupyter-remote-kind-user--remote`; remote image `quay.io/jupyter/minimal-notebook:python-3.13.12`
+- 2026-05-21T03:10:51Z | Deleted the temporary Kind clusters after collecting smoke evidence. | status=active | evidence=`kind delete cluster --name js2-central-hub-kind`; `kind delete cluster --name js2-remote-user-kind`
+- 2026-05-21T03:11:43Z | Re-ran static validation and secret-pattern scans after the passing smoke. | status=active | evidence=`bash -n`; `plan_doc.py validate`; `git diff --check`; writing-style warn-only checks; secret-pattern `rg`; `kind get clusters`
 
 ## Validation
 
