@@ -4,7 +4,7 @@ plan_id: central-hub-remote-openstack
 title: Central Hub Remote OpenStack Project Spawning
 status: active
 created_at_utc: 2026-05-21T02:04:43Z
-updated_at_utc: 2026-05-21T03:11:43Z
+updated_at_utc: 2026-05-21T03:18:57Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -137,7 +137,7 @@ Validation/Evidence:
 Goal: Prove the smallest remote-spawn path without OpenStack, Kairos, K3s on a
 VM, EdgeVPN, quota, or production auth.
 
-Status: active
+Status: complete
 
 Red Test:
 - An unauthenticated request to the remote Outpost spawn endpoint is denied.
@@ -170,7 +170,7 @@ Steps:
 - [x] Add the stop-and-delete check for the remote notebook Pod.
 - [x] Run `bash -n scripts/remote-outpost-kind-smoke.sh`.
 - [x] Run the two-Kind smoke on local Docker.
-- [ ] Record smoke evidence in GitLab issue #21.
+- [x] Record smoke evidence in GitLab issue #21.
 
 Validation/Evidence:
 - `bash -n scripts/remote-outpost-kind-smoke.sh` passed.
@@ -181,9 +181,11 @@ Validation/Evidence:
 - Smoke output reported remote cluster `kind-js2-remote-user-kind`.
 - Smoke output reported remote Pod image `quay.io/jupyter/minimal-notebook:python-3.13.12`.
 - `kind get clusters` returned `No kind clusters found.` after cleanup.
-- Secret-pattern `rg` scans returned no matches for private keys, raw kubeconfigs,
-  OpenStack password assignments, Outpost auth assignments, generated Fernet
-  keys, Hub API token values, or generated password values.
+- Secret-pattern `rg` scans returned no matches for private keys, raw
+  kubeconfigs, literal OpenStack password values, literal Hub API token values,
+  or literal generated password values. The smoke generates local-only Outpost
+  and proxy secrets at runtime and verifies they do not reach the notebook
+  environment.
 
 ### Part 2: Authorization Design And Tests
 
@@ -491,6 +493,7 @@ Validation/Evidence:
 - 2026-05-21T03:09:09Z | Two-Kind Outpost smoke passed end to end. | status=active | evidence=`RECREATE_CLUSTERS=1 KEEP_CLUSTERS=1 scripts/remote-outpost-kind-smoke.sh`; remote Pod `jupyter-remote-kind-user--remote`; remote image `quay.io/jupyter/minimal-notebook:python-3.13.12`
 - 2026-05-21T03:10:51Z | Deleted the temporary Kind clusters after collecting smoke evidence. | status=active | evidence=`kind delete cluster --name js2-central-hub-kind`; `kind delete cluster --name js2-remote-user-kind`
 - 2026-05-21T03:11:43Z | Re-ran static validation and secret-pattern scans after the passing smoke. | status=active | evidence=`bash -n`; `plan_doc.py validate`; `git diff --check`; writing-style warn-only checks; secret-pattern `rg`; `kind get clusters`
+- 2026-05-21T03:18:57Z | Updated GitLab issue #21 with Part 1A evidence and verified the remote issue and MR text by API read-back. | status=complete | evidence=issue note `3370647282`; MR !95 description contains smoke validation and LLM disclosure
 
 ## Validation
 
@@ -507,8 +510,8 @@ Expected results:
 - `plan_doc.py validate` passes.
 - `git diff --check` returns no whitespace errors.
 - Required-section `rg` finds all required sections.
-- Secret-pattern scan returns no matches for credential secret env vars, token
-  assignments, password assignments, private key markers, or raw kubeconfig
+- Secret-pattern scan returns no matches for credential secret env vars, static
+  token values, static password values, private key markers, or raw kubeconfig
   payload markers.
 
 Required GitLab checks after issue update:
