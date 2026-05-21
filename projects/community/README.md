@@ -356,8 +356,9 @@ the test hub. The script uses the live Hub API token in the `hub` Secret. It
 spawns synthetic `community-e2e-*` users for normal profiles. For
 `Build from Git repository`, it calls BinderHub at `/services/binder`, checks
 the event stream, verifies the launched pod uses the internal build registry
-prefix, and cleans up the launched user. The default BinderHub fixture is
-`gh/binder-examples/requirements/HEAD`; override it with `--binder-provider`
+prefix, and cleans up the launched user. The default BinderHub fixture is the
+GitLab repo spec `gl/jetstream-cloud/jetstream2/eot/hubs/imgs/main`, which uses
+a Quay-based Dockerfile under `binder/`. Override it with `--binder-provider`
 and `--binder-spec`.
 
 Historical OpenCode evidence on 2026-05-06:

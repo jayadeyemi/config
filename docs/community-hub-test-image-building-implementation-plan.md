@@ -2,9 +2,9 @@
 schema_version: 1
 plan_id: community-hub-test-image-building
 title: Add Hub-Test Image Building
-status: blocked
+status: active
 created_at_utc: 2026-05-07T23:35:37Z
-updated_at_utc: 2026-05-10T17:02:38Z
+updated_at_utc: 2026-05-20T23:59:00Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -14,7 +14,7 @@ targets:
   github_issue: null
   gitlab_issue: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/work_items/5
   github_pr: null
-  gitlab_mr: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/67
+  gitlab_mr: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/93
 ---
 
 ## Summary
@@ -131,7 +131,7 @@ Validation/Evidence: Helm render with `base.yaml`, `test.yaml`, smoke/TLS/static
 ### Part 5: Validate, Deploy, And Smoke
 
 Goal: Prove the feature works on live `hub-test` and record rollback commands.
-Status: blocked
+Status: done
 Red Test: A Git repository build cannot complete or launch before deployment.
 Green Test: A small public Git repository builds, pushes, and launches on `hub-test`.
 
@@ -139,16 +139,16 @@ Green Test: A small public Git repository builds, pushes, and launches on `hub-t
 - [x] Run Helm render for `community-jhub-test`.
 - [x] Run `scripts/validate_image_sources.py` on the render.
 - [x] Run server-side dry-runs for new registry, BinderHub, and Secret manifests.
-- [ ] Deploy registry prerequisites.
-- [ ] Run Helm upgrade for `community-jhub-test`.
-- [ ] Build from a small public Git repository.
-- [ ] Confirm built image exists in the registry.
-- [ ] Confirm the spawned user Pod uses the built image.
-- [ ] Confirm CPU and OpenCode profile choices still launch.
-- [ ] Confirm `jhub-test/community-jhub-user-homes` remains `Bound`.
-- [ ] Capture `helm history community-jhub-test -n jhub-test` for rollback.
+- [x] Deploy registry prerequisites.
+- [x] Run Helm upgrade for `community-jhub-test`.
+- [x] Build from a small public Git repository.
+- [x] Confirm built image exists in the registry.
+- [x] Confirm the spawned user Pod uses the built image.
+- [x] Confirm CPU and OpenCode profile choices still launch.
+- [x] Confirm `jhub-test/community-jhub-user-homes` remains `Bound`.
+- [x] Capture `helm history community-jhub-test -n jhub-test` for rollback.
 
-Validation/Evidence: local validation passed; server-side dry-runs passed; live apply is blocked until explicit operator approval because it applies privileged DaemonSets and a node trust DaemonSet that writes containerd trust into node `/etc` and restarts containerd. The only live change made so far is namespace `registry-community-build`, which contains only the automatic `kube-root-ca.crt` ConfigMap.
+Validation/Evidence: local validation passed; server-side dry-runs passed; registry prerequisites and `community-jhub-test` are deployed. Full live e2e passed for `CPU Environment`, `OpenCode Environment`, `DevOps Environment`, `AI-Unlocked 26 Environment`, `Use existing image`, and `Build from Git repository`. The BinderHub path used `build_only=true`, built the Quay-based GitLab fixture, spawned the built registry image through the Hub profile API, and verified `/usr/local/share/community-binderhub-smoke.txt`. `community-jhub-user-homes` remained `Bound`; `community-jhub-test` was `Synced Healthy` at config revision `9de5710b260ccc9b45411c227a151fcf61289dcd`; Helm revision 24 is deployed.
 
 ## Step Log
 
@@ -162,6 +162,9 @@ Validation/Evidence: local validation passed; server-side dry-runs passed; live 
 - 2026-05-08T01:20:16Z | Opened implementation MR and confirmed pipeline success. Reviewer assignment failed because GitLab API returned `403 Forbidden`. | status=blocked | evidence=https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/67
 - 2026-05-10T17:02:38Z | Posted review comments and constrained privileged DaemonSets to worker node groups. | status=blocked | evidence=MR comments posted; `docker-api` and build pods use `default-worker`; registry trust uses `user-cpu`; trust script restarts containerd only on file changes
 - 2026-05-20T23:00:54Z | Removed user-facing BinderHub output wording. The Git repository profile now describes a repository URL workflow, and `scripts/community-profile-e2e.py` tests BinderHub through its event stream instead of faking the profile with a pasted image. | status=active | evidence=`./scripts/validate_cue.sh` passed; `python3 -m py_compile scripts/community-profile-e2e.py` passed; test/prod Helm renders passed image-source validation; GitLab Markdown rendered `projects/community/README.md` and this plan
+- 2026-05-20T23:42:41Z | Post-merge smoke found the e2e script used BinderHub launch mode instead of build-only mode. Follow-up changes make the e2e script call BinderHub with `build_only=true`, use the Quay-based GitLab smoke fixture by default, and spawn the built image through the Hub profile API. | status=active | evidence=community apps synced healthy at config revision `9de5710b260ccc9b45411c227a151fcf61289dcd`; failed smoke built image but launched CPU image; build-only GitLab fixture returned built registry image without Docker Hub base image
+- 2026-05-20T23:55:33Z | Fixed the follow-up e2e script and ran a full live profile smoke on `hub-test`. | status=active | evidence=`scripts/community-profile-e2e.py --profiles "CPU Environment" "OpenCode Environment" "DevOps Environment" "AI-Unlocked 26 Environment" "Use existing image" "Build from Git repository"` passed; e2e user pods cleaned up; `community-jhub-user-homes` stayed `Bound`; `community-jhub-test` stayed `Synced Healthy`; `helm history community-jhub-test -n jhub-test` captured revision 24 as deployed
+- 2026-05-20T23:59:00Z | Opened follow-up MR for the build-only e2e fix. | status=active | evidence=https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/93
 
 ## Validation
 
@@ -226,7 +229,7 @@ KUBECONFIG=<community-kubeconfig> scripts/community-profile-e2e.py \
 
 - Canonical local plan: `docs/community-hub-test-image-building-implementation-plan.md`.
 - GitLab issue: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/work_items/5.
-- GitLab MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/67.
+- GitLab MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/93.
 
 ## Handoff
 
