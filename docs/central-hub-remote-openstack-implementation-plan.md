@@ -4,7 +4,7 @@ plan_id: central-hub-remote-openstack
 title: Central Hub Remote OpenStack Project Spawning
 status: active
 created_at_utc: 2026-05-21T02:04:43Z
-updated_at_utc: 2026-05-21T02:07:27Z
+updated_at_utc: 2026-05-21T02:11:25Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -14,7 +14,7 @@ targets:
   github_issue: null
   gitlab_issue: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/work_items/21
   github_pr: null
-  gitlab_mr: null
+  gitlab_mr: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/95
 ---
 
 # Central Hub Remote OpenStack Project Spawning
@@ -123,7 +123,7 @@ Steps:
 - [x] Document cleanup failure risk.
 - [x] Define owner, mitigation, validation, and kill criterion for each critical risk.
 - [ ] Review threat model before any live OpenStack mutation.
-- [ ] Update GitLab issue #21 with Part 1 evidence.
+- [x] Update GitLab issue #21 with Part 1 evidence.
 
 Validation/Evidence:
 - `python3 /home/exouser/.codex/skills/implementation-plan/scripts/plan_doc.py validate docs/central-hub-remote-openstack-implementation-plan.md` passed with `valid: true`.
@@ -427,6 +427,7 @@ Validation/Evidence:
 
 - 2026-05-21T02:04:43Z | Created initial local implementation plan and threat model from GitLab issue #21 scope. | status=active | evidence=local plan file
 - 2026-05-21T02:07:27Z | Validated the plan frontmatter, required sections, whitespace, and secret-marker hygiene. | status=active | evidence=`plan_doc.py validate`; `git diff --check`; required-section `rg`; secret-marker `rg`
+- 2026-05-21T02:11:25Z | Opened MR !95, requested reviewer `julianpistorius`, and updated GitLab issue #21 with Part 1 evidence. | status=active | evidence=https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/95; issue note `3370534200`
 
 ## Validation
 
@@ -474,7 +475,7 @@ glab api 'projects/jetstream-cloud%2Fjetstream2%2Feot%2Fhubs%2Fconfig/issues/21/
 
 - Canonical local plan: `docs/central-hub-remote-openstack-implementation-plan.md`.
 - GitLab issue: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/work_items/21.
-- GitLab MR: pending.
+- GitLab MR: https://gitlab.com/jetstream-cloud/jetstream2/eot/hubs/config/-/merge_requests/95.
 
 ## Handoff
 
