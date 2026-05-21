@@ -19,6 +19,9 @@ KAIROS_IMAGE="${KAIROS_IMAGE:-quay.io/kairos/hadron:v0.2.0-standard-amd64-generi
 EDGEVPN_IMAGE="${EDGEVPN_IMAGE:-$KAIROS_IMAGE}"
 EDGEVPN_COMMAND="${EDGEVPN_COMMAND:-edgevpn}"
 EDGEVPN_OPERATOR_ADDRESS="${EDGEVPN_OPERATOR_ADDRESS:-10.245.0.10/24}"
+CCR_EDGEVPN_ADDRESS="${CCR_EDGEVPN_ADDRESS:-10.245.0.11/24}"
+TRA_EDGEVPN_ADDRESS="${TRA_EDGEVPN_ADDRESS:-10.245.0.12/24}"
+EDGEVPN_INTERFACE="${EDGEVPN_INTERFACE:-js2ev${SMOKE_ID:8:6}}"
 EDGEVPN_API_PORT="${EDGEVPN_API_PORT:-18080}"
 EDGEVPN_CONTAINER_NAME="${EDGEVPN_CONTAINER_NAME:-${RESOURCE_PREFIX}-${SMOKE_ID}-edgevpn}"
 KAIROS_INSTALL_TIMEOUT_SECONDS="${KAIROS_INSTALL_TIMEOUT_SECONDS:-3600}"
@@ -47,8 +50,9 @@ Usage:
 
 Purpose:
   Create two private-only OpenStack Ubuntu Minimal VMs, convert both to Kairos
-  with K3s and EdgeVPN, verify EdgeVPN-only access, then run a simple
-  JupyterHub browser-path and kernel-WebSocket smoke on the TRA230023 node.
+  with direct single-node K3s and a manual static-address EdgeVPN service,
+  verify EdgeVPN-only access, then run a simple JupyterHub browser-path and
+  kernel-WebSocket smoke on the TRA230023 node.
 
 Safety:
   - Requires OPENSTACK_SMOKE_CONFIRM=live-kairos-edgevpn for live mutation.
@@ -69,6 +73,9 @@ Environment:
   EDGEVPN_IMAGE                  EdgeVPN OCI image for token and operator node.
                                  Defaults to KAIROS_IMAGE for version match.
   EDGEVPN_COMMAND                EdgeVPN command in EDGEVPN_IMAGE. Default: edgevpn.
+  CCR_EDGEVPN_ADDRESS            Static CCR VPN address. Default: 10.245.0.11/24.
+  TRA_EDGEVPN_ADDRESS            Static TRA VPN address. Default: 10.245.0.12/24.
+  EDGEVPN_INTERFACE              Local and remote VPN interface name.
 USAGE
 }
 
@@ -321,35 +328,31 @@ wait_for_console_marker() {
   return 1
 }
 
+dump_console_log() {
+  local label="$1"
+  local openrc="$2"
+  local server="$3"
+
+  info "${label} console diagnostic tail:"
+  run_os "$openrc" console log show --lines 260 "$server" >&2 || true
+}
+
 edgevpn_machines() {
   curl -fsS "http://127.0.0.1:${EDGEVPN_API_PORT}/api/machines"
 }
 
 wait_for_edgevpn_ssh() {
   local timeout="$1"
-  local attempts=$(( (timeout + 9) / 10 ))
-  local machines addresses address hostname
+  local deadline=$((SECONDS + timeout))
+  local ccr_hostname tra_hostname
 
-  CCR_EDGEVPN_IP=""
-  TRA_EDGEVPN_IP=""
+  CCR_EDGEVPN_IP="${CCR_EDGEVPN_ADDRESS%/*}"
+  TRA_EDGEVPN_IP="${TRA_EDGEVPN_ADDRESS%/*}"
 
-  for _ in $(seq 1 "$attempts"); do
-    machines="$(edgevpn_machines 2>/dev/null || true)"
-    addresses="$(jq -r --arg operator "${EDGEVPN_OPERATOR_ADDRESS%/*}" '.[] | select(.Online == true) | .Address | select(. != $operator)' <<<"${machines:-[]}" 2>/dev/null || true)"
-    while IFS= read -r address; do
-      [[ -n "$address" ]] || continue
-      hostname="$(ssh_kairos "$address" "hostname" 2>/dev/null || true)"
-      case "$hostname" in
-        "$CCR_HOSTNAME")
-          CCR_EDGEVPN_IP="$address"
-          ;;
-        "$TRA_HOSTNAME")
-          TRA_EDGEVPN_IP="$address"
-          ;;
-      esac
-    done <<<"$addresses"
-
-    if [[ -n "$CCR_EDGEVPN_IP" && -n "$TRA_EDGEVPN_IP" ]]; then
+  while (( SECONDS < deadline )); do
+    ccr_hostname="$(ssh_kairos "$CCR_EDGEVPN_IP" "hostname" 2>/dev/null || true)"
+    tra_hostname="$(ssh_kairos "$TRA_EDGEVPN_IP" "hostname" 2>/dev/null || true)"
+    if [[ "$ccr_hostname" == "$CCR_HOSTNAME" && "$tra_hostname" == "$TRA_HOSTNAME" ]]; then
       return 0
     fi
     sleep 10
@@ -357,6 +360,10 @@ wait_for_edgevpn_ssh() {
 
   info "EdgeVPN machines at timeout:"
   edgevpn_machines >&2 || true
+  info "Local EdgeVPN log tail:"
+  tail -n 120 "$tmpdir/edgevpn.log" >&2 || true
+  dump_console_log ccr "$CCR_OPENRC" "$CCR_SERVER_NAME"
+  dump_console_log tra "$TRA_OPENRC" "$TRA_SERVER_NAME"
   return 1
 }
 
@@ -621,6 +628,7 @@ create_cloud_init() {
   local output="$1"
   local hostname="$2"
   local ssh_public_key="$3"
+  local edgevpn_address="$4"
 
   cat >"$output" <<YAML
 #cloud-config
@@ -644,24 +652,72 @@ write_files:
         - admin
         ssh_authorized_keys:
         - "${ssh_public_key}"
-      p2p:
-        disable_dht: false
-        role: "master"
-        auto:
-          enable: true
-          ha:
-            enable: false
-        vpn:
-          create: true
-          use: true
-          env:
-            DHCP: "true"
-        network_token: "${EDGEVPN_TOKEN}"
       k3s:
         enabled: true
         args:
         - --disable=traefik
         - --disable=servicelb
+      write_files:
+      - path: /etc/js2-edgevpn.env
+        owner: root:root
+        permissions: "0600"
+        content: |
+          EDGEVPNTOKEN=${EDGEVPN_TOKEN}
+          EDGEVPNADDRESS=${edgevpn_address}
+          EDGEVPNIFACE=${EDGEVPN_INTERFACE}
+      - path: /etc/systemd/system/js2-edgevpn.service
+        owner: root:root
+        permissions: "0644"
+        content: |
+          [Unit]
+          Description=JS2 smoke EdgeVPN node
+          Wants=network-online.target
+          After=network-online.target
+
+          [Service]
+          EnvironmentFile=/etc/js2-edgevpn.env
+          ExecStart=/bin/edgevpn --address \${EDGEVPNADDRESS} --interface \${EDGEVPNIFACE} --api --api-listen 127.0.0.1:18080 --discovery-interval 30 --ledger-announce-interval 5 --ledger-synchronization-interval 5 --autorelay-discovery-interval 30s --log-level info
+          Restart=always
+          RestartSec=5
+
+          [Install]
+          WantedBy=multi-user.target
+      - path: /usr/local/sbin/js2-smoke-diagnostics.sh
+        owner: root:root
+        permissions: "0755"
+        content: |
+          #!/usr/bin/env bash
+          set -euo pipefail
+          exec >/dev/console 2>&1
+          echo JS2_KAIROS_BOOT_DIAG_BEGIN
+          hostname || true
+          systemctl is-active k3s || true
+          systemctl is-active js2-edgevpn || true
+          ip -brief address || true
+          systemctl status k3s --no-pager || true
+          systemctl status js2-edgevpn --no-pager || true
+          journalctl -u k3s --no-pager -n 80 || true
+          journalctl -u js2-edgevpn --no-pager -n 120 || true
+          echo JS2_KAIROS_BOOT_DIAG_END
+      - path: /etc/systemd/system/js2-smoke-diagnostics.service
+        owner: root:root
+        permissions: "0644"
+        content: |
+          [Unit]
+          Description=JS2 smoke boot diagnostics
+          After=network-online.target k3s.service js2-edgevpn.service
+
+          [Service]
+          Type=oneshot
+          ExecStartPre=/bin/sleep 90
+          ExecStart=/usr/local/sbin/js2-smoke-diagnostics.sh
+
+          [Install]
+          WantedBy=multi-user.target
+      runcmd:
+      - systemctl daemon-reload
+      - systemctl enable --now js2-edgevpn.service
+      - systemctl enable --now js2-smoke-diagnostics.service
   - path: /usr/local/sbin/js2-kairos-install-volume.sh
     owner: root:root
     permissions: "0755"
@@ -728,6 +784,15 @@ create_project_scaffold() {
     --description "Disposable Kairos EdgeVPN smoke ${SMOKE_ID}" \
     --tag js2-central-hub-broker \
     --tag kairos-edgevpn-smoke \
+    "$sg_name" >/dev/null
+  run_os "$openrc" security group rule create \
+    --remote-group "$sg_name" \
+    --protocol icmp \
+    "$sg_name" >/dev/null
+  run_os "$openrc" security group rule create \
+    --remote-group "$sg_name" \
+    --protocol tcp \
+    --dst-port 22 \
     "$sg_name" >/dev/null
   run_os "$openrc" volume create \
     --size "$KAIROS_VOLUME_SIZE_GB" \
@@ -938,9 +1003,13 @@ docker run --rm \
   "$EDGEVPN_IMAGE" \
   "${EDGEVPN_COMMAND_ARGS[@]}" \
   --address "$EDGEVPN_OPERATOR_ADDRESS" \
-  --dhcp \
+  --interface "$EDGEVPN_INTERFACE" \
   --api \
   --api-listen "127.0.0.1:${EDGEVPN_API_PORT}" \
+  --discovery-interval 30 \
+  --ledger-announce-interval 5 \
+  --ledger-synchronization-interval 5 \
+  --autorelay-discovery-interval 30s \
   >"$tmpdir/edgevpn.log" 2>&1 &
 EDGEVPN_PID=$!
 
@@ -955,8 +1024,8 @@ edgevpn_machines >/dev/null 2>&1 || {
   die "local EdgeVPN API did not become ready"
 }
 
-create_cloud_init "$tmpdir/ccr-cloud-init.yaml" "$CCR_HOSTNAME" "$SSH_PUBLIC_KEY"
-create_cloud_init "$tmpdir/tra-cloud-init.yaml" "$TRA_HOSTNAME" "$SSH_PUBLIC_KEY"
+create_cloud_init "$tmpdir/ccr-cloud-init.yaml" "$CCR_HOSTNAME" "$SSH_PUBLIC_KEY" "$CCR_EDGEVPN_ADDRESS"
+create_cloud_init "$tmpdir/tra-cloud-init.yaml" "$TRA_HOSTNAME" "$SSH_PUBLIC_KEY" "$TRA_EDGEVPN_ADDRESS"
 
 ccr_keypair_created=1
 ccr_security_group_created=1

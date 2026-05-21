@@ -4,7 +4,7 @@ plan_id: central-hub-remote-openstack
 title: Central Hub Remote OpenStack Project Spawning
 status: active
 created_at_utc: 2026-05-21T02:04:43Z
-updated_at_utc: 2026-05-21T16:52:26Z
+updated_at_utc: 2026-05-21T17:48:10Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -387,14 +387,16 @@ Steps:
 - [x] Validate read-only preflight against `CCR190024` and `TRA230023`.
 - [x] Validate attached-volume Kairos installation from Ubuntu Minimal.
 - [x] Preserve UEFI/Q35 boot metadata on blank Kairos boot volumes.
-- [x] Verify the installed Kairos OEM config persists hostname, K3s, p2p, and SSH key settings.
-- [x] Verify the final Kairos VM boots and SSH listens on the private project network.
-- [x] Diagnose K3s inactive state on the booted Kairos VM.
-- [ ] Validate EdgeVPN discovery and VPN IP assignment with no floating IPs.
+- [x] Verify the installed Kairos OEM config persists hostname, K3s, EdgeVPN, and SSH key settings.
+- [x] Verify the final Kairos VM boots and SSH listens on the private project network after same-security-group ingress is allowed.
+- [x] Diagnose K3s inactive state on the Kairos p2p provider path.
+- [x] Validate direct K3s plus manual static-address EdgeVPN service startup on Kairos.
+- [ ] Validate EdgeVPN peer discovery and operator reachability with no floating IPs.
 - [ ] Validate `kubectl get nodes` through EdgeVPN.
 - [ ] Validate browser notebook behavior after K3s and EdgeVPN pass.
 - [ ] Validate Kairos-on-Ubuntu installation path on Jetstream2 Ubuntu Minimal.
-- [ ] Validate direct K3s plus EdgeVPN fallback with the same broker API.
+- [x] Validate direct K3s plus EdgeVPN fallback bootstrap on both test projects.
+- [ ] Validate direct K3s plus EdgeVPN fallback remote access with the same broker API.
 - [ ] Decide backend implementation after live spike evidence.
 - [ ] Measure bootstrap duration.
 - [ ] Measure EdgeVPN reconnect behavior.
@@ -426,6 +428,20 @@ Validation/Evidence:
   `Failed applying rolemasternode doesn't have an ip yet`.
 - Enabling EdgeVPN DHCP in Kairos p2p config and on the local operator did not
   make the nodes appear in the local EdgeVPN API before the run was stopped.
+- Replacing the Kairos p2p provider path with direct single-node K3s and a
+  manual `js2-edgevpn.service` proved both boot services can start on Kairos:
+  `CCR190024` reported `K3S_ACTIVE=active` and `EDGEVPN_ACTIVE=active`;
+  `TRA230023` reported `K3S_ACTIVE=active` and `EDGEVPN_ACTIVE=active`.
+- Same-security-group ingress was required for no-FIP private diagnostics.
+  Without it, a TRA diagnostic helper timed out on SSH to `10.1.228.194`.
+- EdgeVPN still did not connect the local operator to the private-only VMs.
+  The local API showed only the operator address `10.245.0.10`. CCR announced
+  only private addresses such as `10.0.49.42`; TRA announced only private
+  addresses such as `10.1.228.194`.
+- Inference: cross-project no-floating-IP EdgeVPN needs a reachable relay,
+  bootstrap peer, public rendezvous path, or broker-controlled outbound tunnel.
+  Private OpenStack tenant addresses alone are not routable between projects or
+  from the operator host.
 - Cleanup read-back returned no `js2-kairos-edgevpn` servers, volumes,
   security groups, keypairs, Docker containers, or local disposable smoke keys.
 
@@ -606,6 +622,9 @@ Validation/Evidence:
 - 2026-05-21T16:52:26Z | Proved blank Cinder Kairos boot volumes need UEFI/Q35 image metadata before final server boot. | status=active | evidence=volume metadata absent before patch; final Kairos console booted after setting `hw_firmware_type=uefi`, `hw_machine_type=q35`, `hw_disk_bus=scsi`, and `hw_scsi_model=virtio-scsi`
 - 2026-05-21T16:52:26Z | Diagnosed current blocker: Kairos boots and SSH works on the private network, but K3s stays inactive because EdgeVPN has no assigned node IP. | status=blocked | evidence=private helper showed SSH open, `edgevpn@kairos.service` active, `k3s.service` inactive, and provider log `node doesn't have an ip yet`
 - 2026-05-21T16:52:26Z | Verified cleanup after failed no-FIP Kairos/EdgeVPN runs. | status=active | evidence=empty OpenStack server, volume, keypair, security group lists; empty Docker smoke container list; no leftover local smoke keys
+- 2026-05-21T17:48:10Z | Switched the Kairos smoke to direct single-node K3s plus a manual static-address EdgeVPN systemd service. | status=active | evidence=`scripts/remote-kairos-edgevpn-jupyterhub-smoke.sh`; `bash -n`; `git diff --check`
+- 2026-05-21T17:48:10Z | Proved both no-FIP Kairos VMs start K3s and the manual EdgeVPN service. | status=blocked | evidence=CCR private diagnostic `K3S_ACTIVE=active`, `EDGEVPN_ACTIVE=active`; TRA private diagnostic `K3S_ACTIVE=active`, `EDGEVPN_ACTIVE=active`
+- 2026-05-21T17:48:10Z | Diagnosed the remaining blocker as cross-project EdgeVPN reachability, not Kairos or K3s bootstrap. | status=blocked | evidence=local EdgeVPN API listed only operator `10.245.0.10`; CCR and TRA EdgeVPN logs announced only private OpenStack addresses
 
 ## Validation
 

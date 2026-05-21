@@ -7,7 +7,8 @@ Minimal VMs.
 
 The smoke uses `CCR190024` and `TRA230023` by default. It creates private-only
 OpenStack resources, installs Kairos onto blank Cinder boot volumes from
-Ubuntu helper VMs, boots final Kairos VMs, and then tries to reach K3s through
+Ubuntu helper VMs, boots final Kairos VMs, starts direct single-node K3s plus a
+manual static-address EdgeVPN service, and then tries to reach K3s through
 EdgeVPN.
 
 ## Run
@@ -39,6 +40,7 @@ scripts/remote-kairos-edgevpn-jupyterhub-smoke.sh
 - Defaults to `CCR190024` for the fixture-side VM.
 - Defaults to `TRA230023` for the ephemeral VM.
 - Requires `OPENSTACK_SMOKE_CONFIRM=live-kairos-edgevpn` for mutation.
+- Adds same-security-group ICMP and SSH ingress for no-FIP private diagnostics.
 - Tags and names resources with `js2-kairos-edgevpn-$SMOKE_ID`.
 - Cleans servers, volumes, security groups, keypairs, local containers, and
   local temp files by default.
@@ -53,13 +55,16 @@ Working:
 - UEFI/Q35 boot-volume metadata for blank Cinder Kairos volumes.
 - Final Kairos VM boot.
 - Private-network SSH into the Kairos VM.
-- Kairos `edgevpn@kairos.service` starts.
+- Direct single-node `k3s.service` starts on both Kairos VMs.
+- Manual `js2-edgevpn.service` starts on both Kairos VMs.
 
 Blocked:
 
-- Kairos provider does not assign an EdgeVPN node IP in the current no-FIP
-  layout.
-- `k3s.service` stays inactive.
+- The local EdgeVPN operator does not discover or connect to the private-only
+  Kairos VMs.
+- EdgeVPN logs on the Kairos VMs announce only private OpenStack addresses.
+- Cross-project no-floating-IP EdgeVPN needs a reachable relay, bootstrap peer,
+  public rendezvous path, or broker-controlled outbound tunnel.
 - Browser notebook behavior is not tested yet.
 
 Evidence is tracked in
