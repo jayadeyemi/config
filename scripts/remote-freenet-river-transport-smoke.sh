@@ -227,6 +227,22 @@ fail_smoke() {
     tail -n 200 /home/ubuntu/freenet-network.log || true
     echo "JS2_FREENET_NETWORK_LOG_TAIL_END"
   fi
+  echo "JS2_FREENET_LISTEN_DIAGNOSTICS_BEGIN"
+  ss -lntup || true
+  echo "JS2_FREENET_LISTEN_DIAGNOSTICS_END"
+  echo "JS2_FREENET_SYSTEMD_STATUS_BEGIN"
+  systemctl status freenet --no-pager -l || true
+  echo "JS2_FREENET_SYSTEMD_STATUS_END"
+  echo "JS2_FREENET_JOURNAL_BEGIN"
+  journalctl -u freenet --no-pager -n 240 || true
+  echo "JS2_FREENET_JOURNAL_END"
+  echo "JS2_FREENET_STATE_LOGS_BEGIN"
+  find /home/ubuntu/.local/state/freenet -maxdepth 3 -type f -print 2>/dev/null || true
+  find /home/ubuntu/.local/state/freenet -maxdepth 3 -type f -print 2>/dev/null | while read -r freenet_log; do
+    echo "JS2_FREENET_STATE_LOG_FILE=${freenet_log}"
+    tail -n 120 "$freenet_log" || true
+  done
+  echo "JS2_FREENET_STATE_LOGS_END"
   exit 1
 }
 

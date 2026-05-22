@@ -4,7 +4,7 @@ plan_id: central-hub-remote-openstack
 title: Central Hub Remote OpenStack Project Spawning
 status: active
 created_at_utc: 2026-05-21T02:04:43Z
-updated_at_utc: 2026-05-22T16:16:00Z
+updated_at_utc: 2026-05-22T16:45:31Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -786,6 +786,10 @@ Validation/Evidence:
   harness process check raced service readiness and failed before River install.
   The harness now waits for either `systemctl is-active freenet` or a Freenet
   process before failing.
+- Fourth live attempt installed Freenet `0.2.61`, Rust `1.95.0`, and
+  `riverctl 0.1.62` on private-only `m3.tiny`, but `riverctl debug websocket`
+  failed with `Connection refused`. The harness now dumps Freenet systemd,
+  journal, listening-port, and state-log diagnostics on failure.
 - Live evidence pending.
 
 ### Part 7: Outpost Deployment
@@ -1021,6 +1025,8 @@ Validation/Evidence:
 - 2026-05-22T16:08:27Z | Patched the Freenet River transport harness to start `freenet network` with `nohup` as user `ubuntu` before trying the system-service fallback. | status=active | evidence=`scripts/remote-freenet-river-transport-smoke.sh`
 - 2026-05-22T16:16:00Z | Ran the third live Freenet River transport attempt. It installed and started the Freenet system service, but the harness raced service readiness and failed before River install; cleanup read-back found no CCR server, port, or security group, and TRA resources were not created. | status=active | evidence=CCR server `548865e2-a97e-49e4-b0d4-6527f51f21fe`; CCR port `0b9d50bb-d285-4ee4-b07f-325bbfadf77d`; `Started freenet.service`; `freenet_process_not_running`; `ccr_sg_missing`; `tra_sg_missing`
 - 2026-05-22T16:16:00Z | Patched the Freenet River transport harness to wait for either `systemctl is-active freenet` or a Freenet process before failing. | status=active | evidence=`scripts/remote-freenet-river-transport-smoke.sh`; `bash -n`; `shellcheck`
+- 2026-05-22T16:45:31Z | Ran the fourth live Freenet River transport attempt. It installed Freenet `0.2.61`, Rust `1.95.0`, Cargo `1.95.0`, and `riverctl 0.1.62`, but River could not connect to the local Freenet WebSocket; cleanup removed CCR resources, and TRA resources were not created. | status=active | evidence=CCR server `b2ac8fb9-d212-41c5-965b-cfb4c7357d2d`; CCR port `a7142e30-ffc8-4b91-a317-0df7803f76eb`; `river 0.1.62`; `Failed to connect to WebSocket: IO error: Connection refused`; `ccr_sg_missing`; `tra_sg_missing`
+- 2026-05-22T16:45:31Z | Patched the Freenet River transport harness to emit Freenet systemd, journal, listening-port, and state-log diagnostics on failure. | status=active | evidence=`scripts/remote-freenet-river-transport-smoke.sh`
 
 ## Validation
 
