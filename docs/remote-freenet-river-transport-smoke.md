@@ -82,6 +82,10 @@ Pending live evidence:
   restart returned permission denied and system-service install refused direct
   root execution; cleanup removed the CCR server, port, and security group, and
   TRA resources were not created;
+- third live attempt installed and started `freenet.service`, but the harness
+  process check raced service readiness and failed before River install; cleanup
+  removed the CCR server, port, and security group, and TRA resources were not
+  created;
 - live private-only River desired-state/result exchange;
 - cleanup read-back after live run;
 - optional no-FIP SSH debug path with `iroh-ssh`, `pai-sho`, or fowl if console

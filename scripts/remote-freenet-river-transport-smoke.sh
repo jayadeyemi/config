@@ -242,6 +242,21 @@ freenet_process_running() {
   [[ -n "$(freenet_processes)" ]]
 }
 
+freenet_service_active() {
+  systemctl is-active --quiet freenet 2>/dev/null
+}
+
+wait_freenet_running() {
+  for _ in $(seq 1 24); do
+    freenet_processes
+    if freenet_process_running || freenet_service_active; then
+      return 0
+    fi
+    sleep 5
+  done
+  return 1
+}
+
 install_freenet() {
   echo "JS2_FREENET_ALPHA_NOTES_DOCUMENTED auto_updates telemetry do_not_use_sensitive"
   echo "JS2_FREENET_INSTALL_BEGIN role=${ROLE}"
@@ -275,9 +290,7 @@ install_freenet() {
 
   set +e
   runuser -u ubuntu -- env HOME=/home/ubuntu PATH="$river_path" freenet service restart
-  sleep 20
-  freenet_processes
-  if freenet_process_running; then
+  if wait_freenet_running; then
     pgrep_status=0
   else
     pgrep_status=1
@@ -288,9 +301,7 @@ install_freenet() {
     echo "JS2_FREENET_MANUAL_NETWORK_FALLBACK_BEGIN"
     set +e
     runuser -u ubuntu -- env HOME=/home/ubuntu PATH="$river_path" nohup freenet network >/home/ubuntu/freenet-network.log 2>&1 &
-    sleep 25
-    freenet_processes
-    if freenet_process_running; then
+    if wait_freenet_running; then
       pgrep_status=0
     else
       pgrep_status=1
@@ -304,9 +315,7 @@ install_freenet() {
     set +e
     runuser -u ubuntu -- env HOME=/home/ubuntu PATH="$river_path" sudo env HOME=/home/ubuntu PATH="$river_path" freenet service install --system
     systemctl restart freenet
-    sleep 20
-    freenet_processes
-    if freenet_process_running; then
+    if wait_freenet_running; then
       pgrep_status=0
     else
       pgrep_status=1
