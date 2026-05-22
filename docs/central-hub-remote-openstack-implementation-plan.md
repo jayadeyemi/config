@@ -4,7 +4,7 @@ plan_id: central-hub-remote-openstack
 title: Central Hub Remote OpenStack Project Spawning
 status: active
 created_at_utc: 2026-05-21T02:04:43Z
-updated_at_utc: 2026-05-22T17:14:56Z
+updated_at_utc: 2026-05-22T17:30:00Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -802,6 +802,15 @@ Validation/Evidence:
 - Flavor discovery found common 4-8 vCPU options in both projects:
   `m3.quad` with 4 vCPU and `m3.medium` with 8 vCPU. The harness now defaults
   to `m3.medium`.
+- Read-only `m3.medium` preflight passed in both projects. Each project reported
+  8 vCPU, 30720 MB RAM, and 60 GB disk for `m3.medium`.
+- Seventh live attempt used `m3.medium` in both projects. CCR created the River
+  room and disposable invite. TRA installed Freenet and built `riverctl` in
+  `44.50s`, then failed before desired-state send. Cleanup read-back found zero
+  matching CCR/TRA servers, ports, and security groups.
+- The harness now retries TRA invite acceptance to allow Freenet/River contract
+  propagation, and it prints exact River failure context before long diagnostic
+  tails.
 - Live evidence pending.
 
 ### Part 7: Outpost Deployment
@@ -1043,6 +1052,9 @@ Validation/Evidence:
 - 2026-05-22T17:03:37Z | Patched the Freenet River transport harness to restore `ubuntu:ubuntu` ownership for Freenet and Rust state paths before Freenet start attempts. | status=active | evidence=`scripts/remote-freenet-river-transport-smoke.sh`
 - 2026-05-22T17:13:00Z | Stopped the in-flight `m3.tiny` Freenet River retry and verified cleanup before changing flavor size. | status=active | evidence=CCR server `f637018f-ea99-405d-a797-15c574d53f03`; CCR port `64cfc5e2-e5c9-4ae8-87e4-d28308504538`; CCR/TRA servers `0`; CCR/TRA ports `0`; CCR/TRA security groups `0`
 - 2026-05-22T17:14:56Z | Switched the Freenet River smoke default from `m3.tiny` to common 8-vCPU flavor `m3.medium`; `m3.quad` is the common 4-vCPU fallback. | status=active | evidence=CCR and TRA flavor lists include `m3.quad` with 4 vCPU and `m3.medium` with 8 vCPU
+- 2026-05-22T17:18:00Z | Passed `m3.medium` read-only preflight in `CCR190024` and `TRA230023`. | status=active | evidence=flavor `m3.medium`; 8 vCPU; 30720 MB RAM; 60 GB disk; known non-fatal flavor-access `403`
+- 2026-05-22T17:28:00Z | Ran `m3.medium` live Freenet River transport attempt. CCR reached River room and invite readiness, TRA built `riverctl` in `44.50s`, then failed before desired-state send; cleanup read-back found zero owned CCR/TRA servers, ports, and security groups. | status=active | evidence=CCR server `b89cd26b-0a96-4547-9235-105159be6ef0`; CCR port `341fb69f-8d61-4a5c-9435-a3e825c6c5e5`; TRA server `e175a7f2-2291-404e-8c73-5034d4233718`; TRA port `6054c046-6943-4b37-9bbc-404559f1d8d8`; `JS2_RIVER_INVITE_READY`; `Finished release profile [optimized] target(s) in 44.50s`; cleanup read-back `0`
+- 2026-05-22T17:30:00Z | Patched the Freenet River transport harness to retry TRA invite acceptance and print exact failure context before long diagnostic tails. | status=active | evidence=`scripts/remote-freenet-river-transport-smoke.sh`; `bash -n`; `shellcheck`
 
 ## Validation
 

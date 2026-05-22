@@ -18,6 +18,8 @@ CONSOLE_TIMEOUT_SECONDS="${CONSOLE_TIMEOUT_SECONDS:-5400}"
 CONSOLE_POLL_SECONDS="${CONSOLE_POLL_SECONDS:-20}"
 RIVER_WEBSOCKET_ATTEMPTS="${RIVER_WEBSOCKET_ATTEMPTS:-90}"
 RIVER_WEBSOCKET_POLL_SECONDS="${RIVER_WEBSOCKET_POLL_SECONDS:-10}"
+RIVER_INVITE_ACCEPT_ATTEMPTS="${RIVER_INVITE_ACCEPT_ATTEMPTS:-60}"
+RIVER_INVITE_ACCEPT_POLL_SECONDS="${RIVER_INVITE_ACCEPT_POLL_SECONDS:-10}"
 KEEP_CCR_RESOURCES="${KEEP_CCR_RESOURCES:-0}"
 KEEP_TRA_RESOURCES="${KEEP_TRA_RESOURCES:-0}"
 
@@ -45,6 +47,7 @@ Safety:
 Environment:
   PREFLIGHT_ONLY=1              Read-only validation, no mutation.
   OPENSTACK_FLAVOR=m3.medium    Default 8-vCPU flavor for River build time.
+  RIVER_INVITE_ACCEPT_ATTEMPTS=60  Retry invite accept for propagation.
   KEEP_CCR_RESOURCES=1          Keep CCR resources for diagnostics.
   KEEP_TRA_RESOURCES=1          Keep TRA resources for diagnostics.
 USAGE
@@ -214,6 +217,21 @@ river_path="/home/ubuntu/.cargo/bin:/home/ubuntu/.local/bin:/usr/local/sbin:/usr
 
 fail_smoke() {
   echo "JS2_FREENET_RIVER_TRANSPORT_FAIL role=${ROLE} reason=$1"
+  if [[ -f /tmp/river-websocket.out ]]; then
+    echo "JS2_RIVER_WEBSOCKET_OUTPUT_BEGIN"
+    tail -n 80 /tmp/river-websocket.out || true
+    echo "JS2_RIVER_WEBSOCKET_OUTPUT_END"
+  fi
+  if [[ -f /tmp/js2-river-invite-accept.out ]]; then
+    echo "JS2_RIVER_INVITE_ACCEPT_OUTPUT_BEGIN"
+    tail -n 80 /tmp/js2-river-invite-accept.out || true
+    echo "JS2_RIVER_INVITE_ACCEPT_OUTPUT_END"
+  fi
+  if [[ -f /tmp/js2-river-messages.out ]]; then
+    echo "JS2_RIVER_MESSAGES_OUTPUT_BEGIN"
+    tail -n 80 /tmp/js2-river-messages.out || true
+    echo "JS2_RIVER_MESSAGES_OUTPUT_END"
+  fi
   if [[ -f /var/log/js2-riverctl-install.log ]]; then
     echo "JS2_RIVERCTL_INSTALL_LOG_TAIL_BEGIN"
     tail -n 200 /var/log/js2-riverctl-install.log || true
@@ -501,6 +519,8 @@ SCRIPT
   printf '\nROLE=%q\n' "$role"
   printf 'RIVER_WEBSOCKET_ATTEMPTS=%q\n' "$RIVER_WEBSOCKET_ATTEMPTS"
   printf 'RIVER_WEBSOCKET_POLL_SECONDS=%q\n' "$RIVER_WEBSOCKET_POLL_SECONDS"
+  printf 'RIVER_INVITE_ACCEPT_ATTEMPTS=%q\n' "$RIVER_INVITE_ACCEPT_ATTEMPTS"
+  printf 'RIVER_INVITE_ACCEPT_POLL_SECONDS=%q\n' "$RIVER_INVITE_ACCEPT_POLL_SECONDS"
 }
 
 create_ccr_cloud_init() {
@@ -638,9 +658,21 @@ ${common_script}
       wait_river_websocket
 
       echo "JS2_RIVER_INVITE_ACCEPT_BEGIN request_id=\${REQUEST_ID}"
-      if ! riverctl_u invite accept --nickname tra "\$invite_code" >/tmp/js2-river-invite-accept.out 2>&1; then
-        riverctl_u invite accept "\$invite_code" >/tmp/js2-river-invite-accept.out 2>&1 || fail_smoke invite_accept_failed
-      fi
+      invite_accept_status=1
+      for attempt in \$(seq 1 "\$RIVER_INVITE_ACCEPT_ATTEMPTS"); do
+        if riverctl_u invite accept --nickname tra "\$invite_code" >/tmp/js2-river-invite-accept.out 2>&1; then
+          invite_accept_status=0
+          break
+        fi
+        if riverctl_u invite accept "\$invite_code" >/tmp/js2-river-invite-accept.out 2>&1; then
+          invite_accept_status=0
+          break
+        fi
+        echo "JS2_RIVER_INVITE_ACCEPT_RETRY attempt=\${attempt}"
+        tail -n 20 /tmp/js2-river-invite-accept.out || true
+        sleep "\$RIVER_INVITE_ACCEPT_POLL_SECONDS"
+      done
+      [[ "\$invite_accept_status" == "0" ]] || fail_smoke invite_accept_failed
       cat /tmp/js2-river-invite-accept.out
       echo "JS2_RIVER_INVITE_ACCEPT_OK"
       riverctl_u room list || true
@@ -787,6 +819,7 @@ wait_for_console_block() {
   for _ in $(seq 1 "$attempts"); do
     console_log "$openrc" "$server" >"$log_path"
     if rg -q 'JS2_FREENET_RIVER_TRANSPORT_FAIL' "$log_path"; then
+      print_failure_context "$log_path"
       tail -n 240 "$log_path" >&2
       die "${label} Freenet River transport failed"
     fi
@@ -817,6 +850,7 @@ wait_for_transport_pass() {
   for _ in $(seq 1 "$attempts"); do
     console_log "$openrc" "$server" >"$log_path"
     if rg -q 'JS2_FREENET_RIVER_TRANSPORT_FAIL' "$log_path"; then
+      print_failure_context "$log_path"
       tail -n 240 "$log_path" >&2
       die "${label} Freenet River transport failed"
     fi
@@ -829,6 +863,15 @@ wait_for_transport_pass() {
 
   tail -n 240 "$log_path" >&2 || true
   die "${label} timed out waiting for JS2_FREENET_RIVER_TRANSPORT_PASS"
+}
+
+print_failure_context() {
+  local log_path="$1"
+  {
+    echo "JS2_FAILURE_CONTEXT_BEGIN"
+    rg 'JS2_(FREENET_RIVER_TRANSPORT_FAIL|RIVER_WEBSOCKET_OUTPUT|RIVER_INVITE_ACCEPT|RIVER_MESSAGES|RIVERCTL_VERSION|FREENET_VERSION|RIVER_WEBSOCKET_OK)' "$log_path" || true
+    echo "JS2_FAILURE_CONTEXT_END"
+  } >&2
 }
 
 readback_empty() {

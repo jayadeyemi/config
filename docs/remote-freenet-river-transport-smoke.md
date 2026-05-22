@@ -65,6 +65,9 @@ Implemented:
 - `riverctl` install through `cargo install riverctl`;
 - manual `freenet network` fallback as user `ubuntu` when cloud-init cannot
   restart the user service;
+- bounded retry for TRA invite acceptance to allow Freenet/River propagation;
+- explicit failure context for River WebSocket, invite accept, and message-list
+  failures;
 - River room creation on CCR;
 - disposable River invite handoff by console log and cloud-init;
 - desired-state JSON message from TRA to CCR;
@@ -101,6 +104,12 @@ Pending live evidence:
   `64cfc5e2-e5c9-4ae8-87e4-d28308504538`; the cleanup trap removed both, and
   read-back found zero matching CCR/TRA servers, ports, and security groups;
 - `m3.medium` is now the default live-smoke flavor;
+- `m3.medium` live attempt created private-only CCR and TRA servers, completed
+  CCR room and invite creation, and built `riverctl` on TRA in `44.50s`, but
+  failed before desired-state send; cleanup read-back found zero matching
+  CCR/TRA servers, ports, and security groups;
+- the next retry adds bounded TRA invite acceptance retries and prints the exact
+  failure marker before long diagnostic tails;
 - live private-only River desired-state/result exchange;
 - cleanup read-back after live run;
 - optional no-FIP SSH debug path with `iroh-ssh`, `pai-sho`, or fowl if console
