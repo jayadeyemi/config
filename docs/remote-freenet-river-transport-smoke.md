@@ -31,7 +31,9 @@ scripts/remote-freenet-river-transport-smoke.sh
 
 ## Safety
 - Defaults to `CCR190024` and `TRA230023`.
-- Uses `m3.tiny` by default.
+- Uses `m3.medium` by default to keep `riverctl` build and Freenet startup time
+  bounded. `m3.quad` is also available in both projects when a 4-vCPU run is
+  preferred.
 - Uses featured Ubuntu Minimal image
   `a29b47ac-6a01-4506-8751-367f6360f2f0`.
 - Creates no floating IPs.
@@ -94,6 +96,11 @@ Pending live evidence:
   `Permission denied` in `/home/ubuntu/.local/state/freenet/freenet.error.log`;
   cleanup removed the CCR server, port, and security group, and TRA resources
   were not created;
+- an interrupted retry on `m3.tiny` created CCR server
+  `f637018f-ea99-405d-a797-15c574d53f03` and CCR port
+  `64cfc5e2-e5c9-4ae8-87e4-d28308504538`; the cleanup trap removed both, and
+  read-back found zero matching CCR/TRA servers, ports, and security groups;
+- `m3.medium` is now the default live-smoke flavor;
 - live private-only River desired-state/result exchange;
 - cleanup read-back after live run;
 - optional no-FIP SSH debug path with `iroh-ssh`, `pai-sho`, or fowl if console

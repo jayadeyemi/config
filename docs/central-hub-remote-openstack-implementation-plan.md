@@ -4,7 +4,7 @@ plan_id: central-hub-remote-openstack
 title: Central Hub Remote OpenStack Project Spawning
 status: active
 created_at_utc: 2026-05-21T02:04:43Z
-updated_at_utc: 2026-05-22T17:03:37Z
+updated_at_utc: 2026-05-22T17:14:56Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -747,6 +747,7 @@ Steps:
 - [x] Add an operator document for the Freenet River transport smoke.
 - [x] Validate script syntax and shellcheck.
 - [x] Run read-only OpenStack preflight in `CCR190024` and `TRA230023`.
+- [x] Switch the Freenet River smoke default to a common 4-8 vCPU flavor.
 - [ ] Run live private-only River desired-state/result smoke.
 - [ ] Verify no floating IPs.
 - [ ] Verify River room and invite bootstrap markers.
@@ -794,6 +795,13 @@ Validation/Evidence:
   `Permission denied` in `/home/ubuntu/.local/state/freenet/freenet.error.log`.
   The harness now restores `ubuntu:ubuntu` ownership for Freenet and Rust state
   paths before each Freenet start path.
+- Sixth attempt was interrupted to stop using `m3.tiny`. It created CCR server
+  `f637018f-ea99-405d-a797-15c574d53f03` and CCR port
+  `64cfc5e2-e5c9-4ae8-87e4-d28308504538`; cleanup read-back found zero matching
+  CCR/TRA servers, ports, and security groups.
+- Flavor discovery found common 4-8 vCPU options in both projects:
+  `m3.quad` with 4 vCPU and `m3.medium` with 8 vCPU. The harness now defaults
+  to `m3.medium`.
 - Live evidence pending.
 
 ### Part 7: Outpost Deployment
@@ -1033,6 +1041,8 @@ Validation/Evidence:
 - 2026-05-22T16:45:31Z | Patched the Freenet River transport harness to emit Freenet systemd, journal, listening-port, and state-log diagnostics on failure. | status=active | evidence=`scripts/remote-freenet-river-transport-smoke.sh`
 - 2026-05-22T17:03:37Z | Ran the Freenet River diagnostic attempt with a shorter websocket wait. It showed `freenet.service` restart loops and `Permission denied` in Freenet state logs; cleanup read-back found no CCR server, port, or security group, and TRA resources were not created. | status=active | evidence=CCR server `80e647b1-d7fb-4a83-888b-11bbadbfa4e9`; CCR port `827075f5-5b18-46c0-b339-b1f178274ff0`; `freenet.service: Main process exited`; `freenet.error.log`; `Permission denied`; `ccr_sg_missing`; `tra_sg_missing`
 - 2026-05-22T17:03:37Z | Patched the Freenet River transport harness to restore `ubuntu:ubuntu` ownership for Freenet and Rust state paths before Freenet start attempts. | status=active | evidence=`scripts/remote-freenet-river-transport-smoke.sh`
+- 2026-05-22T17:13:00Z | Stopped the in-flight `m3.tiny` Freenet River retry and verified cleanup before changing flavor size. | status=active | evidence=CCR server `f637018f-ea99-405d-a797-15c574d53f03`; CCR port `64cfc5e2-e5c9-4ae8-87e4-d28308504538`; CCR/TRA servers `0`; CCR/TRA ports `0`; CCR/TRA security groups `0`
+- 2026-05-22T17:14:56Z | Switched the Freenet River smoke default from `m3.tiny` to common 8-vCPU flavor `m3.medium`; `m3.quad` is the common 4-vCPU fallback. | status=active | evidence=CCR and TRA flavor lists include `m3.quad` with 4 vCPU and `m3.medium` with 8 vCPU
 
 ## Validation
 

@@ -12,7 +12,7 @@ TRA_OPENRC="${TRA_OPENRC:-$HOME/.config/openstack/app-cred-codex-tra230023-openr
 CCR_PROJECT_NAME="${CCR_PROJECT_NAME:-CCR190024}"
 TRA_PROJECT_NAME="${TRA_PROJECT_NAME:-TRA230023}"
 OPENSTACK_IMAGE_ID="${OPENSTACK_IMAGE_ID:-a29b47ac-6a01-4506-8751-367f6360f2f0}"
-OPENSTACK_FLAVOR="${OPENSTACK_FLAVOR:-m3.tiny}"
+OPENSTACK_FLAVOR="${OPENSTACK_FLAVOR:-m3.medium}"
 OPENSTACK_NETWORK_NAME="${OPENSTACK_NETWORK_NAME:-auto_allocated_network}"
 CONSOLE_TIMEOUT_SECONDS="${CONSOLE_TIMEOUT_SECONDS:-5400}"
 CONSOLE_POLL_SECONDS="${CONSOLE_POLL_SECONDS:-20}"
@@ -44,7 +44,7 @@ Safety:
 
 Environment:
   PREFLIGHT_ONLY=1              Read-only validation, no mutation.
-  OPENSTACK_FLAVOR=m3.tiny      Default tiny flavor.
+  OPENSTACK_FLAVOR=m3.medium    Default 8-vCPU flavor for River build time.
   KEEP_CCR_RESOURCES=1          Keep CCR resources for diagnostics.
   KEEP_TRA_RESOURCES=1          Keep TRA resources for diagnostics.
 USAGE
