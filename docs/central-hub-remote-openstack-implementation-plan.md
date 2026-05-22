@@ -4,7 +4,7 @@ plan_id: central-hub-remote-openstack
 title: Central Hub Remote OpenStack Project Spawning
 status: active
 created_at_utc: 2026-05-21T02:04:43Z
-updated_at_utc: 2026-05-22T14:20:40Z
+updated_at_utc: 2026-05-22T14:32:14Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -574,7 +574,7 @@ Steps:
 - [x] Add local `no_floating_ip=false` denial test.
 - [x] Run read-only OpenStack preflight in `TRA230023`.
 - [x] Run live one-VM create/delete smoke in `TRA230023`.
-- [ ] Compare brokerless user-agent path against the central broker pai-sho
+- [x] Compare brokerless user-agent path against the central broker pai-sho
   path.
 
 Validation/Evidence:
@@ -608,6 +608,51 @@ Validation/Evidence:
 - Changed-file secret-pattern scan returned no matches.
 - GitLab work item #21 contains brokerless one-node smoke evidence note
   `3377263797`.
+- Added `docs/remote-openstack-control-path-comparison.md`.
+- Added `docs/decisions/0004-next-remote-openstack-control-path.md`.
+- Decision 0004 chooses a brokerless user-agent daemon skeleton with local
+  contract tests as the next slice. It keeps central broker plus pai-sho as the
+  notebook-routing reference path.
+
+### Part 6B: Brokerless User-Agent Daemon Skeleton
+
+Goal: Turn the in-process brokerless smoke into a local daemon-shaped service
+without live OpenStack mutation.
+
+Status: pending
+
+Red Test:
+- The daemon accepts invalid signed desired state or requires real OpenStack
+  credentials during local tests.
+
+Green Test:
+- Local tests prove the daemon validates signed desired state, persists redacted
+  state, reports status, and reconciles fake resources without real OpenStack
+  credentials.
+
+Steps:
+- [ ] Add a brokerless agent module or script with a local HTTP server bound to
+  `127.0.0.1`.
+- [ ] Add `POST /v1/desired-state` for signed desired-state envelopes.
+- [ ] Add `GET /v1/requests/{request_id}` for redacted request status.
+- [ ] Add `POST /v1/reconcile` for fake-adapter cleanup reconciliation.
+- [ ] Persist desired and observed state to a local JSON state file.
+- [ ] Use a fake OpenStack adapter in daemon tests.
+- [ ] Deny unsigned desired state.
+- [ ] Deny tampered desired state.
+- [ ] Deny expired desired state.
+- [ ] Deny replayed desired state.
+- [ ] Deny project-mismatched desired state.
+- [ ] Deny `no_floating_ip=false` desired state.
+- [ ] Verify daemon logs and status output do not contain credentials,
+  signatures, private keys, Keystone tokens, kubeconfigs, tunnel tickets, or
+  replayable signed envelopes.
+- [ ] Keep live OpenStack smoke in
+  `scripts/brokerless-openstack-agent-smoke.py`; do not run live OpenStack from
+  daemon tests.
+
+Validation/Evidence:
+- Pending.
 
 ### Part 7: Outpost Deployment
 
@@ -822,6 +867,9 @@ Validation/Evidence:
 - 2026-05-22T14:14:14Z | Validated brokerless smoke docs, implementation plan, whitespace, and changed-file secret hygiene. | status=active | evidence=`plan_doc.py validate`; `git diff --check`; `codex-writing-style`; changed-file secret scan
 - 2026-05-22T14:17:02Z | Re-ran the live brokerless one-node smoke after adding explicit OpenStack tag read-back checks. | status=active | evidence=server `a0c62245-63b4-4d30-91d3-463d011b1f9d`; port `4306b286-c909-49ab-bfd0-2e8d6147f5c4`; cleanup read-back empty for `js2-brokerless-agent-20260522141558`
 - 2026-05-22T14:20:40Z | Updated GitLab work item #21 and MR !95 with brokerless one-node smoke evidence and verified both by read-back. | status=active | evidence=issue note `3377263797`; MR !95 SHA `4df30e75e5d3a66a13a0e7572ce2b952d497496d`
+- 2026-05-22T14:30:29Z | Compared the brokerless user-agent path against the central broker plus pai-sho path. | status=active | evidence=`docs/remote-openstack-control-path-comparison.md`
+- 2026-05-22T14:30:29Z | Added Decision 0004 and chose a brokerless user-agent daemon skeleton with local contract tests as the next slice. | status=active | evidence=`docs/decisions/0004-next-remote-openstack-control-path.md`
+- 2026-05-22T14:32:14Z | Validated the control-path comparison, Decision 0004, implementation plan, whitespace, and changed-file secret hygiene. | status=active | evidence=`plan_doc.py validate`; `git diff --check`; `codex-writing-style`; changed-file secret scan
 
 ## Validation
 
