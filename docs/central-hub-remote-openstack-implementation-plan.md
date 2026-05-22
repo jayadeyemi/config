@@ -4,7 +4,7 @@ plan_id: central-hub-remote-openstack
 title: Central Hub Remote OpenStack Project Spawning
 status: active
 created_at_utc: 2026-05-21T02:04:43Z
-updated_at_utc: 2026-05-22T16:45:31Z
+updated_at_utc: 2026-05-22T17:03:37Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -790,6 +790,10 @@ Validation/Evidence:
   `riverctl 0.1.62` on private-only `m3.tiny`, but `riverctl debug websocket`
   failed with `Connection refused`. The harness now dumps Freenet systemd,
   journal, listening-port, and state-log diagnostics on failure.
+- Fifth diagnostic attempt showed `freenet.service` restart loops with
+  `Permission denied` in `/home/ubuntu/.local/state/freenet/freenet.error.log`.
+  The harness now restores `ubuntu:ubuntu` ownership for Freenet and Rust state
+  paths before each Freenet start path.
 - Live evidence pending.
 
 ### Part 7: Outpost Deployment
@@ -1027,6 +1031,8 @@ Validation/Evidence:
 - 2026-05-22T16:16:00Z | Patched the Freenet River transport harness to wait for either `systemctl is-active freenet` or a Freenet process before failing. | status=active | evidence=`scripts/remote-freenet-river-transport-smoke.sh`; `bash -n`; `shellcheck`
 - 2026-05-22T16:45:31Z | Ran the fourth live Freenet River transport attempt. It installed Freenet `0.2.61`, Rust `1.95.0`, Cargo `1.95.0`, and `riverctl 0.1.62`, but River could not connect to the local Freenet WebSocket; cleanup removed CCR resources, and TRA resources were not created. | status=active | evidence=CCR server `b2ac8fb9-d212-41c5-965b-cfb4c7357d2d`; CCR port `a7142e30-ffc8-4b91-a317-0df7803f76eb`; `river 0.1.62`; `Failed to connect to WebSocket: IO error: Connection refused`; `ccr_sg_missing`; `tra_sg_missing`
 - 2026-05-22T16:45:31Z | Patched the Freenet River transport harness to emit Freenet systemd, journal, listening-port, and state-log diagnostics on failure. | status=active | evidence=`scripts/remote-freenet-river-transport-smoke.sh`
+- 2026-05-22T17:03:37Z | Ran the Freenet River diagnostic attempt with a shorter websocket wait. It showed `freenet.service` restart loops and `Permission denied` in Freenet state logs; cleanup read-back found no CCR server, port, or security group, and TRA resources were not created. | status=active | evidence=CCR server `80e647b1-d7fb-4a83-888b-11bbadbfa4e9`; CCR port `827075f5-5b18-46c0-b339-b1f178274ff0`; `freenet.service: Main process exited`; `freenet.error.log`; `Permission denied`; `ccr_sg_missing`; `tra_sg_missing`
+- 2026-05-22T17:03:37Z | Patched the Freenet River transport harness to restore `ubuntu:ubuntu` ownership for Freenet and Rust state paths before Freenet start attempts. | status=active | evidence=`scripts/remote-freenet-river-transport-smoke.sh`
 
 ## Validation
 

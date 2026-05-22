@@ -260,6 +260,10 @@ freenet_process_running() {
   [[ -n "$(freenet_processes)" ]]
 }
 
+fix_ubuntu_ownership() {
+  chown -R ubuntu:ubuntu /home/ubuntu/.local /home/ubuntu/.config /home/ubuntu/.cache /home/ubuntu/.cargo 2>/dev/null || true
+}
+
 freenet_service_active() {
   systemctl is-active --quiet freenet 2>/dev/null
 }
@@ -299,6 +303,7 @@ install_freenet() {
     freenet_bin="$(command -v freenet)"
   fi
   [[ -n "$freenet_bin" ]] || fail_smoke no_freenet_binary
+  fix_ubuntu_ownership
   echo "JS2_FREENET_BIN=${freenet_bin}"
 
   echo "JS2_FREENET_VERSION_BEGIN"
@@ -318,7 +323,8 @@ install_freenet() {
   if [[ "$pgrep_status" != "0" ]]; then
     echo "JS2_FREENET_MANUAL_NETWORK_FALLBACK_BEGIN"
     set +e
-    runuser -u ubuntu -- env HOME=/home/ubuntu PATH="$river_path" nohup freenet network >/home/ubuntu/freenet-network.log 2>&1 &
+    fix_ubuntu_ownership
+    runuser -u ubuntu -- env HOME=/home/ubuntu PATH="$river_path" bash -lc 'nohup freenet network >"$HOME/freenet-network.log" 2>&1 &'
     if wait_freenet_running; then
       pgrep_status=0
     else
@@ -331,7 +337,9 @@ install_freenet() {
   if [[ "$pgrep_status" != "0" ]]; then
     echo "JS2_FREENET_SYSTEM_FALLBACK_BEGIN"
     set +e
+    fix_ubuntu_ownership
     runuser -u ubuntu -- env HOME=/home/ubuntu PATH="$river_path" sudo env HOME=/home/ubuntu PATH="$river_path" freenet service install --system
+    fix_ubuntu_ownership
     systemctl restart freenet
     if wait_freenet_running; then
       pgrep_status=0

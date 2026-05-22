@@ -90,6 +90,10 @@ Pending live evidence:
   `1.95.0`, and `riverctl 0.1.62`, but `riverctl debug websocket` failed with
   `Connection refused`; cleanup removed the CCR server, port, and security
   group, and TRA resources were not created;
+- diagnostic live attempt showed `freenet.service` restart loops and
+  `Permission denied` in `/home/ubuntu/.local/state/freenet/freenet.error.log`;
+  cleanup removed the CCR server, port, and security group, and TRA resources
+  were not created;
 - live private-only River desired-state/result exchange;
 - cleanup read-back after live run;
 - optional no-FIP SSH debug path with `iroh-ssh`, `pai-sho`, or fowl if console
