@@ -222,6 +222,11 @@ fail_smoke() {
     tail -n 200 /home/ubuntu/riverctl.log || true
     echo "JS2_RIVERCTL_LOG_TAIL_END"
   fi
+  if [[ -f /home/ubuntu/freenet-network.log ]]; then
+    echo "JS2_FREENET_NETWORK_LOG_TAIL_BEGIN"
+    tail -n 200 /home/ubuntu/freenet-network.log || true
+    echo "JS2_FREENET_NETWORK_LOG_TAIL_END"
+  fi
   exit 1
 }
 
@@ -280,9 +285,24 @@ install_freenet() {
   set -e
 
   if [[ "$pgrep_status" != "0" ]]; then
+    echo "JS2_FREENET_MANUAL_NETWORK_FALLBACK_BEGIN"
+    set +e
+    runuser -u ubuntu -- env HOME=/home/ubuntu PATH="$river_path" nohup freenet network >/home/ubuntu/freenet-network.log 2>&1 &
+    sleep 25
+    freenet_processes
+    if freenet_process_running; then
+      pgrep_status=0
+    else
+      pgrep_status=1
+    fi
+    set -e
+    echo "JS2_FREENET_MANUAL_NETWORK_FALLBACK_END"
+  fi
+
+  if [[ "$pgrep_status" != "0" ]]; then
     echo "JS2_FREENET_SYSTEM_FALLBACK_BEGIN"
     set +e
-    "$freenet_bin" service install --system
+    runuser -u ubuntu -- env HOME=/home/ubuntu PATH="$river_path" sudo env HOME=/home/ubuntu PATH="$river_path" freenet service install --system
     systemctl restart freenet
     sleep 20
     freenet_processes

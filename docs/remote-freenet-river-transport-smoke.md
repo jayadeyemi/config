@@ -61,6 +61,8 @@ Implemented:
 - Freenet install and service verification;
 - current stable Rust install through `rustup`;
 - `riverctl` install through `cargo install riverctl`;
+- manual `freenet network` fallback as user `ubuntu` when cloud-init cannot
+  restart the user service;
 - River room creation on CCR;
 - disposable River invite handoff by console log and cloud-init;
 - desired-state JSON message from TRA to CCR;
@@ -76,6 +78,10 @@ Pending live evidence:
 - first live attempt failed before River room creation because Ubuntu 24.04 apt
   Cargo `1.75.0` cannot build current `riverctl`; cleanup removed the CCR
   server, port, and security group, and TRA resources were not created;
+- second live attempt failed before River install because Freenet user-service
+  restart returned permission denied and system-service install refused direct
+  root execution; cleanup removed the CCR server, port, and security group, and
+  TRA resources were not created;
 - live private-only River desired-state/result exchange;
 - cleanup read-back after live run;
 - optional no-FIP SSH debug path with `iroh-ssh`, `pai-sho`, or fowl if console

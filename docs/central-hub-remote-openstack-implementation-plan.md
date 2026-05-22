@@ -4,7 +4,7 @@ plan_id: central-hub-remote-openstack
 title: Central Hub Remote OpenStack Project Spawning
 status: active
 created_at_utc: 2026-05-21T02:04:43Z
-updated_at_utc: 2026-05-22T16:02:44Z
+updated_at_utc: 2026-05-22T16:08:27Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -778,6 +778,10 @@ Validation/Evidence:
   `cargo install riverctl`.
 - The harness now filters its own script path out of the Freenet process check
   before deciding whether to use the system service fallback.
+- Second live attempt failed before River install because Freenet user-service
+  restart returned permission denied, and `freenet service install --system`
+  refused direct root execution. The harness now starts `freenet network` with
+  `nohup` as user `ubuntu` before trying the system-service path.
 - Live evidence pending.
 
 ### Part 7: Outpost Deployment
@@ -1009,6 +1013,8 @@ Validation/Evidence:
 - 2026-05-22T15:54:10Z | Passed read-only Freenet River transport OpenStack preflight in `CCR190024` and `TRA230023`. | status=active | evidence=image `a29b47ac-6a01-4506-8751-367f6360f2f0`; flavor `m3.tiny`; CCR network `08d3f87b-0f7d-424f-92b3-f13fb61b06ae`; TRA network `b1bca63f-e34b-47e5-bf96-565515f38326`
 - 2026-05-22T16:02:44Z | Ran the first live Freenet River transport attempt. It failed before River room creation because apt Cargo `1.75.0` cannot build current `riverctl`; cleanup read-back found no CCR server, port, or security group, and TRA resources were not created. | status=active | evidence=CCR server `e2488f24-cd26-4c3d-bea1-1cfc0d8f26d6`; CCR port `0e9ed3b9-452f-4677-864f-2322d90b2163`; `feature edition2024 is required`; `ccr_sg_missing`; `tra_sg_missing`
 - 2026-05-22T16:02:44Z | Patched the Freenet River transport harness to install stable Rust with `rustup` and to avoid false Freenet process detection from the harness script path. | status=active | evidence=`scripts/remote-freenet-river-transport-smoke.sh`; `bash -n`; `shellcheck`
+- 2026-05-22T16:08:27Z | Ran the second live Freenet River transport attempt. It failed before River install because Freenet user-service restart returned permission denied and system-service install refused direct root execution; cleanup read-back found no CCR server, port, or security group, and TRA resources were not created. | status=active | evidence=CCR server `8f1c29b6-baab-4163-b24f-4a09f2c5e3c7`; CCR port `c651d473-ff4f-4b92-b586-92ca991d32e7`; `freenet_process_not_running`; `ccr_sg_missing`; `tra_sg_missing`
+- 2026-05-22T16:08:27Z | Patched the Freenet River transport harness to start `freenet network` with `nohup` as user `ubuntu` before trying the system-service fallback. | status=active | evidence=`scripts/remote-freenet-river-transport-smoke.sh`
 
 ## Validation
 
