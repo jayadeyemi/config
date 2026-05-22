@@ -66,6 +66,7 @@ Implemented:
 - manual `freenet network` fallback as user `ubuntu` when cloud-init cannot
   restart the user service;
 - bounded retry for TRA invite acceptance to allow Freenet/River propagation;
+- CCR room republish after invite creation and during desired-state wait;
 - explicit failure context for River WebSocket, invite accept, and message-list
   failures;
 - River room creation on CCR;
@@ -110,6 +111,11 @@ Pending live evidence:
   CCR/TRA servers, ports, and security groups;
 - the next retry adds bounded TRA invite acceptance retries and prints the exact
   failure marker before long diagnostic tails;
+- invite-accept retry attempt reached `JS2_RIVER_WEBSOCKET_OK`, then failed with
+  `invite_accept_failed` after `60` retries; Freenet logs showed repeated
+  `GET relay: all peers exhausted`, `NotFound`, and `RING_TRANSPORT_DESYNC`;
+- the next retry runs `riverctl room republish` on CCR after invite creation and
+  every minute while CCR waits for desired-state;
 - live private-only River desired-state/result exchange;
 - cleanup read-back after live run;
 - optional no-FIP SSH debug path with `iroh-ssh`, `pai-sho`, or fowl if console

@@ -412,6 +412,19 @@ wait_river_websocket() {
   fail_smoke river_websocket_unavailable
 }
 
+republish_room() {
+  local room_owner_vk="$1"
+  echo "JS2_RIVER_ROOM_REPUBLISH_BEGIN role=${ROLE}"
+  if riverctl_u room republish "$room_owner_vk" >/tmp/js2-river-room-republish.out 2>&1; then
+    cat /tmp/js2-river-room-republish.out
+    echo "JS2_RIVER_ROOM_REPUBLISH_OK role=${ROLE}"
+    return 0
+  fi
+  cat /tmp/js2-river-room-republish.out || true
+  echo "JS2_RIVER_ROOM_REPUBLISH_FAILED role=${ROLE}"
+  return 1
+}
+
 extract_room_key() {
   python3 - "$1" <<'PY'
 import json
@@ -578,17 +591,21 @@ ${common_script}
       fi
       invite_code="\$(extract_invite_code "\$invite_output")"
       [[ -n "\$invite_code" ]] || fail_smoke invite_code_missing
+      republish_room "\$room_owner_vk" || true
       echo "JS2_RIVER_INVITE_CODE_BEGIN"
       printf '%s\\n' "\$invite_code"
       echo "JS2_RIVER_INVITE_CODE_END"
       echo "JS2_RIVER_INVITE_READY"
 
       echo "JS2_RIVER_WAIT_DESIRED_STATE_BEGIN request_id=${REQUEST_ID}"
-      for _ in \$(seq 1 180); do
+      for attempt in \$(seq 1 180); do
         riverctl_u message list "\$room_owner_vk" >/tmp/js2-river-messages.out 2>&1 || true
         if grep -Fq '"js2_smoke_type":"desired-state"' /tmp/js2-river-messages.out && grep -Fq '"request_id":"${REQUEST_ID}"' /tmp/js2-river-messages.out; then
           echo "JS2_RIVER_DESIRED_STATE_RECEIVED request_id=${REQUEST_ID}"
           break
+        fi
+        if (( attempt % 6 == 0 )); then
+          republish_room "\$room_owner_vk" || true
         fi
         sleep 10
       done
@@ -869,7 +886,7 @@ print_failure_context() {
   local log_path="$1"
   {
     echo "JS2_FAILURE_CONTEXT_BEGIN"
-    rg 'JS2_(FREENET_RIVER_TRANSPORT_FAIL|RIVER_WEBSOCKET_OUTPUT|RIVER_INVITE_ACCEPT|RIVER_MESSAGES|RIVERCTL_VERSION|FREENET_VERSION|RIVER_WEBSOCKET_OK)' "$log_path" || true
+    rg 'JS2_(FREENET_RIVER_TRANSPORT_FAIL|RIVER_WEBSOCKET_OUTPUT|RIVER_INVITE_ACCEPT|RIVER_MESSAGES|RIVER_ROOM_REPUBLISH|RIVERCTL_VERSION|FREENET_VERSION|RIVER_WEBSOCKET_OK)' "$log_path" || true
     echo "JS2_FAILURE_CONTEXT_END"
   } >&2
 }
