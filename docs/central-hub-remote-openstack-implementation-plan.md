@@ -4,7 +4,7 @@ plan_id: central-hub-remote-openstack
 title: Central Hub Remote OpenStack Project Spawning
 status: active
 created_at_utc: 2026-05-21T02:04:43Z
-updated_at_utc: 2026-05-22T15:39:40Z
+updated_at_utc: 2026-05-22T15:54:10Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -726,6 +726,49 @@ Validation/Evidence:
   harness and doc update.
 - GitLab work item #21 contains Freenet tiny evidence note `3377551120`.
 
+### Part 6E: Freenet River Desired-State Transport Smoke
+
+Goal: Exchange a desired-state message and a result message over River on
+Freenet between private-only VMs in `CCR190024` and `TRA230023`.
+
+Status: active
+
+Red Test:
+- River cannot carry a desired-state/result exchange between the two private-only
+  VMs, or the test requires a floating IP.
+
+Green Test:
+- TRA sends desired-state JSON over River, CCR receives it, CCR sends result
+  JSON over River, TRA receives it, both VMs print pass markers, no floating IPs
+  exist, and cleanup read-back finds no owned resources.
+
+Steps:
+- [x] Add a Freenet River transport smoke harness.
+- [x] Add an operator document for the Freenet River transport smoke.
+- [x] Validate script syntax and shellcheck.
+- [x] Run read-only OpenStack preflight in `CCR190024` and `TRA230023`.
+- [ ] Run live private-only River desired-state/result smoke.
+- [ ] Verify no floating IPs.
+- [ ] Verify River room and invite bootstrap markers.
+- [ ] Verify desired-state receipt on CCR.
+- [ ] Verify result receipt on TRA.
+- [ ] Verify cleanup read-back for servers, ports, and security groups.
+- [ ] Use `iroh-ssh`, `pai-sho`, or fowl for no-FIP SSH debugging only if
+  console evidence is not sufficient.
+
+Validation/Evidence:
+- Added `scripts/remote-freenet-river-transport-smoke.sh`.
+- Added `docs/remote-freenet-river-transport-smoke.md`.
+- `bash -n scripts/remote-freenet-river-transport-smoke.sh` passed.
+- `shellcheck scripts/remote-freenet-river-transport-smoke.sh` passed.
+- `PREFLIGHT_ONLY=1 scripts/remote-freenet-river-transport-smoke.sh` passed.
+- Read-only preflight used image `a29b47ac-6a01-4506-8751-367f6360f2f0`,
+  flavor `m3.tiny`, CCR network `08d3f87b-0f7d-424f-92b3-f13fb61b06ae`, and
+  TRA network `b1bca63f-e34b-47e5-bf96-565515f38326`.
+- OpenStack emitted the known non-fatal `403` warning for flavor access metadata
+  during `flavor show`; flavor facts and quota checks still completed.
+- Live evidence pending.
+
 ### Part 7: Outpost Deployment
 
 Goal: Start the remote JupyterHub single-user Pod through Outpost and KubeSpawner.
@@ -951,6 +994,8 @@ Validation/Evidence:
 - 2026-05-22T15:29:25Z | Passed live private-only Freenet install smoke in `CCR190024` and `TRA230023` with no floating IPs. | status=complete | evidence=CCR server `9b57f21c-5427-45a1-b2e0-64009c71cb8a`; CCR port `cef8e2a0-401e-4d2f-9522-dea30a13208a`; TRA server `ee90f68b-2352-4290-898f-a12f1737b0a3`; TRA port `6c2b354a-3dd1-4d31-b38b-0f6f3b87d486`; Freenet `0.2.61 (cc209be8d069)`; cleanup read-back empty for `js2-freenet-tiny-20260522152539`
 - 2026-05-22T15:33:16Z | Validated the Freenet tiny harness, operator document, implementation plan, whitespace, and changed-file secret hygiene. | status=complete | evidence=`bash -n`; `shellcheck`; `plan_doc.py validate`; `git diff --check`; `codex-writing-style`; changed-file secret scan
 - 2026-05-22T15:38:29Z | Updated GitLab work item #21 and MR !95 with Freenet tiny smoke evidence. | status=complete | evidence=issue note `3377551120`; MR !95 read-back verified; reviewer `julianpistorius`; LLM disclosure present
+- 2026-05-22T15:52:53Z | Added the Freenet River transport smoke harness and operator document. | status=active | evidence=`scripts/remote-freenet-river-transport-smoke.sh`; `docs/remote-freenet-river-transport-smoke.md`; `bash -n`; `shellcheck`
+- 2026-05-22T15:54:10Z | Passed read-only Freenet River transport OpenStack preflight in `CCR190024` and `TRA230023`. | status=active | evidence=image `a29b47ac-6a01-4506-8751-367f6360f2f0`; flavor `m3.tiny`; CCR network `08d3f87b-0f7d-424f-92b3-f13fb61b06ae`; TRA network `b1bca63f-e34b-47e5-bf96-565515f38326`
 
 ## Validation
 
