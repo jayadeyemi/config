@@ -4,7 +4,7 @@ plan_id: central-hub-remote-openstack
 title: Central Hub Remote OpenStack Project Spawning
 status: active
 created_at_utc: 2026-05-21T02:04:43Z
-updated_at_utc: 2026-05-22T07:07:42Z
+updated_at_utc: 2026-05-22T13:14:16Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -408,8 +408,8 @@ Steps:
 - [x] Validate TRA-only `kubectl get nodes` through Iroh/pai-sho.
 - [x] Validate CCR and TRA `kubectl get nodes` through Iroh/pai-sho.
 - [x] Validate TRA browser notebook behavior through Iroh/pai-sho plus `kubectl port-forward`.
-- [ ] Compare Iroh/pai-sho risk against EdgeVPN relay or broker-controlled tunnel options.
-- [ ] Decide backend implementation after live spike evidence.
+- [x] Compare Iroh/pai-sho risk against EdgeVPN relay or broker-controlled tunnel options.
+- [x] Decide backend implementation after live spike evidence.
 - [ ] Measure bootstrap duration.
 - [ ] Measure EdgeVPN reconnect behavior.
 - [ ] Measure Iroh/pai-sho reconnect behavior.
@@ -526,6 +526,16 @@ Validation/Evidence:
 - Cleanup read-back after the passing TRA browser attempt returned no
   `js2-kairos-pai-sho-20260522065834` servers, volumes, keypairs, or security
   groups in `TRA230023`.
+- Added decision record
+  `docs/decisions/0002-central-hub-remote-openstack-introduction-path.md`.
+  Decision: use Iroh/pai-sho as the next prototype introduction path, stop
+  EdgeVPN private-only retries until relay/bootstrap design exists, and keep a
+  broker-owned outbound tunnel as the preferred production control candidate if
+  pai-sho fails threat review or repeatability gates.
+- The decision explicitly does not approve production remote spawning. Production
+  requires threat review for public relay trust, ticket handling, replay risk,
+  broker-owned ticket lifecycle, audit logging, removal of smoke-only artifact
+  helpers, and notebook secret isolation.
 
 ### Part 7: Outpost Deployment
 
@@ -727,6 +737,9 @@ Validation/Evidence:
 - 2026-05-22T07:06:15Z | Passed the full TRA browser Iroh/pai-sho smoke with no floating IPs. | status=active | evidence=`browser-path and kernel websocket checks passed`; `Kairos pai-sho JupyterHub smoke PASSED`; TRA server `js2-kairos-pai-sho-20260522065834-tra`; user Pod `jupyter-remote-pai-sho-user--remote`
 - 2026-05-22T07:06:15Z | Verified cleanup after the passing full TRA browser Iroh/pai-sho smoke. | status=active | evidence=empty `TRA230023` server, volume, keypair, and security group read-back for `js2-kairos-pai-sho-20260522065834`
 - 2026-05-22T07:07:42Z | Ran final local validation after the passing live browser smoke. | status=active | evidence=`bash -n`; embedded Python compile check; `shellcheck`; `plan_doc.py validate`; `git diff --check`; `codex-writing-style`; changed-file secret scan
+- 2026-05-22T13:11:40Z | Added ADR 0002 for the Central Hub remote OpenStack no-FIP introduction path. | status=active | evidence=`docs/decisions/0002-central-hub-remote-openstack-introduction-path.md`
+- 2026-05-22T13:11:40Z | Chose Iroh/pai-sho for the next broker prototype and kept production approval blocked on threat review and broker-owned controls. | status=active | evidence=ADR 0002; Part 6 checklist updated
+- 2026-05-22T13:14:16Z | Validated ADR 0002 and the updated implementation plan. | status=active | evidence=`plan_doc.py validate`; `git diff --check`; `codex-writing-style --file docs/decisions/0002-central-hub-remote-openstack-introduction-path.md`; changed-file secret scan
 
 ## Validation
 
