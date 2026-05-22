@@ -4,7 +4,7 @@ plan_id: central-hub-remote-openstack
 title: Central Hub Remote OpenStack Project Spawning
 status: active
 created_at_utc: 2026-05-21T02:04:43Z
-updated_at_utc: 2026-05-22T13:14:16Z
+updated_at_utc: 2026-05-22T13:49:35Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -66,6 +66,9 @@ logging, and cleanup of billable resources.
 - [ ] Ten spawn/stop cycles complete with zero unmanaged billable resources.
 - [ ] Operators can disable remote spawning globally.
 - [ ] Operators can disable remote spawning for one project.
+- [ ] A brokerless user-side agent can create and delete one private VM in
+  `TRA230023` from signed desired state without exposing OpenStack credentials
+  to the Central Hub.
 
 ## Out Of Scope
 
@@ -537,6 +540,54 @@ Validation/Evidence:
   broker-owned ticket lifecycle, audit logging, removal of smoke-only artifact
   helpers, and notebook secret isolation.
 
+### Part 6A: Brokerless User-Agent Research Track
+
+Goal: Evaluate a brokerless user-side agent path as a parallel architecture
+that keeps OpenStack application credentials outside the Central Hub boundary.
+
+Status: active
+
+Red Test:
+- The user-side agent accepts unsigned or tampered desired state.
+- The Central Hub needs the user's OpenStack application credential secret to
+  request a node launch.
+
+Green Test:
+- ADR 0003 and the research brief define a signed desired-state contract,
+  deny-by-default policy, cleanup rules, audit shape, and the first live smoke
+  scope.
+- The first brokerless live smoke creates and deletes one private VM in
+  `TRA230023` without a floating IP and without Central Hub access to user
+  OpenStack credentials.
+
+Steps:
+- [x] Add brokerless user-agent ADR.
+- [x] Add brokerless user-agent research brief.
+- [x] Define desired-state JSON sketch.
+- [x] Define agent-result JSON sketch.
+- [x] Define denial rules for unsigned, expired, replayed, tampered, and
+  project-mismatched requests.
+- [x] Define the first brokerless live node-launch smoke scope.
+- [ ] Build brokerless agent smoke harness.
+- [ ] Add local unsigned-request denial test.
+- [ ] Add local tampered-request denial test.
+- [ ] Add local `no_floating_ip=false` denial test.
+- [ ] Run read-only OpenStack preflight in `TRA230023`.
+- [ ] Run live one-VM create/delete smoke in `TRA230023`.
+- [ ] Compare brokerless user-agent path against the central broker pai-sho
+  path.
+
+Validation/Evidence:
+- Added `docs/decisions/0003-brokerless-user-agent-architecture.md`.
+- Added `docs/brokerless-user-agent-research.md`.
+- This plan documents Freenet only as a candidate coordination substrate, not a
+  required dependency for the first live smoke.
+- First live brokerless smoke is intentionally limited to one private VM
+  create/delete cycle before K3s, Kairos, JupyterHub, Outpost, or browser
+  behavior.
+- Static validation passed for ADR 0003, the research brief, and the updated
+  implementation plan.
+
 ### Part 7: Outpost Deployment
 
 Goal: Start the remote JupyterHub single-user Pod through Outpost and KubeSpawner.
@@ -544,7 +595,7 @@ Goal: Start the remote JupyterHub single-user Pod through Outpost and KubeSpawne
 Status: pending
 
 Red Test:
-- Direct unauthenticated Outpost request is denied.
+- Outpost denies a direct unauthenticated request.
 
 Green Test:
 - One CPU notebook Pod starts through Outpost.
@@ -740,6 +791,9 @@ Validation/Evidence:
 - 2026-05-22T13:11:40Z | Added ADR 0002 for the Central Hub remote OpenStack no-FIP introduction path. | status=active | evidence=`docs/decisions/0002-central-hub-remote-openstack-introduction-path.md`
 - 2026-05-22T13:11:40Z | Chose Iroh/pai-sho for the next broker prototype and kept production approval blocked on threat review and broker-owned controls. | status=active | evidence=ADR 0002; Part 6 checklist updated
 - 2026-05-22T13:14:16Z | Validated ADR 0002 and the updated implementation plan. | status=active | evidence=`plan_doc.py validate`; `git diff --check`; `codex-writing-style --file docs/decisions/0002-central-hub-remote-openstack-introduction-path.md`; changed-file secret scan
+- 2026-05-22T13:46:39Z | Added ADR 0003 for the brokerless user-agent architecture track. | status=active | evidence=`docs/decisions/0003-brokerless-user-agent-architecture.md`
+- 2026-05-22T13:46:39Z | Added the brokerless user-agent research brief with desired-state, result, threat delta, audit, and first-live-smoke scope. | status=active | evidence=`docs/brokerless-user-agent-research.md`
+- 2026-05-22T13:49:35Z | Validated ADR 0003, the brokerless research brief, and the updated implementation plan. | status=active | evidence=`plan_doc.py validate`; `git diff --check`; `codex-writing-style`; changed-file secret scan
 
 ## Validation
 
@@ -782,6 +836,8 @@ glab api 'projects/jetstream-cloud%2Fjetstream2%2Feot%2Fhubs%2Fconfig/issues/21/
 | Cleanup failure | Cleanup owner | Make delete operations idempotent and read back remote state after mutation | Partial failure test resumes cleanup after restart | Manual cleanup is required for normal failed spawn |
 | Bootstrap reliability | Backend owner | Keep CPU-only spike and compare Kairos-on-Ubuntu with direct K3s/EdgeVPN fallback | Ten spawn/stop cycles complete with at least `95%` success | Repeatability test success is below `95%` |
 | Operator complexity | Operator owner | Add runbook and end-to-end walkthrough before pilot | Operator follows staging runbook without extra decisions | Operator cannot explain resource ownership and cleanup path |
+| Brokerless agent compromise | Brokerless agent owner | Keep credentials local to the user-side agent, require signed desired state, deny by default, and redact all credential material | Local denial tests pass and live smoke output contains no credential markers | Agent cannot protect app credentials from notebook, Hub, logs, or status output |
+| Brokerless cleanup loss | Brokerless agent owner | Add TTL cleanup and read-back reconciliation in the agent before adding JupyterHub behavior | One-VM smoke deletes all tagged resources after normal stop and after injected failure | User-side agent cannot reliably delete owned billable resources |
 
 ## Publish Targets
 
