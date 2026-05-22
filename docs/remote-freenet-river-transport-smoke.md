@@ -116,6 +116,11 @@ Pending live evidence:
   `GET relay: all peers exhausted`, `NotFound`, and `RING_TRANSPORT_DESYNC`;
 - the next retry runs `riverctl room republish` on CCR after invite creation and
   every minute while CCR waits for desired-state;
+- republish-enabled live attempt still failed with `invite_accept_failed` after
+  `60` retries. Evidence showed `JS2_RIVER_WEBSOCKET_OK`,
+  repeated `JS2_RIVER_ROOM_REPUBLISH_OK`, and repeated Freenet `NotFound` plus
+  `RING_TRANSPORT_DESYNC`;
+- larger instances do not solve the Freenet/River transport blocker;
 - live private-only River desired-state/result exchange;
 - cleanup read-back after live run;
 - optional no-FIP SSH debug path with `iroh-ssh`, `pai-sho`, or fowl if console

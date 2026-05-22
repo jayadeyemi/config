@@ -4,7 +4,7 @@ plan_id: central-hub-remote-openstack
 title: Central Hub Remote OpenStack Project Spawning
 status: active
 created_at_utc: 2026-05-21T02:04:43Z
-updated_at_utc: 2026-05-22T17:52:07Z
+updated_at_utc: 2026-05-22T18:14:06Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -106,7 +106,7 @@ logging, and cleanup of billable resources.
 Goal: Create the canonical local implementation plan and define the first
 security controls before any live mutation.
 
-Status: active
+Status: blocked
 
 Red Test:
 - A reviewer can identify at least one critical risk with no owner,
@@ -816,7 +816,13 @@ Validation/Evidence:
   `GET relay: all peers exhausted`, `NotFound`, and `RING_TRANSPORT_DESYNC`.
 - The harness now asks CCR to `riverctl room republish` after invite creation
   and every minute while it waits for the desired-state message.
-- Live evidence pending.
+- Ninth live attempt used CCR room republish. It still failed at TRA invite
+  acceptance after 60 retries. Evidence showed `JS2_RIVER_WEBSOCKET_OK`,
+  repeated `JS2_RIVER_ROOM_REPUBLISH_OK`, repeated `NotFound`, and repeated
+  `RING_TRANSPORT_DESYNC`.
+- Result: larger instances, bounded invite retry, and room republish do not make
+  Freenet/River a working desired-state transport between these two private JS2
+  projects today.
 
 ### Part 7: Outpost Deployment
 
@@ -1062,6 +1068,7 @@ Validation/Evidence:
 - 2026-05-22T17:30:00Z | Patched the Freenet River transport harness to retry TRA invite acceptance and print exact failure context before long diagnostic tails. | status=active | evidence=`scripts/remote-freenet-river-transport-smoke.sh`; `bash -n`; `shellcheck`
 - 2026-05-22T17:52:07Z | Ran the invite-accept retry attempt. TRA reached `JS2_RIVER_WEBSOCKET_OK`, then failed after 60 invite-accept retries; cleanup read-back found zero owned CCR/TRA servers, ports, and security groups. | status=active | evidence=CCR server `86785c7a-182a-4196-9cb3-8c2d2cf3fd5a`; CCR port `ddccc7af-3c54-4a54-95d4-a638d36261d4`; TRA server `e54ac9a4-c162-4ba1-a306-028d0c1697bc`; TRA port `eb4342b4-31b9-415a-a9f9-d24965fe70b5`; `invite_accept_failed`; `GET relay: all peers exhausted`; `NotFound`; `RING_TRANSPORT_DESYNC`; cleanup read-back `0`
 - 2026-05-22T17:52:07Z | Patched the Freenet River transport harness to republish the CCR room after invite creation and during the desired-state wait. | status=active | evidence=`scripts/remote-freenet-river-transport-smoke.sh`; `bash -n`; `shellcheck`
+- 2026-05-22T18:14:06Z | Ran the republish-enabled Freenet River transport attempt. CCR repeatedly reported `JS2_RIVER_ROOM_REPUBLISH_OK`, but TRA still failed after 60 invite-accept retries; cleanup read-back found zero owned CCR/TRA servers, ports, and security groups. | status=blocked | evidence=CCR server `a07715b7-1ee4-4940-ac2b-0588003af64b`; CCR port `585c566a-fca2-426f-a29c-bc6be0ea3201`; TRA server `c22c2fb7-5196-44d9-bbb9-6f051a406a7a`; TRA port `19013d0c-efc4-4e97-98d9-4cb0ff99a51e`; `JS2_RIVER_WEBSOCKET_OK`; `JS2_RIVER_ROOM_REPUBLISH_OK`; `invite_accept_failed`; `NotFound`; `RING_TRANSPORT_DESYNC`; cleanup read-back `0`
 
 ## Validation
 
