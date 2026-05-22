@@ -71,6 +71,7 @@ Passed live evidence:
 - Cleanup read-back found no `js2-brokerless-agent-20260522141558` servers or
   ports.
 - Changed-file secret-pattern scan returned no matches.
+- GitLab work item #21 contains brokerless smoke evidence note `3377263797`.
 
 Track evidence in `docs/central-hub-remote-openstack-implementation-plan.md`
 and GitLab work item #21.

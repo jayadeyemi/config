@@ -212,7 +212,7 @@ Each event should include:
 - [x] Delete the VM and owned resources.
 - [x] Verify cleanup by OpenStack read-back.
 - [x] Scan logs and output for credential markers.
-- [ ] Record evidence in the implementation plan and GitLab work item #21.
+- [x] Record evidence in the implementation plan and GitLab work item #21.
 
 ## Smoke Evidence
 - Local denial tests passed for unsigned, tampered, expired, replayed,
@@ -228,3 +228,4 @@ Each event should include:
 - Cleanup read-back found no `js2-brokerless-agent-20260522141558` servers or
   ports.
 - Changed-file secret-pattern scan returned no matches.
+- GitLab work item #21 contains brokerless smoke evidence note `3377263797`.

@@ -4,7 +4,7 @@ plan_id: central-hub-remote-openstack
 title: Central Hub Remote OpenStack Project Spawning
 status: active
 created_at_utc: 2026-05-21T02:04:43Z
-updated_at_utc: 2026-05-22T14:17:02Z
+updated_at_utc: 2026-05-22T14:20:40Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -606,6 +606,8 @@ Validation/Evidence:
   read-back, attached no floating IP, deleted both resources, and read-back
   found no `js2-brokerless-agent-20260522141558` servers or ports.
 - Changed-file secret-pattern scan returned no matches.
+- GitLab work item #21 contains brokerless one-node smoke evidence note
+  `3377263797`.
 
 ### Part 7: Outpost Deployment
 
@@ -819,6 +821,7 @@ Validation/Evidence:
 - 2026-05-22T14:13:08Z | Passed live brokerless one-node create/delete smoke in `TRA230023` with no floating IP. | status=active | evidence=server `efe26e22-e4c7-46d8-a9db-d81b4323201c`; port `100a4ec7-b636-48a6-bb8d-982bade845f6`; cleanup read-back empty for `js2-brokerless-agent-20260522141201`
 - 2026-05-22T14:14:14Z | Validated brokerless smoke docs, implementation plan, whitespace, and changed-file secret hygiene. | status=active | evidence=`plan_doc.py validate`; `git diff --check`; `codex-writing-style`; changed-file secret scan
 - 2026-05-22T14:17:02Z | Re-ran the live brokerless one-node smoke after adding explicit OpenStack tag read-back checks. | status=active | evidence=server `a0c62245-63b4-4d30-91d3-463d011b1f9d`; port `4306b286-c909-49ab-bfd0-2e8d6147f5c4`; cleanup read-back empty for `js2-brokerless-agent-20260522141558`
+- 2026-05-22T14:20:40Z | Updated GitLab work item #21 and MR !95 with brokerless one-node smoke evidence and verified both by read-back. | status=active | evidence=issue note `3377263797`; MR !95 SHA `4df30e75e5d3a66a13a0e7572ce2b952d497496d`
 
 ## Validation
 
