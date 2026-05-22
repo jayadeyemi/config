@@ -4,7 +4,7 @@ plan_id: central-hub-remote-openstack
 title: Central Hub Remote OpenStack Project Spawning
 status: active
 created_at_utc: 2026-05-21T02:04:43Z
-updated_at_utc: 2026-05-22T14:40:24Z
+updated_at_utc: 2026-05-22T15:33:16Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -619,7 +619,7 @@ Validation/Evidence:
 Goal: Turn the in-process brokerless smoke into a local daemon-shaped service
 without live OpenStack mutation.
 
-Status: pending
+Status: complete
 
 Red Test:
 - The daemon accepts invalid signed desired state or requires real OpenStack
@@ -665,6 +665,65 @@ Validation/Evidence:
 - Changed-file secret-pattern scan returned no matches.
 - GitLab work item #21 contains control-path comparison and daemon evidence
   note `3377342538`.
+
+### Part 6D: Freenet Tiny OpenStack Fixture Smoke
+
+Goal: Install and start real Freenet on private-only tiny VMs in `CCR190024`
+and `TRA230023`.
+
+Status: complete
+
+Red Test:
+- Freenet install or service startup fails on private-only `m3.tiny` Ubuntu
+  Minimal VMs.
+
+Green Test:
+- CCR and TRA private-only VMs print Freenet binary, version, service, and pass
+  markers to console logs, and cleanup read-back finds no owned resources.
+
+Steps:
+- [x] Add a Freenet tiny OpenStack smoke harness.
+- [x] Add an operator document for the Freenet tiny smoke.
+- [x] Validate script syntax and shellcheck.
+- [x] Run read-only OpenStack preflight in `CCR190024` and `TRA230023`.
+- [x] Run live private-only Freenet install smoke in `CCR190024` and
+  `TRA230023`.
+- [x] Verify no floating IPs.
+- [x] Verify Freenet version from console logs.
+- [x] Verify Freenet service marker from console logs.
+- [x] Verify cleanup read-back for servers, ports, and security groups.
+
+Validation/Evidence:
+- Added `scripts/remote-freenet-tiny-openstack-smoke.sh`.
+- Added `docs/remote-freenet-tiny-openstack-smoke.md`.
+- `bash -n scripts/remote-freenet-tiny-openstack-smoke.sh` passed.
+- `shellcheck scripts/remote-freenet-tiny-openstack-smoke.sh` passed.
+- `PREFLIGHT_ONLY=1 scripts/remote-freenet-tiny-openstack-smoke.sh` passed.
+- Read-only preflight used image `a29b47ac-6a01-4506-8751-367f6360f2f0`,
+  flavor `m3.tiny`, CCR network `08d3f87b-0f7d-424f-92b3-f13fb61b06ae`, and
+  TRA network `b1bca63f-e34b-47e5-bf96-565515f38326`.
+- OpenStack emitted the known non-fatal `403` warning for flavor access metadata
+  during `flavor show`; flavor facts and quota checks still completed.
+- Live smoke passed with CCR server
+  `9b57f21c-5427-45a1-b2e0-64009c71cb8a`, CCR port
+  `cef8e2a0-401e-4d2f-9522-dea30a13208a`, TRA server
+  `ee90f68b-2352-4290-898f-a12f1737b0a3`, and TRA port
+  `6c2b354a-3dd1-4d31-b38b-0f6f3b87d486`.
+- Both VMs printed `JS2_FREENET_ALPHA_NOTES_DOCUMENTED`,
+  `JS2_FREENET_BIN=/home/ubuntu/.local/bin/freenet`,
+  `JS2_FREENET_VERSION_OK`, `JS2_FREENET_SERVICE_OK`, and
+  `JS2_FREENET_SMOKE_PASS`.
+- Both VMs reported Freenet version `0.2.61 (cc209be8d069)` with build
+  timestamp `2026-05-21T17:51:54Z`.
+- Floating IPs were `none`.
+- Cleanup read-back found no resources with prefixes
+  `js2-freenet-tiny-20260522152539-ccr` or
+  `js2-freenet-tiny-20260522152539-tra`.
+- `codex-writing-style --file docs/remote-freenet-tiny-openstack-smoke.md`
+  returned `warnings=0`.
+- Changed-file secret-pattern scan returned no matches.
+- `plan_doc.py validate` and `git diff --check` passed after the Freenet
+  harness and doc update.
 
 ### Part 7: Outpost Deployment
 
@@ -886,6 +945,10 @@ Validation/Evidence:
 - 2026-05-22T14:35:52Z | Passed daemon skeleton contract tests with a loopback HTTP server, local JSON state, and fake OpenStack adapter. | status=complete | evidence=`python3 scripts/brokerless-openstack-agent-daemon.py --run-contract-tests`
 - 2026-05-22T14:37:26Z | Validated the daemon skeleton, daemon docs, implementation plan, whitespace, and changed-file secret hygiene. | status=complete | evidence=`python3 -m py_compile`; `plan_doc.py validate`; `git diff --check`; `codex-writing-style`; changed-file secret scan
 - 2026-05-22T14:40:24Z | Updated GitLab work item #21 and MR !95 with control-path comparison, ADR 0004, and daemon skeleton evidence. | status=complete | evidence=issue note `3377342538`; MR !95 SHA `47d4279fa77907b5cc6441370dd5d4490ca71b23`
+- 2026-05-22T15:29:25Z | Added the Freenet tiny OpenStack fixture smoke harness and operator document. | status=active | evidence=`scripts/remote-freenet-tiny-openstack-smoke.sh`; `docs/remote-freenet-tiny-openstack-smoke.md`
+- 2026-05-22T15:29:25Z | Passed read-only Freenet tiny OpenStack preflight in `CCR190024` and `TRA230023`. | status=active | evidence=image `a29b47ac-6a01-4506-8751-367f6360f2f0`; flavor `m3.tiny`; CCR network `08d3f87b-0f7d-424f-92b3-f13fb61b06ae`; TRA network `b1bca63f-e34b-47e5-bf96-565515f38326`
+- 2026-05-22T15:29:25Z | Passed live private-only Freenet install smoke in `CCR190024` and `TRA230023` with no floating IPs. | status=complete | evidence=CCR server `9b57f21c-5427-45a1-b2e0-64009c71cb8a`; CCR port `cef8e2a0-401e-4d2f-9522-dea30a13208a`; TRA server `ee90f68b-2352-4290-898f-a12f1737b0a3`; TRA port `6c2b354a-3dd1-4d31-b38b-0f6f3b87d486`; Freenet `0.2.61 (cc209be8d069)`; cleanup read-back empty for `js2-freenet-tiny-20260522152539`
+- 2026-05-22T15:33:16Z | Validated the Freenet tiny harness, operator document, implementation plan, whitespace, and changed-file secret hygiene. | status=complete | evidence=`bash -n`; `shellcheck`; `plan_doc.py validate`; `git diff --check`; `codex-writing-style`; changed-file secret scan
 
 ## Validation
 
