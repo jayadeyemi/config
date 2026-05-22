@@ -4,7 +4,7 @@ plan_id: central-hub-remote-openstack
 title: Central Hub Remote OpenStack Project Spawning
 status: active
 created_at_utc: 2026-05-21T02:04:43Z
-updated_at_utc: 2026-05-21T17:48:10Z
+updated_at_utc: 2026-05-22T07:07:42Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -369,18 +369,21 @@ Steps:
 Validation/Evidence:
 - Pending.
 
-### Part 6: Kairos, K3s, And EdgeVPN Validation
+### Part 6: Kairos, K3s, EdgeVPN, And Iroh/Pai-Sho Validation
 
-Goal: Decide whether the backend stays Kairos-based or uses direct K3s plus
-EdgeVPN.
+Goal: Decide whether the backend stays Kairos-based and which no-floating-IP
+introduction path can support notebook traffic.
 
-Status: blocked
+Status: active
 
 Red Test:
 - Cluster bootstrap timeout marks the session failed and starts cleanup.
 
 Green Test:
-- `kubectl get nodes` shows Ready controller and worker nodes.
+- `kubectl get nodes` shows Ready remote K3s nodes through the selected
+  no-floating-IP introduction path.
+- Browser notebook behavior passes through the same path without broad public
+  ingress.
 
 Steps:
 - [x] Add a two-project no-floating-IP Kairos, K3s, and EdgeVPN smoke harness.
@@ -397,9 +400,19 @@ Steps:
 - [ ] Validate Kairos-on-Ubuntu installation path on Jetstream2 Ubuntu Minimal.
 - [x] Validate direct K3s plus EdgeVPN fallback bootstrap on both test projects.
 - [ ] Validate direct K3s plus EdgeVPN fallback remote access with the same broker API.
+- [x] Add a no-floating-IP Kairos, K3s, and Iroh/pai-sho smoke harness.
+- [x] Add an operator document for the Iroh/pai-sho smoke path.
+- [x] Add a private-only artifact helper VM so the harness does not depend on
+  final Kairos VM console output for tickets and diagnostics.
+- [x] Validate read-only Iroh/pai-sho preflight against `CCR190024` and `TRA230023`.
+- [x] Validate TRA-only `kubectl get nodes` through Iroh/pai-sho.
+- [x] Validate CCR and TRA `kubectl get nodes` through Iroh/pai-sho.
+- [x] Validate TRA browser notebook behavior through Iroh/pai-sho plus `kubectl port-forward`.
+- [ ] Compare Iroh/pai-sho risk against EdgeVPN relay or broker-controlled tunnel options.
 - [ ] Decide backend implementation after live spike evidence.
 - [ ] Measure bootstrap duration.
 - [ ] Measure EdgeVPN reconnect behavior.
+- [ ] Measure Iroh/pai-sho reconnect behavior.
 - [ ] Measure tunnel latency.
 - [ ] Measure tunnel CPU overhead.
 - [ ] Fail production gate if tunnel performance makes notebook use materially worse.
@@ -444,6 +457,75 @@ Validation/Evidence:
   from the operator host.
 - Cleanup read-back returned no `js2-kairos-edgevpn` servers, volumes,
   security groups, keypairs, Docker containers, or local disposable smoke keys.
+- Added `scripts/remote-kairos-pai-sho-jupyterhub-smoke.sh` to test the next
+  introduction path with no floating IPs. The harness installs Kairos onto
+  blank Cinder volumes from Ubuntu Minimal helper VMs, starts direct K3s, starts
+  `pai-sho`, extracts smoke-only `pai-sho` tickets and kubeconfigs from console
+  logs, and optionally deploys a simple JupyterHub on `TRA230023`.
+- Added `docs/remote-kairos-pai-sho-jupyterhub-smoke.md` with run commands,
+  safety notes, and pending evidence.
+- Static validation passed for the Iroh/pai-sho harness and operator document.
+- `PREFLIGHT_ONLY=1 scripts/remote-kairos-pai-sho-jupyterhub-smoke.sh` passed
+  for `CCR190024` and `TRA230023` with no floating IP allocation. The preflight
+  used image `a29b47ac-6a01-4506-8751-367f6360f2f0`; CCR network
+  `08d3f87b-0f7d-424f-92b3-f13fb61b06ae`; TRA network
+  `b1bca63f-e34b-47e5-bf96-565515f38326`; flavor `m3.small`; and projected
+  quota need `4` cores and `12288` MB RAM per selected project after adding the
+  private artifact helper.
+- OpenStack emitted the known non-fatal `403` warning for flavor access
+  metadata during `flavor show`; flavor facts and quota checks still completed.
+- First TRA-only live attempt created the private installer VM, installed Kairos
+  onto the blank Cinder boot volume, deleted the installer, and booted the final
+  Kairos VM. It failed before `kubectl get nodes` because no `pai-sho` ticket or
+  kubeconfig marker appeared in the final Kairos console log before timeout.
+- Cleanup read-back after the failed TRA-only attempt returned no
+  `js2-kairos-pai-sho-20260522054600` servers, volumes, keypairs, or security
+  groups in `TRA230023`.
+- The harness now creates a private-only Ubuntu artifact helper in the same
+  security group. The helper SSHes to the Kairos VM over the private tenant
+  network, prints `pai-sho` tickets and kubeconfigs to helper console logs, and
+  prints K3s and `js2-pai-sho.service` diagnostics on failure.
+- Second TRA-only live attempt proved the artifact helper boots and runs
+  cloud-init, but exposed an IP parsing bug. `openstack server show -f json`
+  returned structured `addresses`; the helper tried to SSH to the JSON string
+  and printed `hostname contains invalid characters`.
+- Cleanup read-back after the second TRA-only attempt returned no
+  `js2-kairos-pai-sho-20260522061108` servers, volumes, keypairs, or security
+  groups in `TRA230023`.
+- The harness now parses both structured and string OpenStack `addresses`
+  shapes before passing a private IPv4 address to the artifact helper.
+- Third TRA-only live attempt passed. The harness installed Kairos from Ubuntu
+  Minimal, booted final Kairos in `TRA230023`, collected the K3s kubeconfig and
+  `pai-sho` ticket through the private artifact helper, opened a local
+  Iroh/pai-sho tunnel, and completed K3s Ready validation.
+- Cleanup read-back after the passing TRA-only attempt returned no
+  `js2-kairos-pai-sho-20260522063135` servers, volumes, keypairs, or security
+  groups in `TRA230023`.
+- CCR-plus-TRA live attempt passed. The harness installed Kairos from Ubuntu
+  Minimal in both `CCR190024` and `TRA230023`, booted both final private Kairos
+  VMs, collected each `pai-sho` ticket and K3s kubeconfig through private
+  artifact helpers, opened local Iroh/pai-sho tunnels, and completed K3s Ready
+  validation for both clusters.
+- Cleanup read-back after the passing CCR-plus-TRA attempt returned no
+  `js2-kairos-pai-sho-20260522063900` servers, volumes, keypairs, or security
+  groups in either `CCR190024` or `TRA230023`.
+- First TRA browser attempt deployed JupyterHub chart `4.3.5`, spawned the
+  notebook Pod, and reached the notebook browser path, but the manual kernel
+  WebSocket upgrade returned `HTTP/1.1 403 Forbidden`.
+- Inference: the WebSocket probe sent an origin without the local forwarded
+  port and did not send the authenticated browser cookies. The harness now sends
+  `Origin: http://127.0.0.1:${HUB_LOCAL_PORT}`, `Authorization: token ...`, and
+  the session cookies on the WebSocket upgrade.
+- Cleanup read-back after the failed TRA browser attempt returned no
+  `js2-kairos-pai-sho-20260522064905` servers, volumes, keypairs, or security
+  groups in `TRA230023`.
+- Second TRA browser attempt passed. The harness deployed JupyterHub chart
+  `4.3.5`, spawned one notebook Pod, verified the JupyterLab browser path,
+  opened a kernel WebSocket, executed `print(6 * 7)`, observed output `42`, and
+  deleted the notebook server.
+- Cleanup read-back after the passing TRA browser attempt returned no
+  `js2-kairos-pai-sho-20260522065834` servers, volumes, keypairs, or security
+  groups in `TRA230023`.
 
 ### Part 7: Outpost Deployment
 
@@ -625,6 +707,26 @@ Validation/Evidence:
 - 2026-05-21T17:48:10Z | Switched the Kairos smoke to direct single-node K3s plus a manual static-address EdgeVPN systemd service. | status=active | evidence=`scripts/remote-kairos-edgevpn-jupyterhub-smoke.sh`; `bash -n`; `git diff --check`
 - 2026-05-21T17:48:10Z | Proved both no-FIP Kairos VMs start K3s and the manual EdgeVPN service. | status=blocked | evidence=CCR private diagnostic `K3S_ACTIVE=active`, `EDGEVPN_ACTIVE=active`; TRA private diagnostic `K3S_ACTIVE=active`, `EDGEVPN_ACTIVE=active`
 - 2026-05-21T17:48:10Z | Diagnosed the remaining blocker as cross-project EdgeVPN reachability, not Kairos or K3s bootstrap. | status=blocked | evidence=local EdgeVPN API listed only operator `10.245.0.10`; CCR and TRA EdgeVPN logs announced only private OpenStack addresses
+- 2026-05-22T05:43:11Z | Added the no-FIP Kairos, K3s, and Iroh/pai-sho smoke harness for `CCR190024` and `TRA230023`. | status=active | evidence=`scripts/remote-kairos-pai-sho-jupyterhub-smoke.sh`
+- 2026-05-22T05:43:11Z | Added the Iroh/pai-sho smoke operator document with staged preflight, K3s, and browser-notebook runs. | status=active | evidence=`docs/remote-kairos-pai-sho-jupyterhub-smoke.md`
+- 2026-05-22T05:43:11Z | Fixed the JupyterHub browser smoke `kubectl port-forward` command to bind with `--address 127.0.0.1` and use `${HUB_LOCAL_PORT}:80` as the port spec. | status=active | evidence=`scripts/remote-kairos-pai-sho-jupyterhub-smoke.sh`
+- 2026-05-22T05:45:20Z | Validated the Iroh/pai-sho harness syntax, plan schema, whitespace, operator-doc style, and read-only OpenStack preflight. | status=active | evidence=`bash -n`; `plan_doc.py validate`; `git diff --check`; `codex-writing-style --file docs/remote-kairos-pai-sho-jupyterhub-smoke.md`; `PREFLIGHT_ONLY=1 scripts/remote-kairos-pai-sho-jupyterhub-smoke.sh`
+- 2026-05-22T06:10:12Z | Ran the first TRA-only live Iroh/pai-sho smoke. Kairos install and final VM boot completed, but ticket and kubeconfig markers did not appear in the final Kairos console before timeout. | status=active | evidence=`OPENSTACK_SMOKE_CONFIRM=live-kairos-pai-sho TARGET_PROJECTS=tra RUN_JUPYTERHUB_SMOKE=0 PAI_SHO_TIMEOUT_SECONDS=900 scripts/remote-kairos-pai-sho-jupyterhub-smoke.sh`
+- 2026-05-22T06:10:12Z | Verified cleanup after the failed TRA-only Iroh/pai-sho smoke. | status=active | evidence=empty `TRA230023` server, volume, keypair, and security group read-back for `js2-kairos-pai-sho-20260522054600`
+- 2026-05-22T06:10:12Z | Added a private-only artifact helper VM for Iroh/pai-sho ticket, kubeconfig, and service diagnostic collection over the private tenant network. | status=active | evidence=`scripts/remote-kairos-pai-sho-jupyterhub-smoke.sh`; read-only preflight now checks `4` cores and `12288` MB RAM per selected project
+- 2026-05-22T06:31:01Z | Ran the second TRA-only live Iroh/pai-sho smoke. The artifact helper booted, but private IP parsing passed a JSON `addresses` value to SSH. | status=active | evidence=helper console repeated `hostname contains invalid characters`
+- 2026-05-22T06:31:01Z | Verified cleanup after the second failed TRA-only Iroh/pai-sho smoke. | status=active | evidence=empty `TRA230023` server, volume, keypair, and security group read-back for `js2-kairos-pai-sho-20260522061108`
+- 2026-05-22T06:31:01Z | Fixed OpenStack private IP extraction for both structured and string `addresses` shapes. | status=active | evidence=`server_fixed_ip`; sample `jq` checks returned `10.1.2.3`, `10.1.2.4`, and `10.1.2.5`
+- 2026-05-22T06:38:04Z | Passed the TRA-only live Iroh/pai-sho K3s smoke with no floating IPs. | status=active | evidence=`Kairos pai-sho K3s smoke PASSED`; server `js2-kairos-pai-sho-20260522063135-tra`; `Floating IPs: none`
+- 2026-05-22T06:38:04Z | Verified cleanup after the passing TRA-only Iroh/pai-sho smoke. | status=active | evidence=empty `TRA230023` server, volume, keypair, and security group read-back for `js2-kairos-pai-sho-20260522063135`
+- 2026-05-22T06:48:17Z | Passed the two-project live Iroh/pai-sho K3s smoke with no floating IPs. | status=active | evidence=`Kairos pai-sho K3s smoke PASSED`; CCR server `js2-kairos-pai-sho-20260522063900-ccr`; TRA server `js2-kairos-pai-sho-20260522063900-tra`; `Floating IPs: none`
+- 2026-05-22T06:48:17Z | Verified cleanup after the passing two-project Iroh/pai-sho smoke. | status=active | evidence=empty `CCR190024` and `TRA230023` server, volume, keypair, and security group read-back for `js2-kairos-pai-sho-20260522063900`
+- 2026-05-22T06:57:36Z | Ran the first full TRA browser Iroh/pai-sho smoke. JupyterHub deployed and spawned the notebook Pod, but the manual kernel WebSocket upgrade returned `HTTP/1.1 403 Forbidden`. | status=active | evidence=Helm chart `4.3.5`; JupyterHub `5.4.6`; `pod/jupyter-remote-pai-sho-user--remote condition met`; `websocket upgrade failed`
+- 2026-05-22T06:57:36Z | Verified cleanup after the failed TRA browser Iroh/pai-sho smoke. | status=active | evidence=empty `TRA230023` server, volume, keypair, and security group read-back for `js2-kairos-pai-sho-20260522064905`
+- 2026-05-22T06:57:36Z | Fixed the WebSocket browser probe to send matching origin, token authorization, and authenticated session cookies. | status=active | evidence=embedded Python compile check passed
+- 2026-05-22T07:06:15Z | Passed the full TRA browser Iroh/pai-sho smoke with no floating IPs. | status=active | evidence=`browser-path and kernel websocket checks passed`; `Kairos pai-sho JupyterHub smoke PASSED`; TRA server `js2-kairos-pai-sho-20260522065834-tra`; user Pod `jupyter-remote-pai-sho-user--remote`
+- 2026-05-22T07:06:15Z | Verified cleanup after the passing full TRA browser Iroh/pai-sho smoke. | status=active | evidence=empty `TRA230023` server, volume, keypair, and security group read-back for `js2-kairos-pai-sho-20260522065834`
+- 2026-05-22T07:07:42Z | Ran final local validation after the passing live browser smoke. | status=active | evidence=`bash -n`; embedded Python compile check; `shellcheck`; `plan_doc.py validate`; `git diff --check`; `codex-writing-style`; changed-file secret scan
 
 ## Validation
 
