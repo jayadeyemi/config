@@ -16,6 +16,8 @@ OPENSTACK_FLAVOR="${OPENSTACK_FLAVOR:-m3.tiny}"
 OPENSTACK_NETWORK_NAME="${OPENSTACK_NETWORK_NAME:-auto_allocated_network}"
 CONSOLE_TIMEOUT_SECONDS="${CONSOLE_TIMEOUT_SECONDS:-5400}"
 CONSOLE_POLL_SECONDS="${CONSOLE_POLL_SECONDS:-20}"
+RIVER_WEBSOCKET_ATTEMPTS="${RIVER_WEBSOCKET_ATTEMPTS:-90}"
+RIVER_WEBSOCKET_POLL_SECONDS="${RIVER_WEBSOCKET_POLL_SECONDS:-10}"
 KEEP_CCR_RESOURCES="${KEEP_CCR_RESOURCES:-0}"
 KEEP_TRA_RESOURCES="${KEEP_TRA_RESOURCES:-0}"
 
@@ -372,13 +374,13 @@ install_riverctl() {
 
 wait_river_websocket() {
   echo "JS2_RIVER_WEBSOCKET_WAIT_BEGIN role=${ROLE}"
-  for _ in $(seq 1 90); do
+  for _ in $(seq 1 "$RIVER_WEBSOCKET_ATTEMPTS"); do
     if riverctl_u debug websocket >/tmp/river-websocket.out 2>&1; then
       cat /tmp/river-websocket.out
       echo "JS2_RIVER_WEBSOCKET_OK"
       return 0
     fi
-    sleep 10
+    sleep "$RIVER_WEBSOCKET_POLL_SECONDS"
   done
   cat /tmp/river-websocket.out || true
   fail_smoke river_websocket_unavailable
@@ -489,6 +491,8 @@ PY
 SCRIPT
 
   printf '\nROLE=%q\n' "$role"
+  printf 'RIVER_WEBSOCKET_ATTEMPTS=%q\n' "$RIVER_WEBSOCKET_ATTEMPTS"
+  printf 'RIVER_WEBSOCKET_POLL_SECONDS=%q\n' "$RIVER_WEBSOCKET_POLL_SECONDS"
 }
 
 create_ccr_cloud_init() {
