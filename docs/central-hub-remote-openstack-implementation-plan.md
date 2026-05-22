@@ -4,7 +4,7 @@ plan_id: central-hub-remote-openstack
 title: Central Hub Remote OpenStack Project Spawning
 status: active
 created_at_utc: 2026-05-21T02:04:43Z
-updated_at_utc: 2026-05-22T14:37:26Z
+updated_at_utc: 2026-05-22T14:40:24Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -663,6 +663,8 @@ Validation/Evidence:
   `no_floating_ip=false` denial, redacted status, and fake cleanup
   reconciliation.
 - Changed-file secret-pattern scan returned no matches.
+- GitLab work item #21 contains control-path comparison and daemon evidence
+  note `3377342538`.
 
 ### Part 7: Outpost Deployment
 
@@ -883,6 +885,7 @@ Validation/Evidence:
 - 2026-05-22T14:35:52Z | Added the brokerless user-agent daemon skeleton and local operator document. | status=active | evidence=`scripts/brokerless-openstack-agent-daemon.py`; `docs/brokerless-openstack-agent-daemon.md`
 - 2026-05-22T14:35:52Z | Passed daemon skeleton contract tests with a loopback HTTP server, local JSON state, and fake OpenStack adapter. | status=complete | evidence=`python3 scripts/brokerless-openstack-agent-daemon.py --run-contract-tests`
 - 2026-05-22T14:37:26Z | Validated the daemon skeleton, daemon docs, implementation plan, whitespace, and changed-file secret hygiene. | status=complete | evidence=`python3 -m py_compile`; `plan_doc.py validate`; `git diff --check`; `codex-writing-style`; changed-file secret scan
+- 2026-05-22T14:40:24Z | Updated GitLab work item #21 and MR !95 with control-path comparison, ADR 0004, and daemon skeleton evidence. | status=complete | evidence=issue note `3377342538`; MR !95 SHA `47d4279fa77907b5cc6441370dd5d4490ca71b23`
 
 ## Validation
 
