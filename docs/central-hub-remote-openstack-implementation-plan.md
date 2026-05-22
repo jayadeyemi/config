@@ -4,7 +4,7 @@ plan_id: central-hub-remote-openstack
 title: Central Hub Remote OpenStack Project Spawning
 status: active
 created_at_utc: 2026-05-21T02:04:43Z
-updated_at_utc: 2026-05-22T13:49:35Z
+updated_at_utc: 2026-05-22T14:17:02Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -66,7 +66,7 @@ logging, and cleanup of billable resources.
 - [ ] Ten spawn/stop cycles complete with zero unmanaged billable resources.
 - [ ] Operators can disable remote spawning globally.
 - [ ] Operators can disable remote spawning for one project.
-- [ ] A brokerless user-side agent can create and delete one private VM in
+- [x] A brokerless user-side agent can create and delete one private VM in
   `TRA230023` from signed desired state without exposing OpenStack credentials
   to the Central Hub.
 
@@ -568,18 +568,20 @@ Steps:
 - [x] Define denial rules for unsigned, expired, replayed, tampered, and
   project-mismatched requests.
 - [x] Define the first brokerless live node-launch smoke scope.
-- [ ] Build brokerless agent smoke harness.
-- [ ] Add local unsigned-request denial test.
-- [ ] Add local tampered-request denial test.
-- [ ] Add local `no_floating_ip=false` denial test.
-- [ ] Run read-only OpenStack preflight in `TRA230023`.
-- [ ] Run live one-VM create/delete smoke in `TRA230023`.
+- [x] Build brokerless agent smoke harness.
+- [x] Add local unsigned-request denial test.
+- [x] Add local tampered-request denial test.
+- [x] Add local `no_floating_ip=false` denial test.
+- [x] Run read-only OpenStack preflight in `TRA230023`.
+- [x] Run live one-VM create/delete smoke in `TRA230023`.
 - [ ] Compare brokerless user-agent path against the central broker pai-sho
   path.
 
 Validation/Evidence:
 - Added `docs/decisions/0003-brokerless-user-agent-architecture.md`.
 - Added `docs/brokerless-user-agent-research.md`.
+- Added `scripts/brokerless-openstack-agent-smoke.py`.
+- Added `docs/brokerless-openstack-agent-smoke.md`.
 - This plan documents Freenet only as a candidate coordination substrate, not a
   required dependency for the first live smoke.
 - First live brokerless smoke is intentionally limited to one private VM
@@ -587,6 +589,23 @@ Validation/Evidence:
   behavior.
 - Static validation passed for ADR 0003, the research brief, and the updated
   implementation plan.
+- `python3 scripts/brokerless-openstack-agent-smoke.py --local-denial-tests`
+  passed. It denied unsigned, tampered, expired, replayed, project-mismatched,
+  and `no_floating_ip=false` requests.
+- `python3 scripts/brokerless-openstack-agent-smoke.py --preflight` passed for
+  `TRA230023` with project ID `53f449a040d14cef8512b69e4ad521cd`, image
+  `a29b47ac-6a01-4506-8751-367f6360f2f0`, flavor `m3.small`, network
+  `b1bca63f-e34b-47e5-bf96-565515f38326`, projected need `2` vCPU,
+  `6144` MB RAM, and `1` port.
+- Live brokerless one-node smoke passed with
+  `OPENSTACK_SMOKE_CONFIRM=live-brokerless-agent-node` and pinned image
+  `a29b47ac-6a01-4506-8751-367f6360f2f0`.
+- Live smoke created private server
+  `a0c62245-63b4-4d30-91d3-463d011b1f9d` and private port
+  `4306b286-c909-49ab-bfd0-2e8d6147f5c4`, verified ownership tags by
+  read-back, attached no floating IP, deleted both resources, and read-back
+  found no `js2-brokerless-agent-20260522141558` servers or ports.
+- Changed-file secret-pattern scan returned no matches.
 
 ### Part 7: Outpost Deployment
 
@@ -794,6 +813,12 @@ Validation/Evidence:
 - 2026-05-22T13:46:39Z | Added ADR 0003 for the brokerless user-agent architecture track. | status=active | evidence=`docs/decisions/0003-brokerless-user-agent-architecture.md`
 - 2026-05-22T13:46:39Z | Added the brokerless user-agent research brief with desired-state, result, threat delta, audit, and first-live-smoke scope. | status=active | evidence=`docs/brokerless-user-agent-research.md`
 - 2026-05-22T13:49:35Z | Validated ADR 0003, the brokerless research brief, and the updated implementation plan. | status=active | evidence=`plan_doc.py validate`; `git diff --check`; `codex-writing-style`; changed-file secret scan
+- 2026-05-22T14:13:08Z | Added the brokerless OpenStack user-agent smoke harness and operator document. | status=active | evidence=`scripts/brokerless-openstack-agent-smoke.py`; `docs/brokerless-openstack-agent-smoke.md`
+- 2026-05-22T14:13:08Z | Passed local brokerless denial tests for unsigned, tampered, expired, replayed, project-mismatched, and `no_floating_ip=false` desired state. | status=active | evidence=`python3 scripts/brokerless-openstack-agent-smoke.py --local-denial-tests`
+- 2026-05-22T14:13:08Z | Passed read-only brokerless OpenStack preflight in `TRA230023`. | status=active | evidence=image `a29b47ac-6a01-4506-8751-367f6360f2f0`; flavor `m3.small`; network `b1bca63f-e34b-47e5-bf96-565515f38326`; projected need `2` vCPU, `6144` MB RAM, `1` port
+- 2026-05-22T14:13:08Z | Passed live brokerless one-node create/delete smoke in `TRA230023` with no floating IP. | status=active | evidence=server `efe26e22-e4c7-46d8-a9db-d81b4323201c`; port `100a4ec7-b636-48a6-bb8d-982bade845f6`; cleanup read-back empty for `js2-brokerless-agent-20260522141201`
+- 2026-05-22T14:14:14Z | Validated brokerless smoke docs, implementation plan, whitespace, and changed-file secret hygiene. | status=active | evidence=`plan_doc.py validate`; `git diff --check`; `codex-writing-style`; changed-file secret scan
+- 2026-05-22T14:17:02Z | Re-ran the live brokerless one-node smoke after adding explicit OpenStack tag read-back checks. | status=active | evidence=server `a0c62245-63b4-4d30-91d3-463d011b1f9d`; port `4306b286-c909-49ab-bfd0-2e8d6147f5c4`; cleanup read-back empty for `js2-brokerless-agent-20260522141558`
 
 ## Validation
 

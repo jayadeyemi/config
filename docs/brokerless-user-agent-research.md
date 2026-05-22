@@ -201,15 +201,30 @@ Each event should include:
   remote infrastructure?
 
 ## Next Smoke Checklist
-- [ ] Add a brokerless agent smoke harness.
-- [ ] Add local unsigned-request denial test.
-- [ ] Add local tampered-request denial test.
-- [ ] Add local `no_floating_ip=false` denial test.
-- [ ] Add read-only OpenStack preflight for `TRA230023`.
-- [ ] Add live mutation gate for `TRA230023`.
-- [ ] Create one private Ubuntu Minimal VM from a pinned image UUID.
-- [ ] Verify tags by OpenStack read-back.
-- [ ] Delete the VM and owned resources.
-- [ ] Verify cleanup by OpenStack read-back.
-- [ ] Scan logs and output for credential markers.
+- [x] Add a brokerless agent smoke harness.
+- [x] Add local unsigned-request denial test.
+- [x] Add local tampered-request denial test.
+- [x] Add local `no_floating_ip=false` denial test.
+- [x] Add read-only OpenStack preflight for `TRA230023`.
+- [x] Add live mutation gate for `TRA230023`.
+- [x] Create one private Ubuntu Minimal VM from a pinned image UUID.
+- [x] Verify tags by OpenStack read-back.
+- [x] Delete the VM and owned resources.
+- [x] Verify cleanup by OpenStack read-back.
+- [x] Scan logs and output for credential markers.
 - [ ] Record evidence in the implementation plan and GitLab work item #21.
+
+## Smoke Evidence
+- Local denial tests passed for unsigned, tampered, expired, replayed,
+  project-mismatched, and `no_floating_ip=false` desired state.
+- Read-only OpenStack preflight passed for `TRA230023` with image
+  `a29b47ac-6a01-4506-8751-367f6360f2f0`, flavor `m3.small`, and network
+  `b1bca63f-e34b-47e5-bf96-565515f38326`.
+- Live smoke created private server
+  `a0c62245-63b4-4d30-91d3-463d011b1f9d` and private port
+  `4306b286-c909-49ab-bfd0-2e8d6147f5c4` with no floating IP.
+- The harness verified ownership tags by OpenStack read-back while the server
+  and port existed.
+- Cleanup read-back found no `js2-brokerless-agent-20260522141558` servers or
+  ports.
+- Changed-file secret-pattern scan returned no matches.
