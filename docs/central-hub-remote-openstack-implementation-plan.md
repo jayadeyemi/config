@@ -4,7 +4,7 @@ plan_id: central-hub-remote-openstack
 title: Central Hub Remote OpenStack Project Spawning
 status: active
 created_at_utc: 2026-05-21T02:04:43Z
-updated_at_utc: 2026-05-22T14:32:14Z
+updated_at_utc: 2026-05-22T14:37:26Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -263,7 +263,7 @@ Validation/Evidence:
 Goal: Ensure the Hub user can select only OpenStack projects that the user is
 authorized to use.
 
-Status: pending
+Status: complete
 
 Red Test:
 - An authenticated Hub user who is not authorized for a project cannot trigger
@@ -631,28 +631,38 @@ Green Test:
   credentials.
 
 Steps:
-- [ ] Add a brokerless agent module or script with a local HTTP server bound to
+- [x] Add a brokerless agent module or script with a local HTTP server bound to
   `127.0.0.1`.
-- [ ] Add `POST /v1/desired-state` for signed desired-state envelopes.
-- [ ] Add `GET /v1/requests/{request_id}` for redacted request status.
-- [ ] Add `POST /v1/reconcile` for fake-adapter cleanup reconciliation.
-- [ ] Persist desired and observed state to a local JSON state file.
-- [ ] Use a fake OpenStack adapter in daemon tests.
-- [ ] Deny unsigned desired state.
-- [ ] Deny tampered desired state.
-- [ ] Deny expired desired state.
-- [ ] Deny replayed desired state.
-- [ ] Deny project-mismatched desired state.
-- [ ] Deny `no_floating_ip=false` desired state.
-- [ ] Verify daemon logs and status output do not contain credentials,
+- [x] Add `POST /v1/desired-state` for signed desired-state envelopes.
+- [x] Add `GET /v1/requests/{request_id}` for redacted request status.
+- [x] Add `POST /v1/reconcile` for fake-adapter cleanup reconciliation.
+- [x] Persist desired and observed state to a local JSON state file.
+- [x] Use a fake OpenStack adapter in daemon tests.
+- [x] Deny unsigned desired state.
+- [x] Deny tampered desired state.
+- [x] Deny expired desired state.
+- [x] Deny replayed desired state.
+- [x] Deny project-mismatched desired state.
+- [x] Deny `no_floating_ip=false` desired state.
+- [x] Verify daemon logs and status output do not contain credentials,
   signatures, private keys, Keystone tokens, kubeconfigs, tunnel tickets, or
   replayable signed envelopes.
-- [ ] Keep live OpenStack smoke in
+- [x] Keep live OpenStack smoke in
   `scripts/brokerless-openstack-agent-smoke.py`; do not run live OpenStack from
   daemon tests.
 
 Validation/Evidence:
-- Pending.
+- Added `scripts/brokerless-openstack-agent-daemon.py`.
+- Added `docs/brokerless-openstack-agent-daemon.md`.
+- `python3 -m py_compile scripts/brokerless-openstack-agent-daemon.py` passed.
+- `python3 scripts/brokerless-openstack-agent-daemon.py --run-contract-tests`
+  passed. The tests used temporary local state, a loopback HTTP server, and a
+  fake OpenStack adapter only.
+- Contract tests covered valid create/status, unsigned denial, tampered denial,
+  expired denial, replay denial, project mismatch denial,
+  `no_floating_ip=false` denial, redacted status, and fake cleanup
+  reconciliation.
+- Changed-file secret-pattern scan returned no matches.
 
 ### Part 7: Outpost Deployment
 
@@ -870,6 +880,9 @@ Validation/Evidence:
 - 2026-05-22T14:30:29Z | Compared the brokerless user-agent path against the central broker plus pai-sho path. | status=active | evidence=`docs/remote-openstack-control-path-comparison.md`
 - 2026-05-22T14:30:29Z | Added Decision 0004 and chose a brokerless user-agent daemon skeleton with local contract tests as the next slice. | status=active | evidence=`docs/decisions/0004-next-remote-openstack-control-path.md`
 - 2026-05-22T14:32:14Z | Validated the control-path comparison, Decision 0004, implementation plan, whitespace, and changed-file secret hygiene. | status=active | evidence=`plan_doc.py validate`; `git diff --check`; `codex-writing-style`; changed-file secret scan
+- 2026-05-22T14:35:52Z | Added the brokerless user-agent daemon skeleton and local operator document. | status=active | evidence=`scripts/brokerless-openstack-agent-daemon.py`; `docs/brokerless-openstack-agent-daemon.md`
+- 2026-05-22T14:35:52Z | Passed daemon skeleton contract tests with a loopback HTTP server, local JSON state, and fake OpenStack adapter. | status=complete | evidence=`python3 scripts/brokerless-openstack-agent-daemon.py --run-contract-tests`
+- 2026-05-22T14:37:26Z | Validated the daemon skeleton, daemon docs, implementation plan, whitespace, and changed-file secret hygiene. | status=complete | evidence=`python3 -m py_compile`; `plan_doc.py validate`; `git diff --check`; `codex-writing-style`; changed-file secret scan
 
 ## Validation
 
