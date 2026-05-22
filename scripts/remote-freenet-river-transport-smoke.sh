@@ -226,7 +226,15 @@ fail_smoke() {
 }
 
 riverctl_u() {
-  runuser -u ubuntu -- env PATH="$river_path" RIVERCTL_LOG_FILE=/home/ubuntu/riverctl.log riverctl "$@"
+  runuser -u ubuntu -- env HOME=/home/ubuntu PATH="$river_path" RIVERCTL_LOG_FILE=/home/ubuntu/riverctl.log riverctl "$@"
+}
+
+freenet_processes() {
+  pgrep -af freenet | grep -v 'js2-freenet' | grep -v grep || true
+}
+
+freenet_process_running() {
+  [[ -n "$(freenet_processes)" ]]
 }
 
 install_freenet() {
@@ -237,7 +245,7 @@ install_freenet() {
   fi
   install -d -o ubuntu -g ubuntu /home/ubuntu/.local/bin
   set +e
-  runuser -u ubuntu -- env PATH="$river_path" bash -lc 'curl -fsSL https://freenet.org/install.sh -o /tmp/freenet-install.sh && timeout 900 sh /tmp/freenet-install.sh'
+  runuser -u ubuntu -- env HOME=/home/ubuntu PATH="$river_path" bash -lc 'curl -fsSL https://freenet.org/install.sh -o /tmp/freenet-install.sh && timeout 900 sh /tmp/freenet-install.sh'
   install_status="$?"
   set -e
   echo "JS2_FREENET_USER_INSTALL_STATUS=${install_status}"
@@ -261,10 +269,14 @@ install_freenet() {
   echo "JS2_FREENET_VERSION_END"
 
   set +e
-  runuser -u ubuntu -- env PATH="$river_path" freenet service restart
+  runuser -u ubuntu -- env HOME=/home/ubuntu PATH="$river_path" freenet service restart
   sleep 20
-  pgrep -af freenet
-  pgrep_status="$?"
+  freenet_processes
+  if freenet_process_running; then
+    pgrep_status=0
+  else
+    pgrep_status=1
+  fi
   set -e
 
   if [[ "$pgrep_status" != "0" ]]; then
@@ -273,8 +285,12 @@ install_freenet() {
     "$freenet_bin" service install --system
     systemctl restart freenet
     sleep 20
-    pgrep -af freenet
-    pgrep_status="$?"
+    freenet_processes
+    if freenet_process_running; then
+      pgrep_status=0
+    else
+      pgrep_status=1
+    fi
     set -e
     echo "JS2_FREENET_SYSTEM_FALLBACK_END"
   fi
@@ -284,9 +300,22 @@ install_freenet() {
 
 install_riverctl() {
   echo "JS2_RIVERCTL_INSTALL_BEGIN role=${ROLE}"
-  if ! runuser -u ubuntu -- env PATH="$river_path" bash -lc 'command -v riverctl' >/dev/null 2>&1; then
+  if ! runuser -u ubuntu -- env HOME=/home/ubuntu PATH="$river_path" bash -lc 'command -v rustup' >/dev/null 2>&1; then
+    if ! timeout 900 runuser -u ubuntu -- env HOME=/home/ubuntu PATH="$river_path" bash -lc 'curl --proto "=https" --tlsv1.2 -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable' >/var/log/js2-rustup-install.log 2>&1; then
+      echo "JS2_RUSTUP_INSTALL_LOG_TAIL_BEGIN"
+      tail -n 200 /var/log/js2-rustup-install.log || true
+      echo "JS2_RUSTUP_INSTALL_LOG_TAIL_END"
+      fail_smoke rustup_install_failed
+    fi
+  fi
+  echo "JS2_RUST_VERSION_BEGIN"
+  runuser -u ubuntu -- env HOME=/home/ubuntu PATH="$river_path" bash -lc 'rustc --version && cargo --version'
+  echo "JS2_RUST_VERSION_OK"
+  echo "JS2_RUST_VERSION_END"
+
+  if ! runuser -u ubuntu -- env HOME=/home/ubuntu PATH="$river_path" bash -lc 'command -v riverctl' >/dev/null 2>&1; then
     install -o ubuntu -g ubuntu -d /home/ubuntu/.cargo /home/ubuntu/.cargo/bin
-    if ! timeout 2700 runuser -u ubuntu -- env PATH="$river_path" CARGO_NET_RETRY=5 bash -lc 'cargo install riverctl' >/var/log/js2-riverctl-install.log 2>&1; then
+    if ! timeout 2700 runuser -u ubuntu -- env HOME=/home/ubuntu PATH="$river_path" CARGO_NET_RETRY=5 bash -lc 'cargo install riverctl' >/var/log/js2-riverctl-install.log 2>&1; then
       fail_smoke riverctl_install_failed
     fi
   fi
@@ -428,7 +457,6 @@ package_update: true
 packages:
   - build-essential
   - ca-certificates
-  - cargo
   - curl
   - iproute2
   - jq
@@ -513,7 +541,6 @@ package_update: true
 packages:
   - build-essential
   - ca-certificates
-  - cargo
   - curl
   - iproute2
   - jq

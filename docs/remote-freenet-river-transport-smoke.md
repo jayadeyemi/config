@@ -59,6 +59,7 @@ Implemented:
 - read-only OpenStack preflight for `CCR190024` and `TRA230023`;
 - private-only VM creation with no floating IPs;
 - Freenet install and service verification;
+- current stable Rust install through `rustup`;
 - `riverctl` install through `cargo install riverctl`;
 - River room creation on CCR;
 - disposable River invite handoff by console log and cloud-init;
@@ -72,6 +73,9 @@ Pending live evidence:
   `a29b47ac-6a01-4506-8751-367f6360f2f0`, flavor `m3.tiny`, CCR network
   `08d3f87b-0f7d-424f-92b3-f13fb61b06ae`, and TRA network
   `b1bca63f-e34b-47e5-bf96-565515f38326`;
+- first live attempt failed before River room creation because Ubuntu 24.04 apt
+  Cargo `1.75.0` cannot build current `riverctl`; cleanup removed the CCR
+  server, port, and security group, and TRA resources were not created;
 - live private-only River desired-state/result exchange;
 - cleanup read-back after live run;
 - optional no-FIP SSH debug path with `iroh-ssh`, `pai-sho`, or fowl if console
