@@ -4,7 +4,7 @@ plan_id: central-hub-remote-openstack
 title: Central Hub Remote OpenStack Project Spawning
 status: active
 created_at_utc: 2026-05-21T02:04:43Z
-updated_at_utc: 2026-05-22T15:38:29Z
+updated_at_utc: 2026-05-22T15:39:40Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -950,7 +950,7 @@ Validation/Evidence:
 - 2026-05-22T15:29:25Z | Passed read-only Freenet tiny OpenStack preflight in `CCR190024` and `TRA230023`. | status=active | evidence=image `a29b47ac-6a01-4506-8751-367f6360f2f0`; flavor `m3.tiny`; CCR network `08d3f87b-0f7d-424f-92b3-f13fb61b06ae`; TRA network `b1bca63f-e34b-47e5-bf96-565515f38326`
 - 2026-05-22T15:29:25Z | Passed live private-only Freenet install smoke in `CCR190024` and `TRA230023` with no floating IPs. | status=complete | evidence=CCR server `9b57f21c-5427-45a1-b2e0-64009c71cb8a`; CCR port `cef8e2a0-401e-4d2f-9522-dea30a13208a`; TRA server `ee90f68b-2352-4290-898f-a12f1737b0a3`; TRA port `6c2b354a-3dd1-4d31-b38b-0f6f3b87d486`; Freenet `0.2.61 (cc209be8d069)`; cleanup read-back empty for `js2-freenet-tiny-20260522152539`
 - 2026-05-22T15:33:16Z | Validated the Freenet tiny harness, operator document, implementation plan, whitespace, and changed-file secret hygiene. | status=complete | evidence=`bash -n`; `shellcheck`; `plan_doc.py validate`; `git diff --check`; `codex-writing-style`; changed-file secret scan
-- 2026-05-22T15:38:29Z | Updated GitLab work item #21 and MR !95 with Freenet tiny smoke evidence. | status=complete | evidence=issue note `3377551120`; MR !95 SHA `20bec9e0e7a27b5880833a470f5586da31461bd4`; reviewer `julianpistorius`; LLM disclosure present
+- 2026-05-22T15:38:29Z | Updated GitLab work item #21 and MR !95 with Freenet tiny smoke evidence. | status=complete | evidence=issue note `3377551120`; MR !95 read-back verified; reviewer `julianpistorius`; LLM disclosure present
 
 ## Validation
 
