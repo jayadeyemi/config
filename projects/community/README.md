@@ -244,14 +244,17 @@ Validation:
 `hub-test` and `hub` include curated image-backed profiles in `values/test.yaml`
 and `values/prod.yaml`.
 
-The profile selector uses first-level cards instead of a nested image dropdown.
-The cards are:
+`hub-test` uses the default JupyterHub profile selector with flat first-level
+cards. The test cards are:
 
 - `CPU Environment`
 - `OpenCode Environment`
 - `DevOps Environment`
 - `AI-Unlocked 26 Environment`
 - `Marimo Environment`
+
+Production also includes the image-building cards:
+
 - `Use existing image`
 - `Build from Git repository`
 
@@ -316,10 +319,10 @@ without exposing auth tokens or changing Kubernetes object names.
 
 Existing user pods keep their old hostname until users restart their server.
 
-`Use existing image` accepts fully-qualified non-Docker Hub image references.
-`Build from Git repository` asks for a Git repository URL, then BinderHub and
-repo2docker build and launch the image. Users do not need to copy a BinderHub
-output image reference.
+In production, `Use existing image` accepts fully-qualified non-Docker Hub image
+references. `Build from Git repository` asks for a Git repository URL, then
+BinderHub and repo2docker build and launch the image. Users do not need to copy
+a BinderHub output image reference.
 
 The profiles use the existing hub-test singleuser egress policy. Do not add a
 resclave-style profile-specific Calico policy unless hub-test later narrows
@@ -327,8 +330,8 @@ non-private singleuser egress.
 
 Smoke test after a live upgrade:
 
-- verify the profile selector shows the seven cards above on desktop and mobile
-  widths;
+- verify the profile selector shows the five test cards above on desktop and
+  mobile widths;
 - select each curated OpenCode-derived profile;
 - verify the spawned server opens `/lab/workspaces/opencode`;
 - verify the OpenCode tab is visible inside JupyterLab;
@@ -353,13 +356,8 @@ KUBECONFIG=/path/to/community-hub.kubeconfig \
 
 Use `--hub-url https://hub-test.jetstream-cloud.org --namespace jhub-test` for
 the test hub. The script uses the live Hub API token in the `hub` Secret. It
-spawns synthetic `community-e2e-*` users for normal profiles. For
-`Build from Git repository`, it calls BinderHub at `/services/binder`, checks
-the event stream, verifies the launched pod uses the internal build registry
-prefix, and cleans up the launched user. The default BinderHub fixture is the
-GitLab repo spec `gl/jetstream-cloud/jetstream2/eot/hubs/imgs/main`, which uses
-a Quay-based Dockerfile under `binder/`. Override it with `--binder-provider`
-and `--binder-spec`.
+spawns synthetic `community-e2e-*` users for normal profiles. The BinderHub
+path is deferred for `hub-test` after the flat-profile rollback.
 
 Historical OpenCode evidence on 2026-05-06:
 
@@ -374,8 +372,9 @@ Historical OpenCode evidence on 2026-05-06:
 
 ## Image Building Profile
 
-The community hubs use the enclave BinderHub and `jupyterhub-fancy-profiles`
-pattern for Git repository image builds.
+Production uses the enclave BinderHub and `jupyterhub-fancy-profiles` pattern
+for Git repository image builds. `hub-test` does not expose this path after the
+flat-profile rollback.
 
 - Registry host:
   `registry-community-build.registry-community-build.svc.cluster.local`
@@ -406,7 +405,7 @@ launched pod `spec.containers[].image`.
 Apply `projects/community/build/` resources directly before the Helm upgrade.
 Use the apply order in `projects/community/build/README.md`.
 
-The community hub profile UI offers:
+The production profile UI offers:
 
 - `CPU Environment`
 - `OpenCode Environment`

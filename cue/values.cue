@@ -338,8 +338,6 @@ package validate
 				...
 			}
 		},
-		#CommunityCustomImageProfile,
-		#CommunityBuildFromRepoProfile,
 	]
 	...
 }
