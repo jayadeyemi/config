@@ -4,7 +4,7 @@ plan_id: central-hub-remote-openstack
 title: Central Hub Remote OpenStack Project Spawning
 status: active
 created_at_utc: 2026-05-21T02:04:43Z
-updated_at_utc: 2026-05-22T18:14:06Z
+updated_at_utc: 2026-05-23T01:00:44Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -731,7 +731,7 @@ Validation/Evidence:
 Goal: Exchange a desired-state message and a result message over River on
 Freenet between private-only VMs in `CCR190024` and `TRA230023`.
 
-Status: active
+Status: blocked
 
 Red Test:
 - River cannot carry a desired-state/result exchange between the two private-only
@@ -823,6 +823,60 @@ Validation/Evidence:
 - Result: larger instances, bounded invite retry, and room republish do not make
   Freenet/River a working desired-state transport between these two private JS2
   projects today.
+
+### Part 6F: Freenet fdev Website Contract Smoke
+
+Goal: Prove a lighter Freenet path than River by publishing a static website
+contract from `CCR190024` and retrieving it from `TRA230023`.
+
+Status: active
+
+Red Test:
+- A private-only TRA VM cannot get or HTTP-fetch a website contract published
+  from a private-only CCR VM without River.
+
+Green Test:
+- CCR publishes a static website with prebuilt `fdev`, TRA gets the contract
+  state, TRA fetches the website through the local Freenet HTTP route, both VMs
+  print pass markers, no floating IPs exist, and cleanup read-back finds no
+  owned resources.
+
+Steps:
+- [x] Inspect Freenet and `fdev` release CLI paths.
+- [x] Add a Freenet `fdev website` OpenStack smoke harness.
+- [x] Add an operator document for the Freenet `fdev website` smoke.
+- [x] Validate script syntax and shellcheck.
+- [x] Run read-only OpenStack preflight in `CCR190024` and `TRA230023`.
+- [ ] Run live private-only Freenet `fdev website` publish/get smoke.
+- [ ] Verify no floating IPs.
+- [ ] Verify CCR publish marker.
+- [ ] Verify TRA `fdev execute get` marker.
+- [ ] Verify TRA Freenet HTTP website marker.
+- [ ] Verify cleanup read-back for servers, ports, and security groups.
+
+Validation/Evidence:
+- Downloaded and inspected the `fdev` crate and release asset.
+- `fdev` release asset
+  https://github.com/freenet/freenet-core/releases/download/v0.2.61/fdev-x86_64-unknown-linux-musl.tar.gz
+  contains a direct `fdev` binary.
+- The release binary reports `Freenet Development Tool 0.3.224`.
+- `fdev website publish --help` confirms a built-in website publish path.
+- `fdev execute get --help` confirms the contract-state read path.
+- Added `scripts/remote-freenet-fdev-website-smoke.sh`.
+- Added `docs/remote-freenet-fdev-website-smoke.md`.
+- `bash -n scripts/remote-freenet-fdev-website-smoke.sh` passed.
+- `shellcheck scripts/remote-freenet-fdev-website-smoke.sh` passed.
+- `plan_doc.py validate` passed.
+- `git diff --check` passed.
+- `codex-writing-style --file docs/remote-freenet-fdev-website-smoke.md`
+  returned `warnings=0`.
+- `PREFLIGHT_ONLY=1 scripts/remote-freenet-fdev-website-smoke.sh` passed.
+- Read-only preflight used image `a29b47ac-6a01-4506-8751-367f6360f2f0`,
+  flavor `m3.quad`, CCR network `08d3f87b-0f7d-424f-92b3-f13fb61b06ae`,
+  and TRA network `b1bca63f-e34b-47e5-bf96-565515f38326`.
+- Each project reported 4 vCPU, 15360 MB RAM, and 20 GB disk for `m3.quad`.
+- OpenStack emitted the known non-fatal `403` warning for flavor access
+  metadata during `flavor show`; flavor facts and quota checks still completed.
 
 ### Part 7: Outpost Deployment
 
@@ -1069,6 +1123,9 @@ Validation/Evidence:
 - 2026-05-22T17:52:07Z | Ran the invite-accept retry attempt. TRA reached `JS2_RIVER_WEBSOCKET_OK`, then failed after 60 invite-accept retries; cleanup read-back found zero owned CCR/TRA servers, ports, and security groups. | status=active | evidence=CCR server `86785c7a-182a-4196-9cb3-8c2d2cf3fd5a`; CCR port `ddccc7af-3c54-4a54-95d4-a638d36261d4`; TRA server `e54ac9a4-c162-4ba1-a306-028d0c1697bc`; TRA port `eb4342b4-31b9-415a-a9f9-d24965fe70b5`; `invite_accept_failed`; `GET relay: all peers exhausted`; `NotFound`; `RING_TRANSPORT_DESYNC`; cleanup read-back `0`
 - 2026-05-22T17:52:07Z | Patched the Freenet River transport harness to republish the CCR room after invite creation and during the desired-state wait. | status=active | evidence=`scripts/remote-freenet-river-transport-smoke.sh`; `bash -n`; `shellcheck`
 - 2026-05-22T18:14:06Z | Ran the republish-enabled Freenet River transport attempt. CCR repeatedly reported `JS2_RIVER_ROOM_REPUBLISH_OK`, but TRA still failed after 60 invite-accept retries; cleanup read-back found zero owned CCR/TRA servers, ports, and security groups. | status=blocked | evidence=CCR server `a07715b7-1ee4-4940-ac2b-0588003af64b`; CCR port `585c566a-fca2-426f-a29c-bc6be0ea3201`; TRA server `c22c2fb7-5196-44d9-bbb9-6f051a406a7a`; TRA port `19013d0c-efc4-4e97-98d9-4cb0ff99a51e`; `JS2_RIVER_WEBSOCKET_OK`; `JS2_RIVER_ROOM_REPUBLISH_OK`; `invite_accept_failed`; `NotFound`; `RING_TRANSPORT_DESYNC`; cleanup read-back `0`
+- 2026-05-23T00:49:06Z | Added the Freenet `fdev website` smoke to test contract publish/get without River or a Rust build. | status=active | evidence=`scripts/remote-freenet-fdev-website-smoke.sh`; `docs/remote-freenet-fdev-website-smoke.md`; `fdev` release binary reports `Freenet Development Tool 0.3.224`
+- 2026-05-23T00:58:38Z | Validated the Freenet `fdev website` smoke harness, operator document, implementation plan, and whitespace. | status=active | evidence=`bash -n`; `shellcheck`; `plan_doc.py validate`; `git diff --check`; `codex-writing-style --file docs/remote-freenet-fdev-website-smoke.md`
+- 2026-05-23T01:00:44Z | Passed read-only Freenet `fdev website` OpenStack preflight in `CCR190024` and `TRA230023`. | status=active | evidence=image `a29b47ac-6a01-4506-8751-367f6360f2f0`; flavor `m3.quad`; CCR network `08d3f87b-0f7d-424f-92b3-f13fb61b06ae`; TRA network `b1bca63f-e34b-47e5-bf96-565515f38326`
 
 ## Validation
 
