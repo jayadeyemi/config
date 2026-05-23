@@ -4,7 +4,7 @@ plan_id: central-hub-remote-openstack
 title: Central Hub Remote OpenStack Project Spawning
 status: active
 created_at_utc: 2026-05-21T02:04:43Z
-updated_at_utc: 2026-05-23T01:00:44Z
+updated_at_utc: 2026-05-23T01:18:08Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -377,7 +377,7 @@ Validation/Evidence:
 Goal: Decide whether the backend stays Kairos-based and which no-floating-IP
 introduction path can support notebook traffic.
 
-Status: active
+Status: blocked
 
 Red Test:
 - Cluster bootstrap timeout marks the session failed and starts cleanup.
@@ -847,12 +847,12 @@ Steps:
 - [x] Add an operator document for the Freenet `fdev website` smoke.
 - [x] Validate script syntax and shellcheck.
 - [x] Run read-only OpenStack preflight in `CCR190024` and `TRA230023`.
-- [ ] Run live private-only Freenet `fdev website` publish/get smoke.
-- [ ] Verify no floating IPs.
-- [ ] Verify CCR publish marker.
+- [x] Run live private-only Freenet `fdev website` publish/get smoke.
+- [x] Verify no floating IPs.
+- [x] Verify CCR publish marker.
 - [ ] Verify TRA `fdev execute get` marker.
 - [ ] Verify TRA Freenet HTTP website marker.
-- [ ] Verify cleanup read-back for servers, ports, and security groups.
+- [x] Verify cleanup read-back for servers, ports, and security groups.
 
 Validation/Evidence:
 - Downloaded and inspected the `fdev` crate and release asset.
@@ -877,6 +877,26 @@ Validation/Evidence:
 - Each project reported 4 vCPU, 15360 MB RAM, and 20 GB disk for `m3.quad`.
 - OpenStack emitted the known non-fatal `403` warning for flavor access
   metadata during `flavor show`; flavor facts and quota checks still completed.
+- Live smoke created CCR server `771240be-f749-49e6-8026-e37aff102fb7`,
+  CCR port `cc0538ce-a011-4b32-8b3b-24413af0a1fd`, TRA server
+  `00f44047-3ba2-4864-909d-549c483b6d18`, and TRA port
+  `2b97b71f-5d83-4317-a281-b5eace5723a2`.
+- Both VMs had no floating IPs.
+- CCR installed Freenet `0.2.61`, installed `fdev` `0.3.224`, reached
+  `JS2_FDEV_QUERY_OK`, and published website contract
+  `9dYmLvEyuKP3vGHbk4kUtc5nxvcpDU4NPvUJT7Ju92hC` with
+  `JS2_FREENET_WEBSITE_PUBLISH_STATUS=0`.
+- TRA installed Freenet `0.2.61`, installed `fdev` `0.3.224`, reached
+  `JS2_FDEV_QUERY_OK`, then failed all 24 `fdev execute get` attempts with
+  `Contract not found: 9dYmLvEyuKP3vGHbk4kUtc5nxvcpDU4NPvUJT7Ju92hC`.
+- TRA Freenet logs showed repeated `GET relay: all peers exhausted`, repeated
+  `RING_TRANSPORT_DESYNC`, zero ring connections, and failed outbound
+  handshakes.
+- Result: a lighter `fdev website` path avoids River and Rust builds, but it
+  still does not provide working CCR-to-TRA contract propagation on private-only
+  JS2 VMs today.
+- Cleanup read-back found zero matching CCR/TRA servers, ports, and security
+  groups for prefix `js2-freenet-fdev-web-20260523010135`.
 
 ### Part 7: Outpost Deployment
 
@@ -1126,6 +1146,7 @@ Validation/Evidence:
 - 2026-05-23T00:49:06Z | Added the Freenet `fdev website` smoke to test contract publish/get without River or a Rust build. | status=active | evidence=`scripts/remote-freenet-fdev-website-smoke.sh`; `docs/remote-freenet-fdev-website-smoke.md`; `fdev` release binary reports `Freenet Development Tool 0.3.224`
 - 2026-05-23T00:58:38Z | Validated the Freenet `fdev website` smoke harness, operator document, implementation plan, and whitespace. | status=active | evidence=`bash -n`; `shellcheck`; `plan_doc.py validate`; `git diff --check`; `codex-writing-style --file docs/remote-freenet-fdev-website-smoke.md`
 - 2026-05-23T01:00:44Z | Passed read-only Freenet `fdev website` OpenStack preflight in `CCR190024` and `TRA230023`. | status=active | evidence=image `a29b47ac-6a01-4506-8751-367f6360f2f0`; flavor `m3.quad`; CCR network `08d3f87b-0f7d-424f-92b3-f13fb61b06ae`; TRA network `b1bca63f-e34b-47e5-bf96-565515f38326`
+- 2026-05-23T01:18:08Z | Ran the live Freenet `fdev website` smoke. CCR published the website contract, but TRA could not retrieve it after 24 attempts; cleanup read-back found zero owned CCR/TRA servers, ports, and security groups. | status=blocked | evidence=contract `9dYmLvEyuKP3vGHbk4kUtc5nxvcpDU4NPvUJT7Ju92hC`; `Contract not found`; `GET relay: all peers exhausted`; `RING_TRANSPORT_DESYNC`; cleanup read-back `0`
 
 ## Validation
 

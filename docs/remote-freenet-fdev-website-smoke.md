@@ -27,6 +27,19 @@ The smoke creates two private-only Ubuntu Minimal VMs:
 - Browser notebook behavior.
 - Production readiness for Freenet as control-plane transport.
 
+## Current Result
+
+The first live run on 2026-05-23 did not pass.
+
+CCR published the website contract successfully. TRA connected to its local
+Freenet node through `fdev query`, but all `fdev execute get` attempts returned
+`Contract not found`.
+
+TRA Freenet logs showed `GET relay: all peers exhausted`,
+`RING_TRANSPORT_DESYNC`, zero ring connections, and failed outbound handshakes.
+
+The run cleaned all owned CCR and TRA resources.
+
 ## Run
 
 Read-only preflight:
