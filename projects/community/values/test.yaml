@@ -39,7 +39,7 @@ hub:
       KubeSpawner.load_user_options = _load_user_options_with_binder_compat
   image:
     name: registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/fancy-profiles-hub
-    tag: b8c207e
+    tag: b8c207e8
 
 proxy:
   https:
