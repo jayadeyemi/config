@@ -250,6 +250,7 @@ package validate
 		choices: {}
 		unlisted_choice: {
 			enabled:                 true
+			display_in_choices:      false
 			display_name:            "Advanced image reference"
 			display_name_in_choices: "Advanced: use image reference"
 			kubespawner_override: #CommunityIfNotPresentUserCpuOverride & {

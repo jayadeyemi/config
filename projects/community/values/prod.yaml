@@ -38,8 +38,8 @@ hub:
 
       KubeSpawner.load_user_options = _load_user_options_with_binder_compat
   image:
-    name: quay.io/yuvipanda/z2jh-hub-with-fancy-profiles
-    tag: z2jh-v4.0.0-fancy-profiles-sha-6ea91b2
+    name: registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/fancy-profiles-hub
+    tag: b8c207e
 
 proxy:
   https:
@@ -204,6 +204,7 @@ singleuser:
           choices: {}
           unlisted_choice:
             enabled: true
+            display_in_choices: false
             display_name: Advanced image reference
             display_name_in_choices: "Advanced: use image reference"
             description_in_choices: Admin/API fallback. BinderHub normally fills this after a repository build. Use "Use existing image" if you already have an image reference.
