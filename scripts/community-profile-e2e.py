@@ -37,6 +37,8 @@ DEFAULT_CUSTOM_IMAGE = "quay.io/jupyter/scipy-notebook:python-3.13.12"
 DEFAULT_BINDER_PROVIDER = "gl"
 DEFAULT_BINDER_SPEC = "jetstream-cloud/jetstream2/eot/hubs/imgs/main"
 DEFAULT_BINDER_IMAGE_PREFIX = "registry-community-build.registry-community-build.svc.cluster.local/community/build-"
+DEFAULT_REMOTE_OUTPOST_NAMESPACE = "outpost"
+DEFAULT_TRA230023_IMAGE = "quay.io/jupyter/minimal-notebook:python-3.13.12"
 
 
 @dataclass(frozen=True)
@@ -46,6 +48,8 @@ class ProfileCheck:
     expected_label: str | None = None
     unlisted_image: str | None = None
     binder_build: bool = False
+    remote_outpost: bool = False
+    expected_image: str | None = None
     command: str = "python -c 'import sys; print(sys.version)'"
 
 
@@ -115,6 +119,12 @@ done
         binder_build=True,
         command="test -f /usr/local/share/community-binderhub-smoke.txt",
     ),
+    ProfileCheck(
+        "TRA230023 CPU Pilot",
+        "tra230023",
+        remote_outpost=True,
+        expected_image=DEFAULT_TRA230023_IMAGE,
+    ),
 ]
 
 
@@ -140,8 +150,10 @@ def run(argv: list[str], *, input_text: str | None = None, quiet: bool = False) 
     return proc.stdout
 
 
-def kubectl(args: list[str], *, namespace: str | None = None) -> str:
+def kubectl(args: list[str], *, namespace: str | None = None, kubeconfig: str | None = None) -> str:
     cmd = ["kubectl"]
+    if kubeconfig:
+        cmd.extend(["--kubeconfig", kubeconfig])
     if namespace:
         cmd.extend(["-n", namespace])
     cmd.extend(args)
@@ -202,7 +214,7 @@ def get_profiles(values: dict[str, Any]) -> dict[str, dict[str, Any]]:
     return result
 
 
-def pod_for_user(namespace: str, user: str) -> dict[str, Any] | None:
+def pod_for_user(namespace: str, user: str, *, kubeconfig: str | None = None) -> dict[str, Any] | None:
     raw = kubectl(
         [
             "get",
@@ -213,6 +225,7 @@ def pod_for_user(namespace: str, user: str) -> dict[str, Any] | None:
             "json",
         ],
         namespace=namespace,
+        kubeconfig=kubeconfig,
     )
     items = json.loads(raw).get("items", [])
     return items[0] if items else None
@@ -225,13 +238,13 @@ def pod_ready(pod: dict[str, Any]) -> bool:
     return any(c.get("type") == "Ready" and c.get("status") == "True" for c in conditions)
 
 
-def print_pod_diagnostics(namespace: str, user: str) -> None:
+def print_pod_diagnostics(namespace: str, user: str, *, kubeconfig: str | None = None) -> None:
     try:
-        print(kubectl(["get", "pod", "-l", f"hub.jupyter.org/username={user}", "-o", "wide"], namespace=namespace))
-        pod = pod_for_user(namespace, user)
+        print(kubectl(["get", "pod", "-l", f"hub.jupyter.org/username={user}", "-o", "wide"], namespace=namespace, kubeconfig=kubeconfig))
+        pod = pod_for_user(namespace, user, kubeconfig=kubeconfig)
         if pod:
             name = pod["metadata"]["name"]
-            print(kubectl(["describe", "pod", name], namespace=namespace))
+            print(kubectl(["describe", "pod", name], namespace=namespace, kubeconfig=kubeconfig))
     except CommandError as error:
         print(f"diagnostics failed: {error}", file=sys.stderr)
 
@@ -258,6 +271,53 @@ def wait_for_server(token: str, hub_url: str, namespace: str, user: str, timeout
     raise RuntimeError(f"timed out waiting for {user} server")
 
 
+
+
+def wait_for_remote_server(
+    token: str,
+    hub_url: str,
+    hub_namespace: str,
+    remote_namespace: str,
+    remote_kubeconfig: str,
+    user: str,
+    timeout: int,
+) -> dict[str, Any]:
+    deadline = time.monotonic() + timeout
+    last = ""
+    while time.monotonic() < deadline:
+        status, user_info = hub_api(token, "GET", hub_url, f"/hub/api/users/{user}")
+        api_ready = False
+        if status == 200:
+            api_ready = bool(user_info.get("servers", {}).get("", {}).get("ready"))
+        hub_pod = pod_for_user(hub_namespace, user)
+        remote_pod = pod_for_user(remote_namespace, user, kubeconfig=remote_kubeconfig)
+        remote_phase = remote_pod.get("status", {}).get("phase") if remote_pod else "missing"
+        remote_ready = pod_ready(remote_pod) if remote_pod else False
+        current = (
+            f"api_ready={api_ready} hub_pod={'present' if hub_pod else 'missing'} "
+            f"remote_pod_phase={remote_phase} remote_pod_ready={remote_ready}"
+        )
+        if current != last:
+            print(f"  {current}")
+            last = current
+        if hub_pod:
+            raise RuntimeError(f"remote profile created a Hub namespace user pod for {user}")
+        if api_ready and remote_ready and remote_pod:
+            return remote_pod
+        time.sleep(5)
+    print_pod_diagnostics(hub_namespace, user)
+    print_pod_diagnostics(remote_namespace, user, kubeconfig=remote_kubeconfig)
+    raise RuntimeError(f"timed out waiting for remote {user} server")
+
+
+def wait_for_remote_pod_deleted(remote_namespace: str, remote_kubeconfig: str, user: str) -> None:
+    for _ in range(60):
+        pod = pod_for_user(remote_namespace, user, kubeconfig=remote_kubeconfig)
+        if not pod:
+            return
+        time.sleep(2)
+    raise RuntimeError(f"remote Pod still exists after stop for {user}")
+
 def stop_and_delete_user(token: str, hub_url: str, namespace: str, user: str, keep: bool) -> None:
     status, _ = hub_api(token, "DELETE", hub_url, f"/hub/api/users/{user}/server")
     if status not in {202, 204, 404}:
@@ -272,8 +332,8 @@ def stop_and_delete_user(token: str, hub_url: str, namespace: str, user: str, ke
     hub_api(token, "DELETE", hub_url, f"/hub/api/users/{user}")
 
 
-def exec_check(namespace: str, pod_name: str, command: str) -> None:
-    kubectl(["exec", pod_name, "--", "bash", "-lc", command], namespace=namespace)
+def exec_check(namespace: str, pod_name: str, command: str, *, kubeconfig: str | None = None) -> None:
+    kubectl(["exec", pod_name, "--", "bash", "-lc", command], namespace=namespace, kubeconfig=kubeconfig)
 
 
 def encode_binder_spec(provider: str, spec: str) -> str:
@@ -390,6 +450,8 @@ def run_profile(
     binder_provider: str,
     binder_spec: str,
     binder_image_prefix: str,
+    remote_kubeconfig: str | None = None,
+    remote_namespace: str = DEFAULT_REMOTE_OUTPOST_NAMESPACE,
 ) -> None:
     profile = profiles[check.display_name]
     slug = profile["slug"]
@@ -407,6 +469,52 @@ def run_profile(
             binder_spec,
             binder_image_prefix,
         )
+        return
+
+
+    if check.remote_outpost:
+        if not remote_kubeconfig:
+            raise RuntimeError(f"{check.display_name}: --remote-kubeconfig is required")
+        user = f"{prefix}-{check.user_suffix}"
+        user_options = {"profile": slug}
+        print(f"[profile] {check.display_name} user={user} slug={slug} remote_namespace={remote_namespace}")
+        stop_and_delete_user(token, hub_url, namespace, user, keep=False)
+        wait_for_remote_pod_deleted(remote_namespace, remote_kubeconfig, user)
+        status, payload = hub_api(token, "POST", hub_url, f"/hub/api/users/{user}")
+        if status not in {201, 409}:
+            raise RuntimeError(f"create user failed HTTP {status}: {payload}")
+        try:
+            status, payload = hub_api(token, "POST", hub_url, f"/hub/api/users/{user}/server", user_options)
+            if status not in {201, 202}:
+                raise RuntimeError(f"spawn failed HTTP {status}: {payload}")
+            pod = wait_for_remote_server(
+                token,
+                hub_url,
+                namespace,
+                remote_namespace,
+                remote_kubeconfig,
+                user,
+                timeout,
+            )
+            pod_name = pod["metadata"]["name"]
+            image = pod["spec"]["containers"][0]["image"]
+            if check.expected_image and image != check.expected_image:
+                raise RuntimeError(f"{check.display_name}: expected image {check.expected_image}, got {image}")
+            if check.expected_label:
+                labels = pod.get("metadata", {}).get("labels", {})
+                actual_label = labels.get("community-profile")
+                if actual_label != check.expected_label:
+                    raise RuntimeError(
+                        f"{check.display_name}: expected community-profile={check.expected_label}, got {actual_label}"
+                    )
+            exec_check(remote_namespace, pod_name, check.command, kubeconfig=remote_kubeconfig)
+            print(f"  ok remote_pod={pod_name} image={image}")
+        finally:
+            if keep:
+                print(f"  kept user={user}")
+            else:
+                stop_and_delete_user(token, hub_url, namespace, user, keep=False)
+                wait_for_remote_pod_deleted(remote_namespace, remote_kubeconfig, user)
         return
 
     user = f"{prefix}-{check.user_suffix}"
@@ -467,6 +575,16 @@ def main() -> int:
         default=os.environ.get("E2E_BINDER_IMAGE_PREFIX", DEFAULT_BINDER_IMAGE_PREFIX),
         help="Expected registry prefix for images built by BinderHub.",
     )
+    parser.add_argument(
+        "--remote-kubeconfig",
+        default=os.environ.get("E2E_REMOTE_KUBECONFIG"),
+        help="Kubeconfig for remote Outpost-backed profile validation.",
+    )
+    parser.add_argument(
+        "--remote-namespace",
+        default=os.environ.get("E2E_REMOTE_NAMESPACE", DEFAULT_REMOTE_OUTPOST_NAMESPACE),
+        help="Remote namespace used by OutpostSpawner-backed profiles.",
+    )
     parser.add_argument("--keep-users", action="store_true", help="Do not stop or delete synthetic users after tests.")
     parser.add_argument(
         "--profiles",
@@ -501,6 +619,8 @@ def main() -> int:
             args.binder_provider,
             args.binder_spec,
             args.binder_image_prefix,
+            remote_kubeconfig=args.remote_kubeconfig,
+            remote_namespace=args.remote_namespace,
         )
     print("profile e2e passed")
     return 0

@@ -262,6 +262,16 @@ package validate
 	...
 }
 
+#CommunityTra230023RemoteProfile: {
+	display_name: "TRA230023 CPU Pilot"
+	slug:         "tra230023-cpu-pilot"
+	kubespawner_override: {
+		extra_labels: "community-profile": "tra230023-cpu-pilot"
+		...
+	}
+	...
+}
+
 #CommunityProdProfileValues: #CommunityEnvValues & {
 	singleuser: profileList: [
 		#CommunityCpuProfile,
@@ -340,6 +350,7 @@ package validate
 		},
 		#CommunityCustomImageProfile,
 		#CommunityBuildFromRepoProfile,
+		#CommunityTra230023RemoteProfile,
 	]
 	...
 }

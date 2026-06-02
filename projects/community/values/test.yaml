@@ -37,11 +37,223 @@ hub:
           return await _original_load_user_options(self)
 
       KubeSpawner.load_user_options = _load_user_options_with_binder_compat
+    00-outpost-runtime-deps: |
+      import importlib.util
+      import shutil
+
+      if shutil.which("ssh") is None:
+          raise RuntimeError("TRA230023 Outpost profile requires openssh-client in the Hub image")
+      if importlib.util.find_spec("outpostspawner") is None:
+          raise RuntimeError("TRA230023 Outpost profile requires jupyterhub-outpostspawner in the Hub image")
+    30-tra230023-hybrid-spawner: |
+      import base64
+      import os
+
+      from jupyterhub.spawner import Spawner
+      from kubespawner import KubeSpawner
+      from outpostspawner import OutpostSpawner
+
+      REMOTE_PROFILE_SLUG = "tra230023-cpu-pilot"
+
+      def _is_remote_profile(spawner):
+          if getattr(spawner, "_js2_remote_outpost", False):
+              return True
+          user_options = getattr(spawner, "user_options", {}) or {}
+          return user_options.get("profile") == REMOTE_PROFILE_SLUG
+
+      class JS2HybridSpawner(OutpostSpawner, KubeSpawner):
+          _js2_remote_outpost = False
+          _js2_outpost_service_name = ""
+          _js2_name_override = ""
+          _js2_suppress_name_override = False
+
+          @property
+          def name(self):
+              if self._js2_name_override and not self._js2_suppress_name_override:
+                  return self._js2_name_override
+              return Spawner.name.fget(self)
+
+          async def load_user_options(self):
+              return await KubeSpawner.load_user_options(self)
+
+          def _remote_service_name(self):
+              return self._js2_outpost_service_name or "remote"
+
+          def load_state(self, state):
+              self._js2_remote_outpost = bool(state.get("js2_remote_outpost", False))
+              self._js2_outpost_service_name = state.get("js2_outpost_service_name", "")
+              if self._js2_remote_outpost:
+                  return OutpostSpawner.load_state(self, state)
+              return KubeSpawner.load_state(self, state)
+
+          def get_state(self):
+              if _is_remote_profile(self):
+                  state = OutpostSpawner.get_state(self)
+                  state["js2_outpost_service_name"] = self._remote_service_name()
+              else:
+                  state = KubeSpawner.get_state(self)
+              state["js2_remote_outpost"] = bool(_is_remote_profile(self))
+              return state
+
+          async def get_request_url(self, attach_name=False):
+              if not _is_remote_profile(self):
+                  return await OutpostSpawner.get_request_url(self, attach_name=attach_name)
+              request_url = await OutpostSpawner.get_request_url(self, attach_name=False)
+              if attach_name:
+                  request_url = f"{request_url.rstrip('/')}/{self._remote_service_name()}/{self.start_id}"
+              return request_url
+
+          async def _with_default_server_name(self, callback):
+              self._js2_suppress_name_override = True
+              try:
+                  return await callback()
+              finally:
+                  self._js2_suppress_name_override = False
+
+          async def get_custom_env(self):
+              if _is_remote_profile(self):
+                  return await self._with_default_server_name(lambda: OutpostSpawner.get_custom_env(self))
+              return await OutpostSpawner.get_custom_env(self)
+
+          async def get_custom_user_options(self):
+              if _is_remote_profile(self):
+                  return await self._with_default_server_name(lambda: OutpostSpawner.get_custom_user_options(self))
+              return await OutpostSpawner.get_custom_user_options(self)
+
+          async def get_custom_misc(self):
+              if _is_remote_profile(self):
+                  return await self._with_default_server_name(lambda: OutpostSpawner.get_custom_misc(self))
+              return await OutpostSpawner.get_custom_misc(self)
+
+          def _expand_user_properties(self, template, slug_scheme=None):
+              if _is_remote_profile(self):
+                  return OutpostSpawner._expand_user_properties(self, template)
+              return KubeSpawner._expand_user_properties(self, template, slug_scheme=slug_scheme)
+
+          async def _start(self):
+              if not _is_remote_profile(self):
+                  return await KubeSpawner._start(self)
+              self._js2_name_override = self._remote_service_name()
+              try:
+                  return await OutpostSpawner._start(self)
+              finally:
+                  self._js2_name_override = ""
+
+          async def start(self):
+              self._js2_remote_outpost = _is_remote_profile(self)
+              if self._js2_remote_outpost:
+                  self._js2_outpost_service_name = "remote"
+                  self.user_options = {
+                      key: value
+                      for key, value in (self.user_options or {}).items()
+                      if key != "profile"
+                  }
+                  return await OutpostSpawner.start(self)
+              self._js2_outpost_service_name = ""
+              self._js2_name_override = ""
+              self._js2_suppress_name_override = False
+              self.events = []
+              return await KubeSpawner.start(self)
+
+          async def stop(self, now=False, **kwargs):
+              if _is_remote_profile(self):
+                  return await OutpostSpawner.stop(self, now=now, **kwargs)
+              return await KubeSpawner.stop(self, now=now, **kwargs)
+
+          async def poll(self):
+              if _is_remote_profile(self):
+                  return await OutpostSpawner.poll(self)
+              return await KubeSpawner.poll(self)
+
+      c.JupyterHub.spawner_class = JS2HybridSpawner
+      c.OutpostSpawner.request_url = os.environ["TRA230023_OUTPOST_URL"]
+      c.OutpostSpawner.request_headers = {
+          "Authorization": "Basic " + base64.b64encode(
+              (
+                  os.environ["TRA230023_OUTPOST_USERNAME"]
+                  + ":"
+                  + os.environ["TRA230023_OUTPOST_PASSWORD"]
+              ).encode()
+          ).decode(),
+          "Accept": "application/json",
+          "Content-Type": "application/json",
+      }
+      c.OutpostSpawner.request_kwargs = {
+          "connect_timeout": 30,
+          "request_timeout": 600,
+      }
+      c.OutpostSpawner.custom_user_options = {"flavor": "minimal"}
+      c.OutpostSpawner.pod_name_template = "jupyter-{username}--{servername}"
+      c.OutpostSpawner.dns_name_template = "{name}"
+      c.OutpostSpawner.secret_name_template = "secret-{username}--{servername}"
+      c.OutpostSpawner.pvc_name_template = "claim-{username}--{servername}"
+      c.OutpostSpawner.public_api_url = os.environ["TRA230023_HUB_PUBLIC_API_URL"]
+      c.OutpostSpawner.ssh_during_startup = True
+      c.OutpostSpawner.ssh_key = "/srv/jupyterhub/tra230023-outpost-ssh/id_ed25519"
+      c.OutpostSpawner.ssh_node = os.environ["TRA230023_OUTPOST_NODE"]
+      c.OutpostSpawner.ssh_port = int(os.environ["TRA230023_OUTPOST_SSH_PORT"])
+      c.OutpostSpawner.ssh_username = "jhuboutpost"
+      c.OutpostSpawner.start_timeout = 900
+      c.OutpostSpawner.http_timeout = 120
+      c.OutpostSpawner.custom_misc = {
+          "image": os.environ["TRA230023_NOTEBOOK_IMAGE"],
+          "image_pull_policy": "IfNotPresent",
+          "cmd": "jupyterhub-singleuser",
+          "storage_pvc_ensure": False,
+          "delete_stopped_pods": True,
+          "extra_labels": {"community-profile": "tra230023-cpu-pilot"},
+      }
+  extraEnv:
+    TRA230023_OUTPOST_URL: http://149.165.174.55:30081/services
+    TRA230023_OUTPOST_NODE: 149.165.174.55
+    TRA230023_OUTPOST_SSH_PORT: "30022"
+    TRA230023_HUB_PUBLIC_API_URL: https://hub-test.jetstream-cloud.org/hub/api
+    TRA230023_NOTEBOOK_IMAGE: quay.io/jupyter/minimal-notebook:python-3.13.12
+    TRA230023_OUTPOST_USERNAME:
+      valueFrom:
+        secretKeyRef:
+          name: tra230023-outpost-users
+          key: usernames
+    TRA230023_OUTPOST_PASSWORD:
+      valueFrom:
+        secretKeyRef:
+          name: tra230023-outpost-users
+          key: passwords
+  extraVolumes:
+    - name: tra230023-outpost-ssh
+      secret:
+        secretName: tra230023-outpost-ssh
+        defaultMode: 0400
+  extraVolumeMounts:
+    - name: tra230023-outpost-ssh
+      mountPath: /srv/jupyterhub/tra230023-outpost-ssh
+      readOnly: true
   image:
-    name: quay.io/yuvipanda/z2jh-hub-with-fancy-profiles
-    tag: z2jh-v4.0.0-fancy-profiles-sha-6ea91b2
+    name: registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/fancy-profiles-hub
+    tag: z2jh-v4.0.0-fancy-profiles-sha-6ea91b2-outpostspawner-2.2.7-r2
+  networkPolicy:
+    ingress:
+      - from:
+          - podSelector:
+              matchLabels:
+                component: hub
+          - podSelector:
+              matchLabels:
+                component: proxy
+    egress:
+      - to:
+          - podSelector:
+              matchLabels:
+                component: hub
 
 proxy:
+  chp:
+    networkPolicy:
+      egress:
+        - to:
+            - podSelector:
+                matchLabels:
+                  component: hub
   https:
     enabled: true
     hosts:
@@ -226,3 +438,9 @@ singleuser:
                               operator: In
                               values:
                                 - user-cpu
+    - display_name: TRA230023 CPU Pilot
+      slug: tra230023-cpu-pilot
+      description: Launch a CPU notebook in the fixed TRA230023 remote backend. Uses the remote CephFS home directory and the durable JupyterHub Outpost.
+      kubespawner_override:
+        extra_labels:
+          community-profile: tra230023-cpu-pilot

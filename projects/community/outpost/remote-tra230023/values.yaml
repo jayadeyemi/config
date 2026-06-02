@@ -101,6 +101,7 @@ outpostConfig: |
   c.KubeSpawner.mem_limit = "8G"
   c.KubeSpawner.storage_pvc_ensure = False
   c.KubeSpawner.delete_stopped_pods = True
+  c.KubeSpawner.extra_labels = {"community-profile": "tra230023-cpu-pilot"}
   c.KubeSpawner.volumes = [{
       "name": "home",
       "persistentVolumeClaim": {"claimName": "tra230023-jhub-user-homes"},
