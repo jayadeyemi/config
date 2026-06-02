@@ -4,7 +4,7 @@ plan_id: central-hub-remote-openstack
 title: Central Hub Remote OpenStack Project Spawning
 status: active
 created_at_utc: 2026-05-21T02:04:43Z
-updated_at_utc: 2026-06-02T07:24:12Z
+updated_at_utc: 2026-06-02T08:58:00Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -1032,30 +1032,45 @@ Validation/Evidence:
 
 ### Part 7: Outpost Deployment
 
-Goal: Start the remote JupyterHub single-user Pod through Outpost and KubeSpawner.
+Goal: Start the remote JupyterHub single-user Pod through a durable Outpost and KubeSpawner.
 
-Status: pending
+Status: active
 
 Red Test:
 - Outpost denies a direct unauthenticated request.
+- Outpost rejects an unapproved `custom_misc.image` override before remote Pod creation.
 
 Green Test:
-- One CPU notebook Pod starts through Outpost.
+- One CPU notebook Pod starts through the durable `TRA230023` Outpost.
 
 Steps:
-- [ ] Deploy JupyterHub Outpost into the remote cluster.
-- [ ] Configure Outpost to accept requests only from Central Hub or broker identity.
-- [ ] Configure KubeSpawner in the remote cluster.
-- [ ] Create a per-session namespace.
-- [ ] Start one CPU notebook Pod in that namespace.
-- [ ] Verify the notebook Pod does not receive OpenStack credentials.
-- [ ] Verify the notebook Pod does not receive EdgeVPN token.
-- [ ] Verify the notebook Pod does not receive kubeconfig.
-- [ ] Verify the notebook Pod does not receive broker token.
-- [ ] Verify the notebook Pod does not receive Outpost service key.
+- [x] Add durable Outpost Helm values for the fixed `TRA230023` remote backend.
+- [x] Add SOPS-managed Outpost crypt key, Basic Auth users, and SSH private key material.
+- [x] Configure Outpost to accept image overrides only from trusted `jupyterhub` identity.
+- [x] Configure the active remote notebook cap at `2` through Outpost flavors.
+- [x] Configure KubeSpawner in the remote cluster.
+- [x] Keep static CephFS home storage with `subPath: {safe_username}`.
+- [x] Extend the smoke harness to test a durable existing Outpost release.
+- [x] Deploy JupyterHub Outpost into the remote cluster.
+- [x] Start one CPU notebook Pod through the durable Outpost.
+- [x] Verify the notebook Pod does not receive OpenStack credentials.
+- [x] Verify the notebook Pod does not receive EdgeVPN token.
+- [x] Verify the notebook Pod does not receive kubeconfig.
+- [x] Verify the notebook Pod does not receive broker token.
+- [x] Verify the notebook Pod does not receive Outpost service key.
+- [x] Verify disallowed image override creates no remote Pod.
 
 Validation/Evidence:
-- Pending.
+- `projects/community/outpost/remote-tra230023/values.yaml` pins the durable Outpost release inputs and allowed image set.
+- `scripts/remote-outpost-openstack-k3s-smoke.sh` now supports `USE_EXISTING_OUTPOST=1` and `EXPECT_SPAWN_FAILURE=1`.
+- Durable Outpost Helm release `tra230023-jupyterhub-outpost` deployed in `outpost` and reached revision `2`.
+- Initial durable smoke correctly failed with Outpost HTTP `419` because `allow_override` denied OutpostSpawner-managed routing keys; the allowlist now includes those routing keys while still restricting image override values.
+- Durable minimal-notebook smoke passed with users `remote-durable-202606020841-a` and `remote-durable-202606020841-b`.
+- Durable DevOps smoke passed with users `remote-durable-devops-202606020845-a` and `remote-durable-devops-202606020845-b`.
+- Durable Marimo smoke passed with users `remote-durable-marimo-202606020849-a` and `remote-durable-marimo-202606020849-b`.
+- Durable denial probe passed with `EXPECT_SPAWN_FAILURE=1` and denied image `quay.io/jupyter/base-notebook:latest`.
+- Postcheck verified all six successful durable-smoke CephFS home directories as `1000:100 700`.
+- Cleanup verified no local Kind clusters and remote `outpost` retained only durable Outpost services/pod plus PVC `tra230023-jhub-user-homes`.
 
 ### Part 8: Central Hub Integration
 
@@ -1292,6 +1307,8 @@ Validation/Evidence:
 - 2026-06-02T07:14:27Z | Added the fresh CephFS home ownership follow-up after fixed-backend validation. | status=active | evidence=MR !102 note `3409267245`; work item #21 note `3409267232`; clean `subPath` dirs observed as `root:root 755`; target fix is KubeSpawner init container ownership `1000:100 700`
 
 - 2026-06-02T07:24:12Z | Passed the fresh-user TRA230023 CephFS ownership smoke. | status=complete | evidence=`OpenStack K3s smoke PASSED`; fresh users `remote-init-202606020714-a` and `remote-init-202606020714-b`; postcheck `1000:100 700`; no Kind clusters; `outpost` retained only PVC `tra230023-jhub-user-homes`
+
+- 2026-06-02T08:58:00Z | Deployed durable `TRA230023` Outpost and passed minimal, DevOps, Marimo, and disallowed-image durable smokes. | status=complete | evidence=Helm release `tra230023-jupyterhub-outpost` revision `2`; `OpenStack K3s smoke PASSED`; denied image `quay.io/jupyter/base-notebook:latest`; CephFS postcheck `1000:100 700`; no local Kind clusters
 
 ## Validation
 
