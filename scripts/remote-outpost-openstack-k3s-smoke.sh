@@ -15,6 +15,11 @@ OPENSTACK_NETWORK_ID="${OPENSTACK_NETWORK_ID:-}"
 OPENSTACK_PUBLIC_NETWORK="${OPENSTACK_PUBLIC_NETWORK:-public}"
 OPENSTACK_SOURCE_CIDR="${OPENSTACK_SOURCE_CIDR:-}"
 OPENSTACK_SSH_USER="${OPENSTACK_SSH_USER:-ubuntu}"
+USE_EXISTING_REMOTE_K3S="${USE_EXISTING_REMOTE_K3S:-0}"
+EXISTING_REMOTE_KUBECONFIG="${EXISTING_REMOTE_KUBECONFIG:-}"
+EXISTING_REMOTE_SSH_HOST="${EXISTING_REMOTE_SSH_HOST:-}"
+EXISTING_REMOTE_SSH_USER="${EXISTING_REMOTE_SSH_USER:-${OPENSTACK_SSH_USER}}"
+EXISTING_REMOTE_SSH_KEY="${EXISTING_REMOTE_SSH_KEY:-}"
 K3S_VERSION="${K3S_VERSION:-v1.34.7+k3s1}"
 K3S_WAIT_TIMEOUT_SECONDS="${K3S_WAIT_TIMEOUT_SECONDS:-900}"
 
@@ -52,6 +57,7 @@ PRELOAD_HUB_IMAGE="${PRELOAD_HUB_IMAGE:-1}"
 REQUIRE_CEPHFS_HOME="${REQUIRE_CEPHFS_HOME:-0}"
 HOME_PVC_NAMESPACE="${HOME_PVC_NAMESPACE:-${OUTPOST_NAMESPACE}}"
 HOME_PVC_NAME="${HOME_PVC_NAME:-}"
+CEPHFS_MONITOR_ENDPOINTS="${CEPHFS_MONITOR_ENDPOINTS:-}"
 SMOKE_OTHER_USER="${SMOKE_OTHER_USER:-remote-openstack-user-b}"
 
 usage() {
@@ -92,6 +98,12 @@ Environment:
   REQUIRE_CEPHFS_HOME=1              Require CephFS CSI, static PVC, and home checks
   HOME_PVC_NAMESPACE                 Default: OUTPOST_NAMESPACE
   HOME_PVC_NAME                      Required when REQUIRE_CEPHFS_HOME=1
+  CEPHFS_MONITOR_ENDPOINTS           Optional comma/space list of host:port checks
+  USE_EXISTING_REMOTE_K3S=1          Use existing remote K3s instead of disposable VM
+  EXISTING_REMOTE_KUBECONFIG         Required with USE_EXISTING_REMOTE_K3S=1
+  EXISTING_REMOTE_SSH_HOST           Required with USE_EXISTING_REMOTE_K3S=1
+  EXISTING_REMOTE_SSH_KEY            Required with USE_EXISTING_REMOTE_K3S=1
+  EXISTING_REMOTE_SSH_USER           Default: OPENSTACK_SSH_USER
 
 Example after loading a TRA230023 OpenRC environment:
   env OPENSTACK_SMOKE_CONFIRM=live-openstack-k3s \
@@ -303,12 +315,35 @@ require_remote_image_storage() {
   info "Remote K3s image storage OK: ${storage_gib} GiB"
 }
 
+require_cephfs_monitor_reachable() {
+  if [[ -z "$CEPHFS_MONITOR_ENDPOINTS" ]]; then
+    info "Skipping CephFS monitor reachability gate; set CEPHFS_MONITOR_ENDPOINTS to require it"
+    return 0
+  fi
+
+  local endpoint host port
+  for endpoint in ${CEPHFS_MONITOR_ENDPOINTS//,/ }; do
+    host="${endpoint%:*}"
+    port="${endpoint##*:}"
+    if [[ -z "$host" || -z "$port" || "$host" == "$port" ]]; then
+      die "invalid CephFS monitor endpoint: ${endpoint}"
+    fi
+    if ssh_remote "timeout 5 bash -lc '</dev/tcp/${host}/${port}'" >/dev/null 2>&1; then
+      info "CephFS monitor reachable from remote backend: ${host}:${port}"
+      return 0
+    fi
+  done
+
+  die "no CephFS monitor endpoint was reachable from the remote backend"
+}
+
 require_cephfs_home_prereqs() {
   if [[ "$REQUIRE_CEPHFS_HOME" != "1" ]]; then
     info "Skipping CephFS home gate; set REQUIRE_CEPHFS_HOME=1 to require it"
     return 0
   fi
   [[ -n "$HOME_PVC_NAME" ]] || die "HOME_PVC_NAME is required when REQUIRE_CEPHFS_HOME=1"
+  require_cephfs_monitor_reachable
   kubectl --kubeconfig "$REMOTE_KUBECONFIG" get csidriver cephfs.csi.ceph.com >/dev/null
   local pvc_phase
   pvc_phase=$(kubectl --kubeconfig "$REMOTE_KUBECONFIG" -n "$HOME_PVC_NAMESPACE" get pvc "$HOME_PVC_NAME" -o jsonpath='{.status.phase}')
@@ -319,13 +354,21 @@ require_cephfs_home_prereqs() {
 }
 
 ssh_remote() {
+  local ssh_host="${FLOATING_IP}"
+  local ssh_user="${OPENSTACK_SSH_USER}"
+  local ssh_key="${OPENSTACK_PRIVATE_KEY}"
+  if [[ "$USE_EXISTING_REMOTE_K3S" == "1" ]]; then
+    ssh_host="$EXISTING_REMOTE_SSH_HOST"
+    ssh_user="$EXISTING_REMOTE_SSH_USER"
+    ssh_key="$EXISTING_REMOTE_SSH_KEY"
+  fi
   ssh \
-    -i "$OPENSTACK_PRIVATE_KEY" \
+    -i "$ssh_key" \
     -o BatchMode=yes \
     -o ConnectTimeout=10 \
     -o StrictHostKeyChecking=no \
     -o UserKnownHostsFile=/dev/null \
-    "${OPENSTACK_SSH_USER}@${FLOATING_IP}" \
+    "${ssh_user}@${ssh_host}" \
     "$@"
 }
 
@@ -403,20 +446,33 @@ if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
   exit 0
 fi
 
-for cmd in openstack jq curl ssh scp ssh-keygen python3; do
+for cmd in jq curl ssh ssh-keygen python3; do
   require_cmd "$cmd"
 done
+if [[ "$USE_EXISTING_REMOTE_K3S" != "1" ]]; then
+  for cmd in openstack scp; do
+    require_cmd "$cmd"
+  done
+fi
 
-require_uuid OPENSTACK_IMAGE_ID "$OPENSTACK_IMAGE_ID"
-require_uuid OPENSTACK_NETWORK_ID "$OPENSTACK_NETWORK_ID"
+if [[ "$USE_EXISTING_REMOTE_K3S" == "1" ]]; then
+  [[ -n "$EXISTING_REMOTE_KUBECONFIG" ]] || die "EXISTING_REMOTE_KUBECONFIG is required when USE_EXISTING_REMOTE_K3S=1"
+  [[ -n "$EXISTING_REMOTE_SSH_HOST" ]] || die "EXISTING_REMOTE_SSH_HOST is required when USE_EXISTING_REMOTE_K3S=1"
+  [[ -n "$EXISTING_REMOTE_SSH_KEY" ]] || die "EXISTING_REMOTE_SSH_KEY is required when USE_EXISTING_REMOTE_K3S=1"
+  [[ -f "$EXISTING_REMOTE_KUBECONFIG" ]] || die "EXISTING_REMOTE_KUBECONFIG does not exist: ${EXISTING_REMOTE_KUBECONFIG}"
+  [[ -f "$EXISTING_REMOTE_SSH_KEY" ]] || die "EXISTING_REMOTE_SSH_KEY does not exist: ${EXISTING_REMOTE_SSH_KEY}"
+else
+  require_uuid OPENSTACK_IMAGE_ID "$OPENSTACK_IMAGE_ID"
+  require_uuid OPENSTACK_NETWORK_ID "$OPENSTACK_NETWORK_ID"
+fi
 
-if [[ -z "$OPENSTACK_SOURCE_CIDR" ]]; then
+if [[ "$USE_EXISTING_REMOTE_K3S" != "1" && -z "$OPENSTACK_SOURCE_CIDR" ]]; then
   detected_ip="$(curl -fsS https://ifconfig.me)"
   [[ -n "$detected_ip" ]] || die "could not detect public source IP"
   OPENSTACK_SOURCE_CIDR="${detected_ip}/32"
 fi
 
-if [[ "$OPENSTACK_SOURCE_CIDR" == "0.0.0.0/0" ]]; then
+if [[ "$USE_EXISTING_REMOTE_K3S" != "1" && "$OPENSTACK_SOURCE_CIDR" == "0.0.0.0/0" ]]; then
   die "OPENSTACK_SOURCE_CIDR must not be 0.0.0.0/0"
 fi
 
@@ -487,49 +543,58 @@ cleanup() {
 }
 trap cleanup EXIT
 
-info "Validating OpenStack image, flavor, network, public network, and quota"
-image_id=$(openstack image show "$OPENSTACK_IMAGE_ID" -f json | jq -r '.id // .ID')
-[[ "$image_id" == "$OPENSTACK_IMAGE_ID" ]] || die "image lookup did not return the pinned image"
-network_id=$(openstack network show "$OPENSTACK_NETWORK_ID" -f json | jq -r '.id // .ID')
-[[ "$network_id" == "$OPENSTACK_NETWORK_ID" ]] || die "network lookup did not return the pinned network"
-openstack network show "$OPENSTACK_PUBLIC_NETWORK" >/dev/null
-flavor_json=$(openstack flavor show "$OPENSTACK_FLAVOR" -f json)
-flavor_vcpus=$(jq -r '.vcpus // .VCPUs // ."VCPUs"' <<<"$flavor_json")
-flavor_ram=$(jq -r '.ram // .RAM' <<<"$flavor_json")
-[[ "$flavor_vcpus" =~ ^[0-9]+$ ]] || die "could not read flavor vCPU count"
-[[ "$flavor_ram" =~ ^[0-9]+$ ]] || die "could not read flavor RAM"
-if (( flavor_vcpus < MIN_FLAVOR_VCPUS )); then
-  die "flavor ${OPENSTACK_FLAVOR} has ${flavor_vcpus} vCPU; need at least ${MIN_FLAVOR_VCPUS}"
-fi
-if (( flavor_ram < MIN_FLAVOR_RAM_MB )); then
-  die "flavor ${OPENSTACK_FLAVOR} has ${flavor_ram} MiB RAM; need at least ${MIN_FLAVOR_RAM_MB} MiB"
-fi
+if [[ "$USE_EXISTING_REMOTE_K3S" != "1" ]]; then
+  info "Validating OpenStack image, flavor, network, public network, and quota"
+  image_id=$(openstack image show "$OPENSTACK_IMAGE_ID" -f json | jq -r '.id // .ID')
+  [[ "$image_id" == "$OPENSTACK_IMAGE_ID" ]] || die "image lookup did not return the pinned image"
+  network_id=$(openstack network show "$OPENSTACK_NETWORK_ID" -f json | jq -r '.id // .ID')
+  [[ "$network_id" == "$OPENSTACK_NETWORK_ID" ]] || die "network lookup did not return the pinned network"
+  openstack network show "$OPENSTACK_PUBLIC_NETWORK" >/dev/null
+  flavor_json=$(openstack flavor show "$OPENSTACK_FLAVOR" -f json)
+  flavor_vcpus=$(jq -r '.vcpus // .VCPUs // ."VCPUs"' <<<"$flavor_json")
+  flavor_ram=$(jq -r '.ram // .RAM' <<<"$flavor_json")
+  [[ "$flavor_vcpus" =~ ^[0-9]+$ ]] || die "could not read flavor vCPU count"
+  [[ "$flavor_ram" =~ ^[0-9]+$ ]] || die "could not read flavor RAM"
+  if (( flavor_vcpus < MIN_FLAVOR_VCPUS )); then
+    die "flavor ${OPENSTACK_FLAVOR} has ${flavor_vcpus} vCPU; need at least ${MIN_FLAVOR_VCPUS}"
+  fi
+  if (( flavor_ram < MIN_FLAVOR_RAM_MB )); then
+    die "flavor ${OPENSTACK_FLAVOR} has ${flavor_ram} MiB RAM; need at least ${MIN_FLAVOR_RAM_MB} MiB"
+  fi
 
-limits_json=$(openstack limits show --absolute -f json)
-max_instances=$(json_value_by_name max_total_instances <<<"$limits_json")
-instances_used=$(json_value_by_name total_instances_used <<<"$limits_json")
-max_cores=$(json_value_by_name max_total_cores <<<"$limits_json")
-cores_used=$(json_value_by_name total_cores_used <<<"$limits_json")
-max_ram=$(json_value_by_name max_total_ram_size <<<"$limits_json")
-ram_used=$(json_value_by_name total_ram_used <<<"$limits_json")
-max_volumes=$(json_value_by_name max_total_volumes <<<"$limits_json")
-volumes_used=$(json_value_by_name total_volumes_used <<<"$limits_json")
-max_gigabytes=$(json_value_by_name max_total_volume_gigabytes <<<"$limits_json")
-gigabytes_used=$(json_value_by_name total_gigabytes_used <<<"$limits_json")
-check_limit instances "$max_instances" "$instances_used" 1
-check_limit cores "$max_cores" "$cores_used" "$flavor_vcpus"
-check_limit ram "$max_ram" "$ram_used" "$flavor_ram"
-check_limit volumes "$max_volumes" "$volumes_used" 1
-check_limit volume_gigabytes "$max_gigabytes" "$gigabytes_used" "$OPENSTACK_BOOT_VOLUME_SIZE_GIB"
+  limits_json=$(openstack limits show --absolute -f json)
+  max_instances=$(json_value_by_name max_total_instances <<<"$limits_json")
+  instances_used=$(json_value_by_name total_instances_used <<<"$limits_json")
+  max_cores=$(json_value_by_name max_total_cores <<<"$limits_json")
+  cores_used=$(json_value_by_name total_cores_used <<<"$limits_json")
+  max_ram=$(json_value_by_name max_total_ram_size <<<"$limits_json")
+  ram_used=$(json_value_by_name total_ram_used <<<"$limits_json")
+  max_volumes=$(json_value_by_name max_total_volumes <<<"$limits_json")
+  volumes_used=$(json_value_by_name total_volumes_used <<<"$limits_json")
+  max_gigabytes=$(json_value_by_name max_total_volume_gigabytes <<<"$limits_json")
+  gigabytes_used=$(json_value_by_name total_gigabytes_used <<<"$limits_json")
+  check_limit instances "$max_instances" "$instances_used" 1
+  check_limit cores "$max_cores" "$cores_used" "$flavor_vcpus"
+  check_limit ram "$max_ram" "$ram_used" "$flavor_ram"
+  check_limit volumes "$max_volumes" "$volumes_used" 1
+  check_limit volume_gigabytes "$max_gigabytes" "$gigabytes_used" "$OPENSTACK_BOOT_VOLUME_SIZE_GIB"
 
-info "Preflight OK: image=${OPENSTACK_IMAGE_ID} flavor=${OPENSTACK_FLAVOR} boot_volume=${OPENSTACK_BOOT_VOLUME_SIZE_GIB}GiB network=${OPENSTACK_NETWORK_ID} source=${OPENSTACK_SOURCE_CIDR}"
-if [[ "$PREFLIGHT_ONLY" == "1" ]]; then
-  echo "OpenStack K3s smoke preflight PASSED"
-  exit 0
-fi
+  info "Preflight OK: image=${OPENSTACK_IMAGE_ID} flavor=${OPENSTACK_FLAVOR} boot_volume=${OPENSTACK_BOOT_VOLUME_SIZE_GIB}GiB network=${OPENSTACK_NETWORK_ID} source=${OPENSTACK_SOURCE_CIDR}"
+  if [[ "$PREFLIGHT_ONLY" == "1" ]]; then
+    echo "OpenStack K3s smoke preflight PASSED"
+    exit 0
+  fi
 
-if [[ "$OPENSTACK_SMOKE_CONFIRM" != "live-openstack-k3s" ]]; then
-  die "set OPENSTACK_SMOKE_CONFIRM=live-openstack-k3s to allow live OpenStack mutation"
+  if [[ "$OPENSTACK_SMOKE_CONFIRM" != "live-openstack-k3s" ]]; then
+    die "set OPENSTACK_SMOKE_CONFIRM=live-openstack-k3s to allow live OpenStack mutation"
+  fi
+else
+  info "Using existing remote K3s backend ${EXISTING_REMOTE_SSH_HOST}"
+  cp "$EXISTING_REMOTE_KUBECONFIG" "$REMOTE_KUBECONFIG"
+  chmod 600 "$REMOTE_KUBECONFIG"
+  REMOTE_NODE_INTERNAL_IP=$(kubectl --kubeconfig "$REMOTE_KUBECONFIG" get node -o jsonpath='{.items[0].status.addresses[?(@.type=="InternalIP")].address}')
+  [[ -n "$REMOTE_NODE_INTERNAL_IP" ]] || REMOTE_NODE_INTERNAL_IP="$EXISTING_REMOTE_SSH_HOST"
+  FLOATING_IP="$EXISTING_REMOTE_SSH_HOST"
 fi
 
 for cmd in kind docker kubectl helm; do
@@ -537,6 +602,7 @@ for cmd in kind docker kubectl helm; do
 done
 docker version >/dev/null 2>&1 || die "docker daemon is not reachable"
 
+if [[ "$USE_EXISTING_REMOTE_K3S" != "1" ]]; then
 info "Creating temporary OpenStack keypair and security group"
 ssh-keygen -q -t ed25519 -N "" -f "$OPENSTACK_PRIVATE_KEY"
 chmod 600 "$OPENSTACK_PRIVATE_KEY"
@@ -649,6 +715,12 @@ wait_for_k3s || {
 require_remote_image_storage
 require_cephfs_home_prereqs
 
+else
+  wait_for_k3s || die "existing remote K3s node did not become Ready"
+  require_remote_image_storage
+  require_cephfs_home_prereqs
+fi
+
 info "Deploying JupyterHub Outpost to remote K3s"
 kubectl --kubeconfig "$REMOTE_KUBECONFIG" create namespace "$OUTPOST_NAMESPACE" --dry-run=client -o yaml | kubectl --kubeconfig "$REMOTE_KUBECONFIG" apply -f -
 
@@ -710,6 +782,16 @@ outpostConfig: |
   c.KubeSpawner.http_timeout = 120
   c.KubeSpawner.storage_pvc_ensure = False
   c.KubeSpawner.delete_stopped_pods = True
+  if "${REQUIRE_CEPHFS_HOME}" == "1":
+      c.KubeSpawner.volumes = [{
+          "name": "home",
+          "persistentVolumeClaim": {"claimName": "${HOME_PVC_NAME}"},
+      }]
+      c.KubeSpawner.volume_mounts = [{
+          "name": "home",
+          "mountPath": "/home/jovyan",
+          "subPath": "{safe_username}",
+      }]
   c.KubeSpawner.extra_labels = {
       "js2.jetstream-cloud.org/remote-outpost-smoke": "true",
       "js2.jetstream-cloud.org/smoke-id": "${SMOKE_ID}",
@@ -917,16 +999,22 @@ helm upgrade --install "$HUB_RELEASE" jupyterhub/jupyterhub \
 kubectl --context "$HUB_CONTEXT" -n "$HUB_NAMESPACE" rollout status deploy/hub --timeout=5m
 kubectl --context "$HUB_CONTEXT" -n "$HUB_NAMESPACE" rollout status deploy/proxy --timeout=5m
 
-info "Opening reverse SSH tunnel from remote VM to local Hub NodePort"
+info "Opening reverse SSH tunnel from remote backend to local Hub NodePort"
+REMOTE_SSH_USER="$OPENSTACK_SSH_USER"
+REMOTE_SSH_KEY="$OPENSTACK_PRIVATE_KEY"
+if [[ "$USE_EXISTING_REMOTE_K3S" == "1" ]]; then
+  REMOTE_SSH_USER="$EXISTING_REMOTE_SSH_USER"
+  REMOTE_SSH_KEY="$EXISTING_REMOTE_SSH_KEY"
+fi
 ssh \
-  -i "$OPENSTACK_PRIVATE_KEY" \
+  -i "$REMOTE_SSH_KEY" \
   -o BatchMode=yes \
   -o ExitOnForwardFailure=yes \
   -o StrictHostKeyChecking=no \
   -o UserKnownHostsFile=/dev/null \
   -N \
   -R "0.0.0.0:${REVERSE_TUNNEL_REMOTE_PORT}:${HUB_NODE_IP}:${HUB_PROXY_NODE_PORT}" \
-  "${OPENSTACK_SSH_USER}@${FLOATING_IP}" &
+  "${REMOTE_SSH_USER}@${FLOATING_IP}" &
 reverse_tunnel_pid=$!
 sleep 2
 

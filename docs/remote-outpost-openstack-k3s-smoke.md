@@ -2,13 +2,14 @@
 
 ## Purpose
 
-Run the first live remote-spawn slice with one disposable OpenStack VM in
-`TRA230023`.
+Run the first live remote-spawn slice with either one disposable OpenStack VM in
+`TRA230023` or a pre-existing remote K3s backend.
 
 The smoke:
 
-- creates one Ubuntu Minimal VM in a selected OpenStack project;
-- installs direct K3s through cloud-init;
+- creates one Ubuntu Minimal VM in a selected OpenStack project, unless
+  `USE_EXISTING_REMOTE_K3S=1` is set;
+- installs direct K3s through cloud-init for disposable VM mode;
 - deploys JupyterHub Outpost into that K3s cluster;
 - starts a local central Hub in Kind;
 - spawns one named single-user server through Outpost;
@@ -23,13 +24,20 @@ This is still a spike. It is not the production broker.
 
 ## Safety
 
-The script fails closed unless these inputs are set:
+In disposable VM mode, the script fails closed unless these inputs are set:
 
 - `OPENSTACK_SMOKE_CONFIRM=live-openstack-k3s`
 - `OPENSTACK_IMAGE_ID=<uuid>`
 - `OPENSTACK_NETWORK_ID=<uuid>`
 
 The image must be a pinned UUID. Do not pass an image name.
+
+In existing remote K3s mode, set `USE_EXISTING_REMOTE_K3S=1` plus:
+
+- `EXISTING_REMOTE_KUBECONFIG`
+- `EXISTING_REMOTE_SSH_HOST`
+- `EXISTING_REMOTE_SSH_KEY`
+- optional `EXISTING_REMOTE_SSH_USER`
 
 The flavor defaults to `m3.medium`. The smoke rejects any flavor below
 `2` vCPU or `8192` MiB RAM. Use `m3.quad` only as the minimum fallback.
@@ -104,6 +112,25 @@ env OPENSTACK_SMOKE_CONFIRM=live-openstack-k3s \
 Set `KEEP_OPENSTACK_RESOURCES=1` only when you need interactive debugging.
 Delete kept resources immediately after inspection.
 
+## Existing Remote K3s Mode
+
+Use this mode after operators create the fixed `TRA230023` backend and apply
+the remote CephFS home PVC. It skips OpenStack VM creation and cleanup.
+
+```bash
+env USE_EXISTING_REMOTE_K3S=1 \
+  EXISTING_REMOTE_KUBECONFIG=/path/to/remote-k3s.yaml \
+  EXISTING_REMOTE_SSH_HOST=<remote-node-address> \
+  EXISTING_REMOTE_SSH_KEY=/path/to/ssh-key \
+  REQUIRE_CEPHFS_HOME=1 \
+  HOME_PVC_NAMESPACE=outpost \
+  HOME_PVC_NAME=tra230023-jhub-user-homes \
+  CEPHFS_MONITOR_ENDPOINTS=149.165.158.38:6789,149.165.158.22:6789,149.165.158.54:6789,149.165.158.70:6789,149.165.158.86:6789 \
+  scripts/remote-outpost-openstack-k3s-smoke.sh
+```
+
+The monitor list comes from the `tra230023-jhub-user-homes` Manila export
+location. Do not pass CephX keys or kubeconfig contents on the command line.
 
 ## CephFS Home Gate
 
@@ -119,6 +146,9 @@ When enabled, the smoke fails unless:
 - `/home/jovyan` content survives a stop and restart;
 - a second user cannot read the first user's home marker.
 
+Set `CEPHFS_MONITOR_ENDPOINTS` to make the smoke require at least one listed
+Ceph monitor reachable from the remote backend over SSH.
+
 ## Success Criteria
 
 - The OpenStack preflight passes quota, image, flavor, network, volume-count,
@@ -129,6 +159,8 @@ When enabled, the smoke fails unless:
 - `cloud-init status --wait` passes.
 - The remote K3s node becomes `Ready`.
 - The remote K3s image storage check reports at least `200 GiB`.
+- If `CEPHFS_MONITOR_ENDPOINTS` is set, at least one Ceph monitor is reachable
+  from the remote backend.
 - The Outpost unauthenticated request returns `401` or `403`.
 - The Hub starts one named server through the remote Outpost.
 - The remote K3s namespace contains the user Pod.

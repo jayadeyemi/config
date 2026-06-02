@@ -1,0 +1,27 @@
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: tra230023-jhub-user-homes
+spec:
+  accessModes:
+    - ReadWriteMany
+  capacity:
+    storage: 1000Gi
+  persistentVolumeReclaimPolicy: Retain
+  csi:
+    driver: cephfs.csi.ceph.com
+    volumeHandle: tra230023-jhub-user-homes
+    nodePublishSecretRef:
+      name: tra230023-home-rw-secret
+      namespace: ceph-csi-cephfs
+    nodeStageSecretRef:
+      name: tra230023-home-rw-secret
+      namespace: ceph-csi-cephfs
+    volumeAttributes:
+      clusterID: tra230023-manila-cephfs
+      fsName: cephfs
+      staticVolume: "true"
+      rootPath: /volumes/_nogroup/2532f69a-5c9f-4132-8cf9-7b4eddc43662/2d9a8c20-6a93-4832-b66e-87687ccaf1bf
+  claimRef:
+    namespace: outpost
+    name: tra230023-jhub-user-homes

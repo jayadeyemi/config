@@ -4,7 +4,7 @@ plan_id: central-hub-remote-openstack
 title: Central Hub Remote OpenStack Project Spawning
 status: active
 created_at_utc: 2026-05-21T02:04:43Z
-updated_at_utc: 2026-06-02T04:03:49Z
+updated_at_utc: 2026-06-02T04:45:09Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -979,6 +979,45 @@ Validation/Evidence:
 - GitLab work item #21 contains follow-up note `3408992864` with commit,
   preflight, and cap follow-up evidence.
 
+### Part 6H: TRA230023 Manila Home Share And Existing Backend Smoke
+
+Goal: Create the dedicated `TRA230023` CephFS home share and make the smoke
+harness work against a pre-existing remote K3s backend.
+
+Status: active
+
+Red Test:
+- A fixed remote backend can mount no home PVC, or a user gets a fresh home
+  after restart.
+
+Green Test:
+- The fixed remote backend has a Bound static CephFS home PVC, can reach at
+  least one Ceph monitor, and passes the CephFS-required remote Outpost smoke.
+
+Steps:
+- [x] Create Manila share `tra230023-jhub-user-homes` in `TRA230023`.
+- [x] Size the share at `1000Gi`.
+- [x] Create active CephX RW access rule.
+- [x] Add SOPS-encrypted CephX Secret for the remote backend.
+- [x] Add remote CephFS CSI values, PV, and PVC manifests.
+- [x] Add existing remote K3s mode to the OpenStack K3s smoke.
+- [x] Add Ceph monitor reachability gate to the smoke.
+- [ ] Apply CephFS CSI, Secret, PV, and PVC to the fixed remote K3s backend.
+- [ ] Run the CephFS-required smoke against the fixed remote K3s backend.
+
+Validation/Evidence:
+- `TRA230023` Manila quota before create showed `gigabytes in_use=0 limit=1000`
+  and `shares in_use=0 limit=50`.
+- Manila share `tra230023-jhub-user-homes` was created with UUID
+  `42b8c1e9-2da1-48d0-b036-72c191ecea33`, size `1000Gi`, status
+  `available`, and share type `cephfsnativetype`.
+- CephX access rule `c14a1fbf-9b81-49bc-a2fd-a743cb90a6d9` is `active` with
+  RW access.
+- Secret material is tracked only in SOPS-encrypted
+  `projects/community/storage/ceph/remote-tra230023/ceph-home-rw-secret.yaml`.
+- Fixed backend apply and full smoke remain pending until the remote K3s
+  kubeconfig and SSH target are available.
+
 ### Part 7: Outpost Deployment
 
 Goal: Start the remote JupyterHub single-user Pod through Outpost and KubeSpawner.
@@ -1235,6 +1274,8 @@ Validation/Evidence:
 - 2026-06-02T03:59:00Z | Passed read-only TRA230023 OpenStack preflight for the updated K3s smoke. | status=active | evidence=image `9fd63017-112e-4b6c-8b9e-238892895199`; flavor `m3.medium`; boot volume `220GiB`; network `b1bca63f-e34b-47e5-bf96-565515f38326`; known non-fatal flavor-access `403`
 
 - 2026-06-02T04:03:49Z | Updated MR !95 and work item #21 after the TRA storage-gate commit and verified read-back plus commit statuses. | status=complete | evidence=MR !95 SHA `bbb6a4654c762487d574ded2cd1879531cc4a90b`; reviewer `julianpistorius`; work item note `3408992864`; statuses `image_source_validation`, `community_hostname_hook_validation`, `cue_validation`, `secret_detection` success
+
+- 2026-06-02T04:45:09Z | Created the dedicated TRA230023 Manila home share and added remote storage manifests plus existing-backend smoke mode. | status=active | evidence=share `42b8c1e9-2da1-48d0-b036-72c191ecea33`; access rule `c14a1fbf-9b81-49bc-a2fd-a743cb90a6d9`; size `1000Gi`; SOPS Secret; `bash -n`
 
 ## Validation
 
