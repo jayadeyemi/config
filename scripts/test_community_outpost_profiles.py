@@ -1,0 +1,69 @@
+"""Tests for Community Hub Outpost-backed tutorial profiles."""
+
+from __future__ import annotations
+
+from pathlib import Path
+import unittest
+
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+TEST_VALUES = REPO_ROOT / "projects/community/values/test.yaml"
+
+
+class CommunityOutpostProfileTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.values = TEST_VALUES.read_text()
+
+    def _extra_config_block(self, key: str) -> str:
+        marker = f"    {key}: |\n"
+        start = self.values.index(marker) + len(marker)
+        lines: list[str] = []
+        for line in self.values[start:].splitlines():
+            if line and not line.startswith("      "):
+                break
+            if line.startswith("      "):
+                lines.append(line[6:])
+            else:
+                lines.append(line)
+        return "\n".join(lines) + "\n"
+
+    def test_embedded_outpost_python_compiles(self) -> None:
+        compile(
+            self._extra_config_block("30-tra230023-hybrid-spawner"),
+            "projects/community/values/test.yaml:30-tra230023-hybrid-spawner",
+            "exec",
+        )
+
+    def test_only_two_prebuilt_tutorial_profiles_are_visible(self) -> None:
+        profile_names = [
+            line.split(": ", 1)[1].strip().strip('"')
+            for line in self.values.splitlines()
+            if line.startswith("    - display_name: ")
+        ]
+        self.assertEqual(
+            profile_names,
+            [
+                "AI-Unlocked Tutorial: JupyterLab + OpenCode",
+                "AI-Unlocked Tutorial: marimo Notebook",
+            ],
+        )
+        self.assertNotIn("Build from Git repository", self.values)
+        self.assertNotIn("dynamic_image_building", self.values)
+
+    def test_outpost_server_name_is_task_local(self) -> None:
+        block = self._extra_config_block("30-tra230023-hybrid-spawner")
+        self.assertIn("JS2_OUTPOST_SERVER_NAME = contextvars.ContextVar", block)
+        self.assertIn("outpost_name = JS2_OUTPOST_SERVER_NAME.get()", block)
+        self.assertIn("return Spawner.name.fget(self)", block)
+        self.assertNotIn("_js2_name_override", block)
+        self.assertNotIn("_js2_suppress_name_override", block)
+
+    def test_outpost_resource_names_are_short(self) -> None:
+        self.assertIn('c.OutpostSpawner.pod_name_template = "j-{username}--{servername}"', self.values)
+        self.assertIn('c.OutpostSpawner.secret_name_template = "s-{username}--{servername}"', self.values)
+        self.assertIn('c.OutpostSpawner.pvc_name_template = "c-{username}--{servername}"', self.values)
+        self.assertIn('c.OutpostSpawner.dns_name_template = "{name}"', self.values)
+
+
+if __name__ == "__main__":
+    unittest.main()
