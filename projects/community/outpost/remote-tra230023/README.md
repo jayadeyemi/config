@@ -15,6 +15,7 @@ remote notebooks through it.
 - Shared home PVC: `tra230023-jhub-user-homes`
 - Home mount: `/home/jovyan` with `subPath: {safe_username}`
 - Active remote notebook cap: `2`
+- Live validation: Outpost release revision `3`; Hub test release revision `47`; remote profile e2e passed for `community-e2e-r12` on 2026-06-02.
 
 Allowed image overrides are limited to immutable images already proven by the
 Outpost smoke:
