@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 from pathlib import Path
+from types import SimpleNamespace
+import contextlib
+import contextvars
 import unittest
 
 
@@ -65,8 +68,36 @@ class CommunityOutpostProfileTests(unittest.TestCase):
         self.assertIn("access:servers!server={user_name}/", block)
         self.assertIn("JUPYTERHUB_OAUTH_SCOPES", block)
         self.assertIn("JUPYTERHUB_OAUTH_ACCESS_SCOPES", block)
+        self.assertIn("select-profile", block)
+        self.assertIn("_normalize_profile_user_options(self)", block)
+        self.assertIn('if key not in {"profile", "select-profile"}', block)
         self.assertNotIn("_js2_name_override", block)
         self.assertNotIn("_js2_suppress_name_override", block)
+
+    def test_fancy_profiles_select_profile_maps_to_profile(self) -> None:
+        block = self._extra_config_block("30-tra230023-hybrid-spawner")
+        start = block.index("REMOTE_PROFILES =")
+        end = block.index("\ndef _is_remote_profile", start)
+        namespace: dict[str, object] = {
+            "contextlib": contextlib,
+            "contextvars": contextvars,
+            "os": SimpleNamespace(
+                environ={
+                    "TRA230023_AI_UNLOCKED_IMAGE": "ai-image",
+                    "TRA230023_MARIMO_IMAGE": "marimo-image",
+                }
+            )
+        }
+        exec(block[start:end], namespace)
+
+        class DummySpawner:
+            user_options = {"select-profile": ["ai-unlocked-tutorial-marimo"]}
+
+        spawner = DummySpawner()
+        remote_profile_slug = namespace["_remote_profile_slug"]
+
+        self.assertEqual(remote_profile_slug(spawner), "ai-unlocked-tutorial-marimo")
+        self.assertEqual(spawner.user_options["profile"], "ai-unlocked-tutorial-marimo")
 
     def test_remote_oauth_scope_env_uses_default_server_scope(self) -> None:
         block = self._extra_config_block("30-tra230023-hybrid-spawner")
