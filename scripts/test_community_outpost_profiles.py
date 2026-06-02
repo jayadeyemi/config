@@ -109,6 +109,20 @@ class CommunityOutpostProfileTests(unittest.TestCase):
         self.assertEqual(remote_profile_slug(spawner), "ai-unlocked-tutorial-marimo")
         self.assertEqual(spawner.user_options["profile"], "ai-unlocked-tutorial-marimo")
 
+    def test_current_profile_selection_overrides_saved_state(self) -> None:
+        namespace = self._remote_profile_namespace()
+
+        class DummySpawner:
+            _js2_remote_profile_slug = "ai-unlocked-tutorial-jupyterlab"
+            user_options = {"profile": "ai-unlocked-tutorial-marimo"}
+
+        remote_profile_slug = namespace["_remote_profile_slug"]
+
+        self.assertEqual(
+            remote_profile_slug(DummySpawner()),
+            "ai-unlocked-tutorial-marimo",
+        )
+
     def test_browser_select_profile_overrides_stale_hidden_profile(self) -> None:
         namespace = self._remote_profile_namespace()
         normalize_formdata = namespace["_normalize_profile_formdata"]
