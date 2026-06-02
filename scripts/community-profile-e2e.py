@@ -40,7 +40,8 @@ DEFAULT_BINDER_PROVIDER = "gl"
 DEFAULT_BINDER_SPEC = "jetstream-cloud/jetstream2/eot/hubs/imgs/main"
 DEFAULT_BINDER_IMAGE_PREFIX = "registry-community-build.registry-community-build.svc.cluster.local/community/build-"
 DEFAULT_REMOTE_OUTPOST_NAMESPACE = "outpost"
-DEFAULT_TRA230023_IMAGE = "quay.io/jupyter/minimal-notebook:python-3.13.12"
+DEFAULT_TRA230023_AI_UNLOCKED_IMAGE = "registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26@sha256:912e4f340a353746472fb989ddc3bf1ae3d19f03e2d38495a853891bfaf9f423"
+DEFAULT_TRA230023_MARIMO_IMAGE = "registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/marimo@sha256:cb1f69f12bff654b392b416fea3340efa46f50e2f11c6b4f172ad401c34047ba"
 
 
 @dataclass(frozen=True)
@@ -122,10 +123,28 @@ done
         command="test -f /usr/local/share/community-binderhub-smoke.txt",
     ),
     ProfileCheck(
-        "TRA230023 CPU Pilot",
-        "tra230023",
+        "AI-Unlocked Tutorial: JupyterLab + OpenCode",
+        "ai-unlocked-tutorial-jupyterlab",
         remote_outpost=True,
-        expected_image=DEFAULT_TRA230023_IMAGE,
+        expected_label="ai-unlocked-tutorial-jupyterlab",
+        expected_image=DEFAULT_TRA230023_AI_UNLOCKED_IMAGE,
+        command=r"""
+set -euo pipefail
+command -v opencode
+command -v openstack
+""",
+    ),
+    ProfileCheck(
+        "AI-Unlocked Tutorial: marimo Notebook",
+        "ai-unlocked-tutorial-marimo",
+        remote_outpost=True,
+        expected_label="ai-unlocked-tutorial-marimo",
+        expected_image=DEFAULT_TRA230023_MARIMO_IMAGE,
+        command=r"""
+set -euo pipefail
+command -v marimo
+test -f "${HOME}/.agents/skills/marimo-pair/SKILL.md"
+""",
     ),
 ]
 
@@ -696,8 +715,8 @@ def main() -> int:
     parser.add_argument(
         "--load-profile",
         choices=[check.display_name for check in PROFILE_CHECKS],
-        default="TRA230023 CPU Pilot",
-        help="Profile display name to load test. Defaults to the remote TRA230023 profile.",
+        default="AI-Unlocked Tutorial: JupyterLab + OpenCode",
+        help="Profile display name to load test. Defaults to the remote AI-Unlocked tutorial profile.",
     )
     parser.add_argument(
         "--profiles",
@@ -712,8 +731,12 @@ def main() -> int:
     profiles = get_profiles(values)
     if args.load_count:
         requested = [args.load_profile]
+    elif args.profiles:
+        requested = args.profiles
     else:
-        requested = args.profiles or [check.display_name for check in PROFILE_CHECKS]
+        requested = [check.display_name for check in PROFILE_CHECKS if check.display_name in profiles]
+        if not requested:
+            raise RuntimeError("no known live profiles found")
 
     missing = [name for name in requested if name not in profiles]
     if missing:

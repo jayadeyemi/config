@@ -14,14 +14,14 @@ remote notebooks through it.
 - Outpost SSH NodePort: `30022`
 - Shared home PVC: `tra230023-jhub-user-homes`
 - Home mount: `/home/jovyan` with `subPath: {safe_username}`
-- Active remote notebook cap: `2`
-- Live validation: Outpost release revision `3`; Hub test release revision `47`; remote profile e2e passed for `community-e2e-r12` on 2026-06-02.
+- Active remote notebook cap: `70`
+- Live validation: Outpost release revision `3`; Hub test release revision `47`; remote profile e2e passed for the prior `TRA230023 CPU Pilot` profile on 2026-06-02. Current hub-test config exposes the AI-Unlocked and Marimo tutorial profiles through this Outpost.
 
-Allowed image overrides are limited to immutable images already proven by the
-Outpost smoke:
+Allowed image overrides are limited to immutable images approved for
+Outpost smoke and tutorial validation:
 
 - `quay.io/jupyter/minimal-notebook:python-3.13.12`
-- `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/opencode-devops@sha256:d2a60b435211650529b562659ac609d1b1a2e9e1499df38fd9dcc694b8a99431`
+- `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26@sha256:912e4f340a353746472fb989ddc3bf1ae3d19f03e2d38495a853891bfaf9f423`
 - `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/marimo@sha256:cb1f69f12bff654b392b416fea3340efa46f50e2f11c6b4f172ad401c34047ba`
 
 ## Apply
