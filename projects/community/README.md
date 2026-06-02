@@ -253,29 +253,30 @@ Validation:
 
 ## Curated Profiles
 
-`hub-test` and `hub` include curated image-backed profiles in `values/test.yaml`
-and `values/prod.yaml`.
+Production includes curated image-backed profiles in `values/prod.yaml`.
+`hub-test` currently shows only the two AI-Unlocked tutorial profiles in
+`values/test.yaml`, and both launch through the fixed `TRA230023` remote
+Outpost backend.
 
-The profile selector uses first-level cards instead of a nested image dropdown.
-The cards are:
+The `hub-test` tutorial cards are:
 
-- `CPU Environment`
-- `OpenCode Environment`
-- `DevOps Environment`
-- `AI-Unlocked 26 Environment`
-- `Marimo Environment`
-- `Use existing image`
-- `Build from Git repository`
+- `AI-Unlocked Tutorial: JupyterLab + OpenCode`: JupyterLab, OpenCode,
+  OpenStack CLI, and AI-Unlocked tutorial tools.
+- `AI-Unlocked Tutorial: marimo Notebook`: reactive marimo notebooks,
+  app-style notebook flows, Jetstream2 LLM inference, and `marimo-pair`.
 
-| Profile | Test image | Prod image | Pod label |
+| Profile | Hub-test remote image | Prod image | Pod label |
 | --- | --- | --- | --- |
-| `OpenCode Environment` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode:latest` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode@sha256:d4d70dac0ed073219ad4d4d3e8a04fb83e3d23d8328a4bbcaf7ba25e530d3cfc` | `community-profile=opencode` |
-| `DevOps Environment` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/opencode-devops:latest` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/opencode-devops@sha256:849869d7a83138ff30434b6d3ecd29e3bdaa9dbe8b913307d42763f817c23a58` | `community-profile=opencode-devops` |
-| `AI-Unlocked 26 Environment` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26:latest` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26@sha256:2315d045fbd54b41e9a560fa93ad76b4a5977a463755281477a89450bf06c1cf` | `community-profile=ai-unlocked-26` |
-| `Marimo Environment` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/marimo:latest` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/marimo@sha256:433c451f8f0587539f65909042f7921ad84af50f6e9983a5e1927b48f6ed1349` | `community-profile=marimo` |
+| `OpenCode Environment` | n/a | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode@sha256:d4d70dac0ed073219ad4d4d3e8a04fb83e3d23d8328a4bbcaf7ba25e530d3cfc` | `community-profile=opencode` |
+| `DevOps Environment` | n/a | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/opencode-devops@sha256:849869d7a83138ff30434b6d3ecd29e3bdaa9dbe8b913307d42763f817c23a58` | `community-profile=opencode-devops` |
+| `AI-Unlocked Tutorial: JupyterLab + OpenCode` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26@sha256:912e4f340a353746472fb989ddc3bf1ae3d19f03e2d38495a853891bfaf9f423` | n/a | `community-profile=ai-unlocked-tutorial-jupyterlab` |
+| `AI-Unlocked Tutorial: marimo Notebook` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/marimo@sha256:cb1f69f12bff654b392b416fea3340efa46f50e2f11c6b4f172ad401c34047ba` | n/a | `community-profile=ai-unlocked-tutorial-marimo` |
+| `AI-Unlocked 26 Environment` | n/a | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26@sha256:2315d045fbd54b41e9a560fa93ad76b4a5977a463755281477a89450bf06c1cf` | `community-profile=ai-unlocked-26` |
+| `Marimo Environment` | n/a | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/marimo@sha256:433c451f8f0587539f65909042f7921ad84af50f6e9983a5e1927b48f6ed1349` | `community-profile=marimo` |
 
-`hub-test` uses `:latest` for the Jetstream2-built curated profiles and sets
-`image_pull_policy: Always`. Production stays digest-pinned.
+The `hub-test` tutorial profiles use digest-pinned remote images because the
+Outpost allow-list is security-sensitive. Production curated profiles also stay
+digest-pinned.
 
 ## Profile Image Automation
 
@@ -313,8 +314,8 @@ Each curated profile uses:
   memory limit
 
 `values/test.yaml` and `values/prod.yaml` define the full
-`singleuser.profileList` because Helm replaces arrays. Keep `CPU Environment`
-first and default when adding profile choices.
+`singleuser.profileList` because Helm replaces arrays. Keep the intended
+default profile first in each environment.
 
 ## User Pod Hostname
 
@@ -333,21 +334,21 @@ Existing user pods keep their old hostname until users restart their server.
 repo2docker build and launch the image. Users do not need to copy a BinderHub
 output image reference.
 
-The profiles use the existing hub-test singleuser egress policy. Do not add a
-resclave-style profile-specific Calico policy unless hub-test later narrows
-non-private singleuser egress.
+The current hub-test tutorial profiles launch remote notebooks through the
+TRA230023 Outpost. Local hub-test singleuser egress policy applies only to
+local profiles if they are reintroduced later.
 
-Smoke test after a live upgrade:
+Smoke test after a live `hub-test` upgrade:
 
-- verify the profile selector shows the seven cards above on desktop and mobile
-  widths;
-- select each curated OpenCode-derived profile;
+- verify the profile selector shows only the two tutorial cards on desktop and
+  mobile widths;
+- select `AI-Unlocked Tutorial: JupyterLab + OpenCode`;
+- verify no local user pod is created and the remote pod uses the AI-Unlocked
+  image;
 - verify the spawned server opens `/lab/workspaces/opencode`;
-- verify the OpenCode tab is visible inside JupyterLab;
-- select `Marimo Environment`;
+- select `AI-Unlocked Tutorial: marimo Notebook`;
+- verify no local user pod is created and the remote pod uses the Marimo image;
 - verify the spawned server opens `/marimo/`;
-- verify `~/.config/marimo/marimo.toml` exists and lists the Jetstream2 LLM
-  inference providers;
 - verify `~/.agents/skills/marimo-pair/SKILL.md` exists;
 - verify no `imgs` repository is auto-cloned into the user home;
 - verify the user pod image matches the configured image reference;
@@ -373,8 +374,7 @@ GitLab repo spec `gl/jetstream-cloud/jetstream2/eot/hubs/imgs/main`, which uses
 a Quay-based Dockerfile under `binder/`. Override it with `--binder-provider`
 and `--binder-spec`.
 
-The test hub also has a test-only `TRA230023 CPU Pilot` profile. Validate it
-with `--remote-kubeconfig /home/exouser/.config/kube/tra230023-jhub-backend-01.kubeconfig --remote-namespace outpost`. The check verifies no local user pod is created, the remote pod runs `quay.io/jupyter/minimal-notebook:python-3.13.12`, and a command executes in the remote notebook.
+The test hub tutorial profiles are backed by the `TRA230023` Outpost. Validate them with `--remote-kubeconfig /home/exouser/.config/kube/tra230023-jhub-backend-01.kubeconfig --remote-namespace outpost`. The check verifies no local user pod is created, each remote pod uses the expected pinned image, and a command executes in each remote notebook.
 
 Historical OpenCode evidence on 2026-05-06:
 

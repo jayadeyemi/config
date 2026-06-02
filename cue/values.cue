@@ -262,11 +262,27 @@ package validate
 	...
 }
 
-#CommunityTra230023RemoteProfile: {
-	display_name: "TRA230023 CPU Pilot"
-	slug:         "tra230023-cpu-pilot"
+#CommunityAiUnlockedTutorialOutpostProfile: {
+	display_name: "AI-Unlocked Tutorial: JupyterLab + OpenCode"
+	slug:         "ai-unlocked-tutorial-jupyterlab"
+	default:      true
+	description:  "Launch on the TRA230023 remote CPU backend. Choose this for JupyterLab, OpenCode, OpenStack CLI, and the AI-Unlocked tutorial tools."
 	kubespawner_override: {
-		extra_labels: "community-profile": "tra230023-cpu-pilot"
+		default_url:  "/lab/workspaces/opencode"
+		extra_labels: "community-profile": "ai-unlocked-tutorial-jupyterlab"
+		...
+	}
+	...
+}
+
+#CommunityMarimoTutorialOutpostProfile: {
+	display_name: "AI-Unlocked Tutorial: marimo Notebook"
+	slug:         "ai-unlocked-tutorial-marimo"
+	description:  "Launch on the TRA230023 remote CPU backend. Choose this for reactive marimo notebooks, app-style notebook flows, Jetstream2 LLM inference, and marimo-pair."
+	kubespawner_override: {
+		default_url:          "/marimo/"
+		server_token_scopes: ["servers!user"]
+		extra_labels: "community-profile": "ai-unlocked-tutorial-marimo"
 		...
 	}
 	...
@@ -317,40 +333,8 @@ package validate
 
 #CommunityTestProfileValues: #CommunityEnvValues & {
 	singleuser: profileList: [
-		#CommunityCpuProfile,
-		#CommunityOpenCodeDerivedProfile & {
-			display_name: "OpenCode Environment"
-			kubespawner_override: #CommunityAlwaysUserCpuOverride & {
-				image:        #OpenCodeLatestImageRef
-				extra_labels: "community-profile": "opencode"
-				...
-			}
-		},
-		#CommunityOpenCodeDerivedProfile & {
-			display_name: "DevOps Environment"
-			kubespawner_override: #CommunityAlwaysUserCpuOverride & {
-				image:        #OpenCodeDevOpsLatestImageRef
-				extra_labels: "community-profile": "opencode-devops"
-				...
-			}
-		},
-		#CommunityOpenCodeDerivedProfile & {
-			display_name: "AI-Unlocked 26 Environment"
-			kubespawner_override: #CommunityAlwaysUserCpuOverride & {
-				image:        #AIUnlocked26LatestImageRef
-				extra_labels: "community-profile": "ai-unlocked-26"
-				...
-			}
-		},
-		#CommunityMarimoProfile & {
-			kubespawner_override: #CommunityAlwaysUserCpuOverride & {
-				image: #MarimoLatestImageRef
-				...
-			}
-		},
-		#CommunityCustomImageProfile,
-		#CommunityBuildFromRepoProfile,
-		#CommunityTra230023RemoteProfile,
+		#CommunityAiUnlockedTutorialOutpostProfile,
+		#CommunityMarimoTutorialOutpostProfile,
 	]
 	...
 }
