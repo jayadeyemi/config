@@ -146,7 +146,12 @@ hub:
           async def get_custom_env(self):
               if _is_remote_profile(self):
                   with _outpost_server_name(self._remote_service_name()):
-                      return await OutpostSpawner.get_custom_env(self)
+                      env = await OutpostSpawner.get_custom_env(self)
+                  env["JUPYTERHUB_EVENTS_URL"] = (
+                      env["JUPYTERHUB_API_URL"].rstrip("/")
+                      + f"/users/progress/events/{self.user.escaped_name}"
+                  )
+                  return env
               return await OutpostSpawner.get_custom_env(self)
 
           async def get_custom_user_options(self):
@@ -231,6 +236,7 @@ hub:
           "request_timeout": 600,
       }
       c.OutpostSpawner.custom_user_options = {"flavor": "minimal"}
+      c.OutpostSpawner.svc_name_template = "j-{username}--{servername}"
       c.OutpostSpawner.pod_name_template = "j-{username}--{servername}"
       c.OutpostSpawner.dns_name_template = "{name}"
       c.OutpostSpawner.secret_name_template = "s-{username}--{servername}"

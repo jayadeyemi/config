@@ -55,10 +55,12 @@ class CommunityOutpostProfileTests(unittest.TestCase):
         self.assertIn("JS2_OUTPOST_SERVER_NAME = contextvars.ContextVar", block)
         self.assertIn("outpost_name = JS2_OUTPOST_SERVER_NAME.get()", block)
         self.assertIn("return Spawner.name.fget(self)", block)
+        self.assertIn("/users/progress/events/{self.user.escaped_name}", block)
         self.assertNotIn("_js2_name_override", block)
         self.assertNotIn("_js2_suppress_name_override", block)
 
     def test_outpost_resource_names_are_short(self) -> None:
+        self.assertIn('c.OutpostSpawner.svc_name_template = "j-{username}--{servername}"', self.values)
         self.assertIn('c.OutpostSpawner.pod_name_template = "j-{username}--{servername}"', self.values)
         self.assertIn('c.OutpostSpawner.secret_name_template = "s-{username}--{servername}"', self.values)
         self.assertIn('c.OutpostSpawner.pvc_name_template = "c-{username}--{servername}"', self.values)
