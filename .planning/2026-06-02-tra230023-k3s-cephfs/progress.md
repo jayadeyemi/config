@@ -131,3 +131,24 @@ Validation passed:
 - Live existing-backend smoke with fresh users -> `OpenStack K3s smoke PASSED`.
 - Postcheck verified `remote-init-202606020714-a` and `remote-init-202606020714-b` as `1000:100 700`.
 - Cleanup verified no Kind clusters and only PVC `tra230023-jhub-user-homes` remained in `outpost`.
+
+## 2026-06-02T08:45:00Z
+
+- Started stacked branch `feat/tra230023-durable-outpost` from `feat/tra230023-home-init`.
+- Added durable `TRA230023` Outpost values, SOPS-managed Outpost secrets, and durable-mode smoke support.
+- Durable Outpost values restrict image overrides to the previously proven minimal, DevOps, and Marimo images.
+- Durable Outpost values set Outpost flavor `minimal` to max `2` active remote notebooks.
+
+## 2026-06-02T08:58:00Z
+
+Validation passed:
+
+- Durable Outpost release `tra230023-jupyterhub-outpost` deployed to remote namespace `outpost` and reached revision `2`.
+- First durable smoke attempt failed with Outpost HTTP `419` because `allow_override` denied OutpostSpawner-managed routing keys.
+- Updated durable Outpost `SAFE_MISC_KEYS` for routing keys sent by OutpostSpawner.
+- Minimal durable smoke passed with users `remote-durable-202606020841-a` and `remote-durable-202606020841-b`.
+- DevOps durable smoke passed with users `remote-durable-devops-202606020845-a` and `remote-durable-devops-202606020845-b`.
+- Marimo durable smoke passed with users `remote-durable-marimo-202606020849-a` and `remote-durable-marimo-202606020849-b`.
+- Disallowed image probe passed with `EXPECT_SPAWN_FAILURE=1` and denied image `quay.io/jupyter/base-notebook:latest`.
+- Postcheck verified all six durable-smoke home directories as `1000:100 700`.
+- Cleanup verified no Kind clusters and remote `outpost` retained only durable Outpost pod/services plus the static home PVC.

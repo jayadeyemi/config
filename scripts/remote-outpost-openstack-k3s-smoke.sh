@@ -20,6 +20,12 @@ EXISTING_REMOTE_KUBECONFIG="${EXISTING_REMOTE_KUBECONFIG:-}"
 EXISTING_REMOTE_SSH_HOST="${EXISTING_REMOTE_SSH_HOST:-}"
 EXISTING_REMOTE_SSH_USER="${EXISTING_REMOTE_SSH_USER:-${OPENSTACK_SSH_USER}}"
 EXISTING_REMOTE_SSH_KEY="${EXISTING_REMOTE_SSH_KEY:-}"
+USE_EXISTING_OUTPOST="${USE_EXISTING_OUTPOST:-0}"
+EXISTING_OUTPOST_URL="${EXISTING_OUTPOST_URL:-}"
+EXISTING_OUTPOST_AUTH_SECRET="${EXISTING_OUTPOST_AUTH_SECRET:-tra230023-outpost-users}"
+EXISTING_OUTPOST_SSH_KEY="${EXISTING_OUTPOST_SSH_KEY:-}"
+EXPECT_SPAWN_FAILURE="${EXPECT_SPAWN_FAILURE:-0}"
+SPAWN_FAILURE_TIMEOUT_SECONDS="${SPAWN_FAILURE_TIMEOUT_SECONDS:-90}"
 K3S_VERSION="${K3S_VERSION:-v1.34.7+k3s1}"
 K3S_WAIT_TIMEOUT_SECONDS="${K3S_WAIT_TIMEOUT_SECONDS:-900}"
 
@@ -104,6 +110,12 @@ Environment:
   EXISTING_REMOTE_SSH_HOST           Required with USE_EXISTING_REMOTE_K3S=1
   EXISTING_REMOTE_SSH_KEY            Required with USE_EXISTING_REMOTE_K3S=1
   EXISTING_REMOTE_SSH_USER           Default: OPENSTACK_SSH_USER
+  USE_EXISTING_OUTPOST=1             Use a durable Outpost release; skip temp install
+  EXISTING_OUTPOST_URL               Default: http://<remote-host>:30081/services/
+  EXISTING_OUTPOST_AUTH_SECRET       Default: tra230023-outpost-users
+  EXISTING_OUTPOST_SSH_KEY           Required with USE_EXISTING_OUTPOST=1
+  EXPECT_SPAWN_FAILURE=1             Expect server spawn to fail and verify no Pod
+  SPAWN_FAILURE_TIMEOUT_SECONDS      Default: 90
 
 Example after loading a TRA230023 OpenRC environment:
   env OPENSTACK_SMOKE_CONFIRM=live-openstack-k3s \
@@ -178,7 +190,7 @@ node_ip() {
 }
 
 b64_basic() {
-  python3 -c 'import base64, sys; print(base64.b64encode(f"jupyterhub:{sys.argv[1]}".encode()).decode())' "$1"
+  python3 -c 'import base64, sys; print(base64.b64encode(f"{sys.argv[1]}:{sys.argv[2]}".encode()).decode())' "$1" "$2"
 }
 
 fernet_key() {
@@ -267,9 +279,59 @@ spawn_hub_server() {
     kubectl --context "$HUB_CONTEXT" -n "$HUB_NAMESPACE" get pods -o wide >&2 || true
     kubectl --context "$HUB_CONTEXT" -n "$HUB_NAMESPACE" logs deploy/hub --tail=200 >&2 || true
     kubectl --kubeconfig "$REMOTE_KUBECONFIG" -n "$OUTPOST_NAMESPACE" get pods -o wide >&2 || true
-    kubectl --kubeconfig "$REMOTE_KUBECONFIG" -n "$OUTPOST_NAMESPACE" logs "deploy/${OUTPOST_RELEASE}-jupyterhub-outpost" --tail=200 >&2 || true
+    local outpost_deploy
+    outpost_deploy=$(outpost_deployment_name)
+    if [[ -n "$outpost_deploy" ]]; then
+      kubectl --kubeconfig "$REMOTE_KUBECONFIG" -n "$OUTPOST_NAMESPACE" logs "deploy/${outpost_deploy}" --tail=200 >&2 || true
+    fi
     die "smoke user server ${user}/${server_name} did not become ready"
   fi
+}
+
+spawn_hub_server_expect_failure() {
+  local user="$1"
+  local server_name="$2"
+  local out_path="$tmpdir/spawn-denied-${user}-${server_name}.out"
+  local code
+  code=$(curl -sS -o "$out_path" -w "%{http_code}" \
+    -H "Authorization: token ${HUB_API_TOKEN}" \
+    -X POST "${HUB_LOCAL_URL}/hub/api/users/${user}/servers/${server_name}" || true)
+  case "$code" in
+    201|202|400|403|409|500) ;;
+    *)
+      cat "$out_path" >&2 || true
+      die "unexpected HTTP ${code} from denied spawn probe"
+      ;;
+  esac
+
+  local attempts=$(( (SPAWN_FAILURE_TIMEOUT_SECONDS + 4) / 5 ))
+  if [[ "$attempts" -lt 1 ]]; then
+    attempts=1
+  fi
+  for _ in $(seq 1 "$attempts"); do
+    local ready
+    ready=$(curl --max-time 10 -fsS \
+      -H "Authorization: token ${HUB_API_TOKEN}" \
+      "${HUB_LOCAL_URL}/hub/api/users/${user}" | jq -r --arg server_name "$server_name" '.servers[$server_name].ready // false')
+    if [[ "$ready" == "true" ]]; then
+      die "denied spawn probe became ready"
+    fi
+    sleep 5
+  done
+
+  local pod_name
+  pod_name=$(remote_user_pod_name "$user" "$server_name")
+  if [[ -n "$pod_name" ]]; then
+    kubectl --kubeconfig "$REMOTE_KUBECONFIG" -n "$OUTPOST_NAMESPACE" get pod "$pod_name" -o wide >&2 || true
+    die "denied spawn probe created remote Pod ${pod_name}"
+  fi
+  stop_hub_server "$user" "$server_name" || true
+}
+
+outpost_deployment_name() {
+  kubectl --kubeconfig "$REMOTE_KUBECONFIG" -n "$OUTPOST_NAMESPACE" get deploy \
+    -l "app.kubernetes.io/instance=${OUTPOST_RELEASE},app.kubernetes.io/name=jupyterhub-outpost" \
+    -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || true
 }
 
 remote_user_pod_name() {
@@ -752,27 +814,41 @@ else
   require_cephfs_home_prereqs
 fi
 
-info "Deploying JupyterHub Outpost to remote K3s"
 kubectl --kubeconfig "$REMOTE_KUBECONFIG" create namespace "$OUTPOST_NAMESPACE" --dry-run=client -o yaml | kubectl --kubeconfig "$REMOTE_KUBECONFIG" apply -f -
 
-OUTPOST_PASSWORD="$(hex_token)"
-OUTPOST_BASIC_AUTH="$(b64_basic "$OUTPOST_PASSWORD")"
-OUTPOST_CRYPT_KEY="$(fernet_key)"
 PROXY_SECRET_TOKEN="$(hex_token)"
+OUTPOST_PRIVATE_KEY_PATH=""
 
-ssh-keygen -q -t ed25519 -N "" -f "$tmpdir/outpost_id_ed25519"
-SSH_PUBLIC_KEY="$(tr -d '\n' <"$tmpdir/outpost_id_ed25519.pub")"
+if [[ "$USE_EXISTING_OUTPOST" == "1" ]]; then
+  info "Using existing JupyterHub Outpost release"
+  [[ -n "$EXISTING_OUTPOST_SSH_KEY" ]] || die "EXISTING_OUTPOST_SSH_KEY is required when USE_EXISTING_OUTPOST=1"
+  [[ -r "$EXISTING_OUTPOST_SSH_KEY" ]] || die "EXISTING_OUTPOST_SSH_KEY is not readable: ${EXISTING_OUTPOST_SSH_KEY}"
+  OUTPOST_USERNAME="$(kubectl --kubeconfig "$REMOTE_KUBECONFIG" -n "$OUTPOST_NAMESPACE" get secret "$EXISTING_OUTPOST_AUTH_SECRET" -o jsonpath='{.data.usernames}' | base64 -d)"
+  OUTPOST_PASSWORD="$(kubectl --kubeconfig "$REMOTE_KUBECONFIG" -n "$OUTPOST_NAMESPACE" get secret "$EXISTING_OUTPOST_AUTH_SECRET" -o jsonpath='{.data.passwords}' | base64 -d)"
+  [[ -n "$OUTPOST_USERNAME" && -n "$OUTPOST_PASSWORD" ]] || die "could not read Outpost credentials from ${OUTPOST_NAMESPACE}/${EXISTING_OUTPOST_AUTH_SECRET}"
+  OUTPOST_BASIC_AUTH="$(b64_basic "$OUTPOST_USERNAME" "$OUTPOST_PASSWORD")"
+  OUTPOST_PRIVATE_KEY_PATH="$EXISTING_OUTPOST_SSH_KEY"
+else
+  info "Deploying JupyterHub Outpost to remote K3s"
+  OUTPOST_USERNAME="jupyterhub"
+  OUTPOST_PASSWORD="$(hex_token)"
+  OUTPOST_BASIC_AUTH="$(b64_basic "$OUTPOST_USERNAME" "$OUTPOST_PASSWORD")"
+  OUTPOST_CRYPT_KEY="$(fernet_key)"
 
-kubectl --kubeconfig "$REMOTE_KUBECONFIG" -n "$OUTPOST_NAMESPACE" create secret generic outpost-cryptkey \
-  --from-literal=secret_key="$OUTPOST_CRYPT_KEY" \
-  --dry-run=client -o yaml | kubectl --kubeconfig "$REMOTE_KUBECONFIG" apply -f -
+  ssh-keygen -q -t ed25519 -N "" -f "$tmpdir/outpost_id_ed25519"
+  SSH_PUBLIC_KEY="$(tr -d '\n' <"$tmpdir/outpost_id_ed25519.pub")"
+  OUTPOST_PRIVATE_KEY_PATH="$tmpdir/outpost_id_ed25519"
 
-kubectl --kubeconfig "$REMOTE_KUBECONFIG" -n "$OUTPOST_NAMESPACE" create secret generic outpost-users \
-  --from-literal=usernames=jupyterhub \
-  --from-literal=passwords="$OUTPOST_PASSWORD" \
-  --dry-run=client -o yaml | kubectl --kubeconfig "$REMOTE_KUBECONFIG" apply -f -
+  kubectl --kubeconfig "$REMOTE_KUBECONFIG" -n "$OUTPOST_NAMESPACE" create secret generic outpost-cryptkey \
+    --from-literal=secret_key="$OUTPOST_CRYPT_KEY" \
+    --dry-run=client -o yaml | kubectl --kubeconfig "$REMOTE_KUBECONFIG" apply -f -
 
-cat >"$tmpdir/outpost.values.yaml" <<YAML
+  kubectl --kubeconfig "$REMOTE_KUBECONFIG" -n "$OUTPOST_NAMESPACE" create secret generic outpost-users \
+    --from-literal=usernames="$OUTPOST_USERNAME" \
+    --from-literal=passwords="$OUTPOST_PASSWORD" \
+    --dry-run=client -o yaml | kubectl --kubeconfig "$REMOTE_KUBECONFIG" apply -f -
+
+  cat >"$tmpdir/outpost.values.yaml" <<YAML
 image:
   repository: ${OUTPOST_IMAGE_REPOSITORY}
   tag: "${OUTPOST_IMAGE_TAG}"
@@ -848,18 +924,21 @@ outpostConfig: |
   }
 YAML
 
-helm repo add jupyter-jsc https://kaas.pages.jsc.fz-juelich.de/helm-charts/ >/dev/null 2>&1 || true
-helm repo update jupyter-jsc >/dev/null
-helm upgrade --install "$OUTPOST_RELEASE" jupyter-jsc/jupyterhub-outpost \
-  --kubeconfig "$REMOTE_KUBECONFIG" \
-  --namespace "$OUTPOST_NAMESPACE" \
-  --version "$OUTPOST_CHART_VERSION" \
-  --values "$tmpdir/outpost.values.yaml" \
-  --wait --timeout 15m
+  helm repo add jupyter-jsc https://kaas.pages.jsc.fz-juelich.de/helm-charts/ >/dev/null 2>&1 || true
+  helm repo update jupyter-jsc >/dev/null
+  helm upgrade --install "$OUTPOST_RELEASE" jupyter-jsc/jupyterhub-outpost \
+    --kubeconfig "$REMOTE_KUBECONFIG" \
+    --namespace "$OUTPOST_NAMESPACE" \
+    --version "$OUTPOST_CHART_VERSION" \
+    --values "$tmpdir/outpost.values.yaml" \
+    --wait --timeout 15m
+fi
 
-kubectl --kubeconfig "$REMOTE_KUBECONFIG" -n "$OUTPOST_NAMESPACE" rollout status "deploy/${OUTPOST_RELEASE}-jupyterhub-outpost" --timeout=5m
+OUTPOST_DEPLOYMENT_NAME="$(outpost_deployment_name)"
+[[ -n "$OUTPOST_DEPLOYMENT_NAME" ]] || die "could not find Outpost deployment for release ${OUTPOST_RELEASE}"
+kubectl --kubeconfig "$REMOTE_KUBECONFIG" -n "$OUTPOST_NAMESPACE" rollout status "deploy/${OUTPOST_DEPLOYMENT_NAME}" --timeout=5m
 
-REMOTE_OUTPOST_URL="http://${FLOATING_IP}:${OUTPOST_API_NODE_PORT}/services/"
+REMOTE_OUTPOST_URL="${EXISTING_OUTPOST_URL:-http://${FLOATING_IP}:${OUTPOST_API_NODE_PORT}/services/}"
 unauth_status=$(curl -sS -o "$tmpdir/outpost-unauth.out" -w "%{http_code}" \
   "$REMOTE_OUTPOST_URL" || true)
 case "$unauth_status" in
@@ -923,8 +1002,7 @@ kubectl --context "$HUB_CONTEXT" -n "$HUB_NAMESPACE" create secret generic remot
   --dry-run=client -o yaml | kubectl --context "$HUB_CONTEXT" apply -f -
 
 kubectl --context "$HUB_CONTEXT" -n "$HUB_NAMESPACE" create secret generic remote-outpost-ssh \
-  --from-file=id_ed25519="$tmpdir/outpost_id_ed25519" \
-  --from-file=id_ed25519.pub="$tmpdir/outpost_id_ed25519.pub" \
+  --from-file=id_ed25519="$OUTPOST_PRIVATE_KEY_PATH" \
   --dry-run=client -o yaml | kubectl --context "$HUB_CONTEXT" apply -f -
 
 HUB_PUBLIC_API_URL="http://${REMOTE_NODE_INTERNAL_IP}:${REVERSE_TUNNEL_REMOTE_PORT}/hub/api"
@@ -1077,6 +1155,16 @@ HUB_LOCAL_URL="http://127.0.0.1:${LOCAL_PORT}"
 wait_for_hub_health "${HUB_LOCAL_URL}/hub/health" "$tmpdir/hub-port-forward.log" || die "Hub health endpoint did not become ready"
 
 create_hub_user "$SMOKE_USER"
+if [[ "$EXPECT_SPAWN_FAILURE" == "1" ]]; then
+  spawn_hub_server_expect_failure "$SMOKE_USER" "$SMOKE_SERVER_NAME"
+  echo "OpenStack K3s smoke PASSED (expected spawn failure)"
+  echo "OpenStack server: ${SERVER_NAME}"
+  echo "Floating IP: ${FLOATING_IP}"
+  echo "Remote K3s node: ${REMOTE_NODE_INTERNAL_IP}"
+  echo "Denied image: ${NOTEBOOK_IMAGE}"
+  echo "Cleanup: KEEP_OPENSTACK_RESOURCES=${KEEP_OPENSTACK_RESOURCES} KEEP_HUB_CLUSTER=${KEEP_HUB_CLUSTER}"
+  exit 0
+fi
 spawn_hub_server "$SMOKE_USER" "$SMOKE_SERVER_NAME"
 
 USER_POD_SELECTOR="hub.jupyter.org/username=${SMOKE_USER},hub.jupyter.org/servername=${SMOKE_SERVER_NAME}"

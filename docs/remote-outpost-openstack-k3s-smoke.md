@@ -139,6 +139,23 @@ The monitor list comes from the `tra230023-jhub-user-homes` Manila export
 location. Do not pass CephX keys or kubeconfig contents on the command line.
 Use file paths for kubeconfigs and SSH keys.
 
+## Existing Durable Outpost Mode
+
+Set `USE_EXISTING_OUTPOST=1` after applying the durable `TRA230023` Outpost
+release from `projects/community/outpost/remote-tra230023`. In this mode the
+smoke skips the temporary Outpost install, reads the durable Outpost Basic Auth
+secret from the remote cluster, and uses a decrypted temporary SSH private key
+from `projects/community/secrets/tra230023-outpost-ssh.sops.yaml` for the local
+Kind Hub.
+
+Use `OUTPOST_RELEASE=tra230023-jupyterhub-outpost` and set
+`EXISTING_OUTPOST_SSH_KEY` to the temporary decrypted key file. Remove the key
+file after the smoke.
+
+Set `EXPECT_SPAWN_FAILURE=1` with a disallowed `NOTEBOOK_IMAGE` to prove the
+durable Outpost `allow_override` policy rejects unapproved image overrides and
+creates no remote notebook Pod.
+
 ## CephFS Home Gate
 
 Set `REQUIRE_CEPHFS_HOME=1` only after the remote K3s cluster has CephFS CSI
@@ -176,6 +193,7 @@ Ceph monitor reachable from the remote backend over SSH.
 - The remote user Pod has no `OS_*`, `KUBECONFIG`, `EDGEVPN_*`,
   `AUTH_OUTPOST_REMOTE`, or `OUTPOST_PASSWORD` environment variables.
 - Stop deletes the remote user Pod.
+- In durable-Outpost denial mode, a disallowed image fails before remote Pod creation.
 - When `REQUIRE_CEPHFS_HOME=1`, the smoke verifies CephFS CSI, a Bound static
   home PVC, no dynamic user PVCs, `/home/jovyan` ownership, persistence after
   restart, and two-user isolation.
