@@ -69,12 +69,18 @@ class CommunityOutpostProfileTests(unittest.TestCase):
         self.assertIn("JUPYTERHUB_OAUTH_SCOPES", block)
         self.assertIn("JUPYTERHUB_OAUTH_ACCESS_SCOPES", block)
         self.assertIn("select-profile", block)
+        self.assertIn("def _options_from_form(self, formdata):", block)
+        self.assertIn("_normalize_profile_formdata(formdata)", block)
         self.assertIn("_normalize_profile_user_options(self)", block)
+        self.assertIn("JS2_HUB_PROFILE_SLUG", block)
+        self.assertIn("JS2_HUB_PROFILE_DISPLAY_NAME", block)
+        self.assertIn("JS2_HUB_IMAGE", block)
+        self.assertIn("JS2_HUB_IMAGE_DIGEST", block)
         self.assertIn('if key not in {"profile", "select-profile"}', block)
         self.assertNotIn("_js2_name_override", block)
         self.assertNotIn("_js2_suppress_name_override", block)
 
-    def test_fancy_profiles_select_profile_maps_to_profile(self) -> None:
+    def _remote_profile_namespace(self) -> dict[str, object]:
         block = self._extra_config_block("30-tra230023-hybrid-spawner")
         start = block.index("REMOTE_PROFILES =")
         end = block.index("\ndef _is_remote_profile", start)
@@ -83,12 +89,16 @@ class CommunityOutpostProfileTests(unittest.TestCase):
             "contextvars": contextvars,
             "os": SimpleNamespace(
                 environ={
-                    "TRA230023_AI_UNLOCKED_IMAGE": "ai-image",
-                    "TRA230023_MARIMO_IMAGE": "marimo-image",
+                    "TRA230023_AI_UNLOCKED_IMAGE": "ai-image@sha256:ai",
+                    "TRA230023_MARIMO_IMAGE": "marimo-image@sha256:marimo",
                 }
             )
         }
         exec(block[start:end], namespace)
+        return namespace
+
+    def test_fancy_profiles_select_profile_maps_to_profile(self) -> None:
+        namespace = self._remote_profile_namespace()
 
         class DummySpawner:
             user_options = {"select-profile": ["ai-unlocked-tutorial-marimo"]}
@@ -98,6 +108,25 @@ class CommunityOutpostProfileTests(unittest.TestCase):
 
         self.assertEqual(remote_profile_slug(spawner), "ai-unlocked-tutorial-marimo")
         self.assertEqual(spawner.user_options["profile"], "ai-unlocked-tutorial-marimo")
+
+    def test_browser_select_profile_overrides_stale_hidden_profile(self) -> None:
+        namespace = self._remote_profile_namespace()
+        normalize_formdata = namespace["_normalize_profile_formdata"]
+
+        normalized = normalize_formdata({
+            "profile": ["ai-unlocked-tutorial-jupyterlab"],
+            "select-profile": ["ai-unlocked-tutorial-marimo"],
+        })
+
+        self.assertEqual(normalized["profile"], ["ai-unlocked-tutorial-marimo"])
+        self.assertNotIn("select-profile", normalized)
+
+    def test_image_digest_extracts_digest_only(self) -> None:
+        namespace = self._remote_profile_namespace()
+        image_digest = namespace["_image_digest"]
+
+        self.assertEqual(image_digest("image@sha256:abc"), "sha256:abc")
+        self.assertEqual(image_digest("image:tag"), "")
 
     def test_remote_oauth_scope_env_uses_default_server_scope(self) -> None:
         block = self._extra_config_block("30-tra230023-hybrid-spawner")
