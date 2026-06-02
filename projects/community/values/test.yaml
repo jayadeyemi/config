@@ -47,6 +47,8 @@ hub:
           raise RuntimeError("TRA230023 Outpost profile requires jupyterhub-outpostspawner in the Hub image")
     30-tra230023-hybrid-spawner: |
       import base64
+      import contextlib
+      import contextvars
       import os
 
       from jupyterhub.spawner import Spawner
@@ -64,6 +66,15 @@ hub:
           },
       }
       DEFAULT_REMOTE_PROFILE_SLUG = "ai-unlocked-tutorial-jupyterlab"
+      JS2_OUTPOST_SERVER_NAME = contextvars.ContextVar("js2_outpost_server_name", default="")
+
+      @contextlib.contextmanager
+      def _outpost_server_name(name):
+          token = JS2_OUTPOST_SERVER_NAME.set(name)
+          try:
+              yield
+          finally:
+              JS2_OUTPOST_SERVER_NAME.reset(token)
 
       def _remote_profile_slug(spawner):
           slug = getattr(spawner, "_js2_remote_profile_slug", "")
@@ -88,13 +99,12 @@ hub:
           _js2_remote_outpost = False
           _js2_remote_profile_slug = ""
           _js2_outpost_service_name = ""
-          _js2_name_override = ""
-          _js2_suppress_name_override = False
 
           @property
           def name(self):
-              if self._js2_name_override and not self._js2_suppress_name_override:
-                  return self._js2_name_override
+              outpost_name = JS2_OUTPOST_SERVER_NAME.get()
+              if outpost_name:
+                  return outpost_name
               return Spawner.name.fget(self)
 
           async def load_user_options(self):
@@ -113,7 +123,8 @@ hub:
 
           def get_state(self):
               if _is_remote_profile(self):
-                  state = OutpostSpawner.get_state(self)
+                  with _outpost_server_name(self._remote_service_name()):
+                      state = OutpostSpawner.get_state(self)
                   state["js2_outpost_service_name"] = self._remote_service_name()
                   slug = _remote_profile_slug(self)
                   if slug:
@@ -126,31 +137,28 @@ hub:
           async def get_request_url(self, attach_name=False):
               if not _is_remote_profile(self):
                   return await OutpostSpawner.get_request_url(self, attach_name=attach_name)
-              request_url = await OutpostSpawner.get_request_url(self, attach_name=False)
+              with _outpost_server_name(self._remote_service_name()):
+                  request_url = await OutpostSpawner.get_request_url(self, attach_name=False)
               if attach_name:
                   request_url = f"{request_url.rstrip('/')}/{self._remote_service_name()}/{self.start_id}"
               return request_url
 
-          async def _with_default_server_name(self, callback):
-              self._js2_suppress_name_override = True
-              try:
-                  return await callback()
-              finally:
-                  self._js2_suppress_name_override = False
-
           async def get_custom_env(self):
               if _is_remote_profile(self):
-                  return await self._with_default_server_name(lambda: OutpostSpawner.get_custom_env(self))
+                  with _outpost_server_name(self._remote_service_name()):
+                      return await OutpostSpawner.get_custom_env(self)
               return await OutpostSpawner.get_custom_env(self)
 
           async def get_custom_user_options(self):
               if _is_remote_profile(self):
-                  return await self._with_default_server_name(lambda: OutpostSpawner.get_custom_user_options(self))
+                  with _outpost_server_name(self._remote_service_name()):
+                      return await OutpostSpawner.get_custom_user_options(self)
               return await OutpostSpawner.get_custom_user_options(self)
 
           async def get_custom_misc(self):
               if _is_remote_profile(self):
-                  misc = await self._with_default_server_name(lambda: OutpostSpawner.get_custom_misc(self))
+                  with _outpost_server_name(self._remote_service_name()):
+                      misc = await OutpostSpawner.get_custom_misc(self)
                   profile = _remote_profile_config(self)
                   misc = dict(misc or {})
                   misc.update({
@@ -166,17 +174,15 @@ hub:
 
           def _expand_user_properties(self, template, slug_scheme=None):
               if _is_remote_profile(self):
-                  return OutpostSpawner._expand_user_properties(self, template)
+                  with _outpost_server_name(self._remote_service_name()):
+                      return OutpostSpawner._expand_user_properties(self, template)
               return KubeSpawner._expand_user_properties(self, template, slug_scheme=slug_scheme)
 
           async def _start(self):
               if not _is_remote_profile(self):
                   return await KubeSpawner._start(self)
-              self._js2_name_override = self._remote_service_name()
-              try:
+              with _outpost_server_name(self._remote_service_name()):
                   return await OutpostSpawner._start(self)
-              finally:
-                  self._js2_name_override = ""
 
           async def start(self):
               remote_slug = _remote_profile_slug(self)
@@ -192,19 +198,19 @@ hub:
                   return await OutpostSpawner.start(self)
               self._js2_remote_profile_slug = ""
               self._js2_outpost_service_name = ""
-              self._js2_name_override = ""
-              self._js2_suppress_name_override = False
               self.events = []
               return await KubeSpawner.start(self)
 
           async def stop(self, now=False, **kwargs):
               if _is_remote_profile(self):
-                  return await OutpostSpawner.stop(self, now=now, **kwargs)
+                  with _outpost_server_name(self._remote_service_name()):
+                      return await OutpostSpawner.stop(self, now=now, **kwargs)
               return await KubeSpawner.stop(self, now=now, **kwargs)
 
           async def poll(self):
               if _is_remote_profile(self):
-                  return await OutpostSpawner.poll(self)
+                  with _outpost_server_name(self._remote_service_name()):
+                      return await OutpostSpawner.poll(self)
               return await KubeSpawner.poll(self)
 
       c.JupyterHub.spawner_class = JS2HybridSpawner
@@ -225,10 +231,10 @@ hub:
           "request_timeout": 600,
       }
       c.OutpostSpawner.custom_user_options = {"flavor": "minimal"}
-      c.OutpostSpawner.pod_name_template = "jupyter-{username}--{servername}"
+      c.OutpostSpawner.pod_name_template = "j-{username}--{servername}"
       c.OutpostSpawner.dns_name_template = "{name}"
-      c.OutpostSpawner.secret_name_template = "secret-{username}--{servername}"
-      c.OutpostSpawner.pvc_name_template = "claim-{username}--{servername}"
+      c.OutpostSpawner.secret_name_template = "s-{username}--{servername}"
+      c.OutpostSpawner.pvc_name_template = "c-{username}--{servername}"
       c.OutpostSpawner.public_api_url = os.environ["TRA230023_HUB_PUBLIC_API_URL"]
       c.OutpostSpawner.ssh_during_startup = True
       c.OutpostSpawner.ssh_key = "/srv/jupyterhub/tra230023-outpost-ssh/id_ed25519"
