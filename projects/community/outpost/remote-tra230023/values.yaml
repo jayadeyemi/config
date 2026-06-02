@@ -30,6 +30,22 @@ extraEnvVars:
   - name: ALLOWED_NOTEBOOK_IMAGES
     value: "quay.io/jupyter/minimal-notebook:python-3.13.12,registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/opencode-devops@sha256:d2a60b435211650529b562659ac609d1b1a2e9e1499df38fd9dcc694b8a99431,registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/marimo@sha256:cb1f69f12bff654b392b416fea3340efa46f50e2f11c6b4f172ad401c34047ba"
 
+flavors:
+  flavors:
+    minimal:
+      max: 70
+      maxPerUser: 1
+      weight: 10
+      display_name: "TRA230023 CPU"
+      description: "CPU-only TRA230023 remote notebook profile. Max 70 active remote notebooks."
+      runtime:
+        hours: 8
+      resources:
+        cpu_guarantee: 1
+        cpu_limit: 2
+        mem_guarantee: 4G
+        mem_limit: 8G
+
 outpostConfig: |
   import os
   from kubespawner import KubeSpawner
@@ -72,22 +88,7 @@ outpostConfig: |
           return False
       return True
 
-  async def flavors(jupyterhub_name):
-      if jupyterhub_name != TRUSTED_JUPYTERHUB:
-          return {}
-      return {
-          "minimal": {
-              "max": 2,
-              "weight": 10,
-              "display_name": "TRA230023 CPU pilot",
-              "description": "CPU-only TRA230023 pilot profile. Max two active remote notebooks.",
-              "runtime": {"hours": 8},
-          },
-      }
-
   c.JupyterHubOutpost.allow_override = allow_override
-  c.JupyterHubOutpost.flavors = flavors
-  c.JupyterHubOutpost.flavors_undefined_max = 0
   c.JupyterHubOutpost.spawner_class = KubeSpawner
 
   c.KubeSpawner.image = os.environ["DEFAULT_NOTEBOOK_IMAGE"]
@@ -101,7 +102,9 @@ outpostConfig: |
   c.KubeSpawner.mem_limit = "8G"
   c.KubeSpawner.storage_pvc_ensure = False
   c.KubeSpawner.delete_stopped_pods = True
-  c.KubeSpawner.extra_labels = {"community-profile": "tra230023-cpu-pilot"}
+  c.KubeSpawner.node_selector = {
+      "js2.jetstream-cloud.org/node-purpose": "notebook",
+  }
   c.KubeSpawner.volumes = [{
       "name": "home",
       "persistentVolumeClaim": {"claimName": "tra230023-jhub-user-homes"},
@@ -118,7 +121,7 @@ outpostConfig: |
       "command": [
           "sh",
           "-lc",
-          "chown -R 1000:100 /home/jovyan && chmod 700 /home/jovyan",
+          "chown 1000:100 /home/jovyan && chmod 700 /home/jovyan",
       ],
       "securityContext": {
           "runAsUser": 0,
@@ -131,5 +134,6 @@ outpostConfig: |
       }],
   }]
   c.KubeSpawner.extra_labels = {
+      "community-profile": "tra230023-cpu-pilot",
       "js2.jetstream-cloud.org/remote-outpost": "tra230023",
   }

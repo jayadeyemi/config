@@ -12,7 +12,9 @@ from __future__ import annotations
 
 import argparse
 import base64
+import concurrent.futures
 import json
+import math
 import os
 import re
 import subprocess
@@ -555,6 +557,109 @@ def run_profile(
             stop_and_delete_user(token, hub_url, namespace, user, keep=False)
 
 
+def percentile(values: list[float], percent: int) -> float:
+    if not values:
+        raise RuntimeError("cannot calculate percentile for empty values")
+    index = max(0, math.ceil(len(values) * percent / 100) - 1)
+    return sorted(values)[index]
+
+
+def run_load_profile(
+    token: str,
+    hub_url: str,
+    namespace: str,
+    profiles: dict[str, dict[str, Any]],
+    profile_name: str,
+    prefix: str,
+    timeout: int,
+    keep: bool,
+    count: int,
+    concurrency: int,
+    remote_kubeconfig: str | None,
+    remote_namespace: str,
+) -> None:
+    if count < 1:
+        raise RuntimeError("--load-count must be at least 1")
+    if concurrency < 1:
+        raise RuntimeError("--load-concurrency must be at least 1")
+
+    check = next((item for item in PROFILE_CHECKS if item.display_name == profile_name), None)
+    if check is None:
+        raise RuntimeError(f"unknown load profile: {profile_name}")
+    if not check.remote_outpost:
+        raise RuntimeError("load testing currently supports only remote Outpost profiles")
+    if not remote_kubeconfig:
+        raise RuntimeError(f"{profile_name}: --remote-kubeconfig is required")
+
+    profile = profiles[profile_name]
+    slug = profile["slug"]
+    max_workers = min(concurrency, count)
+
+    def cleanup_user(user: str) -> None:
+        stop_and_delete_user(token, hub_url, namespace, user, keep=False)
+        wait_for_remote_pod_deleted(remote_namespace, remote_kubeconfig, user)
+
+    users = [f"{prefix}-load-{index:03d}" for index in range(1, count + 1)]
+
+    def run_one(user: str) -> dict[str, Any]:
+        user_options = {"profile": slug}
+        started = time.monotonic()
+        print(f"[load] start user={user} profile={profile_name}")
+        cleanup_user(user)
+        status, payload = hub_api(token, "POST", hub_url, f"/hub/api/users/{user}")
+        if status not in {201, 409}:
+            raise RuntimeError(f"{user}: create user failed HTTP {status}: {payload}")
+        status, payload = hub_api(token, "POST", hub_url, f"/hub/api/users/{user}/server", user_options)
+        if status not in {201, 202}:
+            raise RuntimeError(f"{user}: spawn failed HTTP {status}: {payload}")
+        pod = wait_for_remote_server(
+            token,
+            hub_url,
+            namespace,
+            remote_namespace,
+            remote_kubeconfig,
+            user,
+            timeout,
+        )
+        pod_name = pod["metadata"]["name"]
+        image = pod["spec"]["containers"][0]["image"]
+        if check.expected_image and image != check.expected_image:
+            raise RuntimeError(f"{user}: expected image {check.expected_image}, got {image}")
+        exec_check(remote_namespace, pod_name, check.command, kubeconfig=remote_kubeconfig)
+        duration = time.monotonic() - started
+        print(f"[load] ok user={user} pod={pod_name} seconds={duration:.1f}")
+        return {"user": user, "pod": pod_name, "seconds": duration}
+
+    print(
+        f"[load] profile={profile_name} count={count} concurrency={max_workers} "
+        f"remote_namespace={remote_namespace} timeout={timeout}s"
+    )
+    results: list[dict[str, Any]] = []
+    try:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as executor:
+            future_map = {executor.submit(run_one, user): user for user in users}
+            for future in concurrent.futures.as_completed(future_map):
+                user = future_map[future]
+                try:
+                    results.append(future.result())
+                except Exception as exc:
+                    raise RuntimeError(f"load user {user} failed") from exc
+    finally:
+        if keep:
+            for user in users:
+                print(f"[load] kept user={user}")
+        else:
+            for user in users:
+                cleanup_user(user)
+
+    durations = [result["seconds"] for result in results]
+    print(
+        "load profile passed "
+        f"count={len(results)} p50={percentile(durations, 50):.1f}s "
+        f"p95={percentile(durations, 95):.1f}s max={max(durations):.1f}s"
+    )
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--hub-url", default=os.environ.get("HUB_URL", "https://hub.jetstream-cloud.org"))
@@ -586,6 +691,14 @@ def main() -> int:
         help="Remote namespace used by OutpostSpawner-backed profiles.",
     )
     parser.add_argument("--keep-users", action="store_true", help="Do not stop or delete synthetic users after tests.")
+    parser.add_argument("--load-count", type=int, default=0, help="Run a concurrent load test with this many users.")
+    parser.add_argument("--load-concurrency", type=int, default=10, help="Maximum concurrent users for --load-count.")
+    parser.add_argument(
+        "--load-profile",
+        choices=[check.display_name for check in PROFILE_CHECKS],
+        default="TRA230023 CPU Pilot",
+        help="Profile display name to load test. Defaults to the remote TRA230023 profile.",
+    )
     parser.add_argument(
         "--profiles",
         nargs="*",
@@ -597,11 +710,31 @@ def main() -> int:
     token = get_token(args.namespace, args.hub_secret, args.token_key)
     values = load_hub_values(args.namespace, args.hub_secret)
     profiles = get_profiles(values)
-    requested = args.profiles or [check.display_name for check in PROFILE_CHECKS]
+    if args.load_count:
+        requested = [args.load_profile]
+    else:
+        requested = args.profiles or [check.display_name for check in PROFILE_CHECKS]
 
     missing = [name for name in requested if name not in profiles]
     if missing:
         raise RuntimeError(f"missing live profiles: {missing}")
+
+    if args.load_count:
+        run_load_profile(
+            token,
+            args.hub_url,
+            args.namespace,
+            profiles,
+            args.load_profile,
+            args.user_prefix,
+            args.timeout,
+            args.keep_users,
+            args.load_count,
+            args.load_concurrency,
+            args.remote_kubeconfig,
+            args.remote_namespace,
+        )
+        return 0
 
     checks = [check for check in PROFILE_CHECKS if check.display_name in requested]
     print(f"hub={args.hub_url} namespace={args.namespace} profiles={len(checks)} timeout={args.timeout}s")
