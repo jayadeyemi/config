@@ -146,7 +146,8 @@ package validate
 #CommunityAccessValues: {
 	hub: config: Authenticator: {
 		admin_users: [...#Email]
-		allowed_users: [...#Email]
+		allowed_users?: [...#Email]
+		allow_all?: bool
 		...
 	}
 	...
