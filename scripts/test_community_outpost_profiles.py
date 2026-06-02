@@ -56,7 +56,10 @@ class CommunityOutpostProfileTests(unittest.TestCase):
         self.assertIn("outpost_name = JS2_OUTPOST_SERVER_NAME.get()", block)
         self.assertIn("return Spawner.name.fget(self)", block)
         self.assertIn("/users/progress/events/{self.user.escaped_name}", block)
-        self.assertNotIn("env[\"JUPYTERHUB_SERVER_NAME\"] = \"\"", block)
+        self.assertIn("env[\"JUPYTERHUB_SERVER_NAME\"] = \"\"", block)
+        self.assertIn("JUPYTERHUB_OAUTH_CALLBACK_URL", block)
+        self.assertIn("remote_callback_path", block)
+        self.assertIn("+ \"/oauth_callback\"", block)
         self.assertNotIn("_js2_name_override", block)
         self.assertNotIn("_js2_suppress_name_override", block)
 
