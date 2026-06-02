@@ -60,8 +60,43 @@ class CommunityOutpostProfileTests(unittest.TestCase):
         self.assertIn("JUPYTERHUB_OAUTH_CALLBACK_URL", block)
         self.assertIn("remote_callback_path", block)
         self.assertIn("+ \"/oauth_callback\"", block)
+        self.assertIn("_use_default_server_oauth_access_scopes", block)
+        self.assertIn("access:servers!server={user_name}/{remote_service_name}", block)
+        self.assertIn("access:servers!server={user_name}/", block)
+        self.assertIn("JUPYTERHUB_OAUTH_SCOPES", block)
+        self.assertIn("JUPYTERHUB_OAUTH_ACCESS_SCOPES", block)
         self.assertNotIn("_js2_name_override", block)
         self.assertNotIn("_js2_suppress_name_override", block)
+
+    def test_remote_oauth_scope_env_uses_default_server_scope(self) -> None:
+        block = self._extra_config_block("30-tra230023-hybrid-spawner")
+        start = block.index("def _use_default_server_oauth_access_scopes")
+        end = block.index("\nclass JS2HybridSpawner", start)
+        namespace: dict[str, object] = {}
+        exec("import json\n" + block[start:end], namespace)
+        rewrite_scopes = namespace["_use_default_server_oauth_access_scopes"]
+        env = {
+            "JUPYTERHUB_OAUTH_SCOPES": (
+                '["access:servers!server=julianp@access-ci.org/remote", '
+                '"access:servers!user=julianp@access-ci.org"]'
+            ),
+            "JUPYTERHUB_OAUTH_ACCESS_SCOPES": (
+                '["access:servers!server=julianp@access-ci.org/remote", '
+                '"access:servers!user=julianp@access-ci.org"]'
+            ),
+        }
+
+        rewrite_scopes(env, "julianp@access-ci.org", "remote")
+
+        self.assertEqual(
+            env["JUPYTERHUB_OAUTH_SCOPES"],
+            '["access:servers!server=julianp@access-ci.org/", '
+            '"access:servers!user=julianp@access-ci.org"]',
+        )
+        self.assertEqual(
+            env["JUPYTERHUB_OAUTH_ACCESS_SCOPES"],
+            env["JUPYTERHUB_OAUTH_SCOPES"],
+        )
 
     def test_outpost_resource_names_are_short(self) -> None:
         self.assertIn('c.OutpostSpawner.svc_name_template = "j-{username}--{servername}"', self.values)

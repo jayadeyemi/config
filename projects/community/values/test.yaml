@@ -49,6 +49,7 @@ hub:
       import base64
       import contextlib
       import contextvars
+      import json
       import os
 
       from jupyterhub.spawner import Spawner
@@ -94,6 +95,20 @@ hub:
       def _remote_profile_config(spawner):
           slug = _remote_profile_slug(spawner) or DEFAULT_REMOTE_PROFILE_SLUG
           return REMOTE_PROFILES[slug]
+
+      def _use_default_server_oauth_access_scopes(env, user_name, remote_service_name):
+          remote_server_scope = f"access:servers!server={user_name}/{remote_service_name}"
+          default_server_scope = f"access:servers!server={user_name}/"
+          for key in ("JUPYTERHUB_OAUTH_SCOPES", "JUPYTERHUB_OAUTH_ACCESS_SCOPES"):
+              try:
+                  scopes = json.loads(env[key])
+              except (KeyError, json.JSONDecodeError, TypeError):
+                  continue
+              if isinstance(scopes, list):
+                  env[key] = json.dumps([
+                      default_server_scope if scope == remote_server_scope else scope
+                      for scope in scopes
+                  ])
 
       class JS2HybridSpawner(OutpostSpawner, KubeSpawner):
           _js2_remote_outpost = False
@@ -157,6 +172,11 @@ hub:
                           env["JUPYTERHUB_OAUTH_CALLBACK_URL"][: -len(remote_callback_path)]
                           + "/oauth_callback"
                       )
+                  _use_default_server_oauth_access_scopes(
+                      env,
+                      self.user.name,
+                      self._remote_service_name(),
+                  )
                   env["JUPYTERHUB_SERVER_NAME"] = ""
                   return env
               return await OutpostSpawner.get_custom_env(self)
