@@ -46,11 +46,12 @@ kubectl --kubeconfig "$KUBECONFIG" -n outpost rollout status deploy/tra230023-ju
 
 ## Smoke
 
-Decrypt the SSH key to a temporary file for the local Kind Hub. Remove the file
-after the smoke finishes.
+Decrypt the SSH key to a temporary file for the local Kind Hub. The trap removes
+the file on success or failure.
 
 ```bash
-KEY=/tmp/tra230023-outpost-smoke-id_ed25519
+KEY=$(mktemp /tmp/tra230023-outpost-smoke-id_ed25519.XXXXXX)
+trap 'rm -f "$KEY"' EXIT
 SOPS_CONFIG=sops/.sops.yaml sops -d --extract '["stringData"]["id_ed25519"]' projects/community/secrets/tra230023-outpost-ssh.sops.yaml > "$KEY"
 chmod 600 "$KEY"
 USE_EXISTING_REMOTE_K3S=1 \
@@ -67,13 +68,13 @@ CEPHFS_MONITOR_ENDPOINTS=149.165.158.38:6789,149.165.158.22:6789,149.165.158.54:
 SMOKE_USER=remote-durable-$(date -u +%Y%m%d%H%M)-a \
 SMOKE_OTHER_USER=remote-durable-$(date -u +%Y%m%d%H%M)-b \
 scripts/remote-outpost-openstack-k3s-smoke.sh
-rm -f "$KEY"
 ```
 
 Run a denial probe with a disallowed image:
 
 ```bash
-KEY=/tmp/tra230023-outpost-smoke-id_ed25519
+KEY=$(mktemp /tmp/tra230023-outpost-smoke-id_ed25519.XXXXXX)
+trap 'rm -f "$KEY"' EXIT
 SOPS_CONFIG=sops/.sops.yaml sops -d --extract '["stringData"]["id_ed25519"]' projects/community/secrets/tra230023-outpost-ssh.sops.yaml > "$KEY"
 chmod 600 "$KEY"
 USE_EXISTING_REMOTE_K3S=1 \
@@ -87,5 +88,14 @@ EXPECT_SPAWN_FAILURE=1 \
 NOTEBOOK_IMAGE=quay.io/jupyter/base-notebook:latest \
 SMOKE_USER=remote-deny-$(date -u +%Y%m%d%H%M) \
 scripts/remote-outpost-openstack-k3s-smoke.sh
-rm -f "$KEY"
 ```
+
+
+## Network Boundary
+
+Before central Hub integration, verify that OpenStack security groups restrict
+NodePorts `30081` and `30022` to the central Hub source address or another
+approved private path. The durable Kubernetes values expose both services as
+NodePorts; Kubernetes does not restrict their source CIDR.
+
+Record the security-group evidence in the implementation plan before Part 8.
