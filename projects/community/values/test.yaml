@@ -58,10 +58,12 @@ hub:
 
       REMOTE_PROFILES = {
           "ai-unlocked-tutorial-jupyterlab": {
+              "display_name": "AI-Unlocked Tutorial: JupyterLab + OpenCode",
               "image": os.environ["TRA230023_AI_UNLOCKED_IMAGE"],
               "label": "ai-unlocked-tutorial-jupyterlab",
           },
           "ai-unlocked-tutorial-marimo": {
+              "display_name": "AI-Unlocked Tutorial: marimo Notebook",
               "image": os.environ["TRA230023_MARIMO_IMAGE"],
               "label": "ai-unlocked-tutorial-marimo",
           },
@@ -82,15 +84,28 @@ hub:
               return value[0] if value else ""
           return value
 
+      def _normalize_profile_formdata(formdata):
+          normalized = dict(formdata or {})
+          fancy_selected = _first_form_value(normalized.get("select-profile", ""))
+          if fancy_selected in REMOTE_PROFILES:
+              normalized["profile"] = [fancy_selected]
+          normalized.pop("select-profile", None)
+          return normalized
+
       def _normalize_profile_user_options(spawner):
           user_options = getattr(spawner, "user_options", {}) or {}
           selected = _first_form_value(user_options.get("profile", ""))
           fancy_selected = _first_form_value(user_options.get("select-profile", ""))
-          if not selected and fancy_selected:
+          if fancy_selected in REMOTE_PROFILES and fancy_selected != selected:
               user_options = dict(user_options)
               user_options["profile"] = fancy_selected
               spawner.user_options = user_options
           return user_options
+
+      def _image_digest(image):
+          if "@" not in image:
+              return ""
+          return image.rsplit("@", 1)[1]
 
       def _remote_profile_slug(spawner):
           slug = getattr(spawner, "_js2_remote_profile_slug", "")
@@ -136,6 +151,12 @@ hub:
               if outpost_name:
                   return outpost_name
               return Spawner.name.fget(self)
+
+          def _options_from_form(self, formdata):
+              return KubeSpawner._options_from_form(
+                  self,
+                  _normalize_profile_formdata(formdata),
+              )
 
           async def load_user_options(self):
               _normalize_profile_user_options(self)
@@ -193,7 +214,12 @@ hub:
                       self.user.name,
                       self._remote_service_name(),
                   )
+                  profile = _remote_profile_config(self)
                   env["JUPYTERHUB_SERVER_NAME"] = ""
+                  env["JS2_HUB_PROFILE_SLUG"] = _remote_profile_slug(self) or DEFAULT_REMOTE_PROFILE_SLUG
+                  env["JS2_HUB_PROFILE_DISPLAY_NAME"] = profile["display_name"]
+                  env["JS2_HUB_IMAGE"] = profile["image"]
+                  env["JS2_HUB_IMAGE_DIGEST"] = _image_digest(profile["image"])
                   return env
               return await OutpostSpawner.get_custom_env(self)
 
