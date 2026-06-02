@@ -25,6 +25,7 @@ servers into one fixed `TRA230023` K3s backend with static CephFS homes.
 | 4 | complete | Update K3s smoke script and docs for flavor policy |
 | 5 | complete | Add CephFS home validation requirements |
 | 6 | complete | Validate, commit, push, update MR !95, and comment on work item #21 |
+| 7 | complete | Make fresh CephFS home subPath ownership self-provisioning |
 
 ## Errors Encountered
 
@@ -56,3 +57,16 @@ canonical implementation plan before editing.
   evidence, cap follow-up, and LLM disclosure.
 - Production cap at `2` active remote notebooks remains a broker/profile config
   task because this MR has no production remote-spawn config surface yet.
+
+## Current follow-up
+
+- Implement KubeSpawner init-container ownership for fresh CephFS home subPaths.
+- Validate with fresh smoke users and no manual pre-create/chown step.
+- Expected ownership is `1000:100` mode `700` on `/home/jovyan`.
+
+## Follow-up validation
+
+- Fresh-user validation passed with users `remote-init-202606020714-a` and `remote-init-202606020714-b`.
+- `OpenStack K3s smoke PASSED`.
+- Postcheck verified both CephFS subPaths as `1000:100` mode `700`.
+- Cleanup left no local Kind clusters and no remote smoke pods/services.

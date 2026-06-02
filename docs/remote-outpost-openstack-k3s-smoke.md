@@ -15,8 +15,8 @@ The smoke:
 - spawns one named single-user server through Outpost;
 - verifies the user Pod runs only in the remote K3s cluster;
 - verifies remote K3s image storage is at least `200 GiB`;
-- optionally verifies CephFS CSI, a Bound static home PVC, home persistence,
-  two-user isolation, and no dynamic user PVCs;
+- optionally verifies CephFS CSI, a Bound static home PVC, home ownership,
+  home persistence, two-user isolation, and no dynamic user PVCs;
 - stops the server and removes the user Pod;
 - deletes all OpenStack resources it created by default.
 
@@ -150,6 +150,7 @@ When enabled, the smoke fails unless:
 - `cephfs.csi.ceph.com` exists;
 - `HOME_PVC_NAMESPACE/HOME_PVC_NAME` is `Bound`;
 - no other PVC exists in `HOME_PVC_NAMESPACE`;
+- `/home/jovyan` reports ownership `1000:100` and mode `700`;
 - `/home/jovyan` content survives a stop and restart;
 - a second user cannot read the first user's home marker.
 
@@ -176,8 +177,8 @@ Ceph monitor reachable from the remote backend over SSH.
   `AUTH_OUTPOST_REMOTE`, or `OUTPOST_PASSWORD` environment variables.
 - Stop deletes the remote user Pod.
 - When `REQUIRE_CEPHFS_HOME=1`, the smoke verifies CephFS CSI, a Bound static
-  home PVC, no dynamic user PVCs, `/home/jovyan` persistence after restart, and
-  two-user isolation.
+  home PVC, no dynamic user PVCs, `/home/jovyan` ownership, persistence after
+  restart, and two-user isolation.
 - Default cleanup removes the VM, floating IP, keypair, security group, and
   local Kind Hub cluster.
 

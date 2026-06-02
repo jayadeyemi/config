@@ -45,3 +45,11 @@
 - `m3.quad` is `4` vCPU and `15360` MiB RAM.
 - Volume quota can cover one `220 GiB` boot volume based on `1905/50000` GiB
   used and `29/500` volumes used.
+
+## 2026-06-02 fixed-backend validation follow-up
+
+- MR !102 fixed-backend validation passed only after smoke user home directories
+  were manually pre-created as `1000:100` mode `700`.
+- Fresh CephFS `subPath` directories were observed as `root:root` mode `755`.
+- Next implementation must make ownership self-provisioning inside the remote
+  notebook Pod lifecycle before a Community Hub remote profile is exposed.

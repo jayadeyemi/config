@@ -113,3 +113,21 @@ Remote update completed:
 - Commit statuses for `bbb6a4654c762487d574ded2cd1879531cc4a90b` were all
   `success`: `image_source_validation`, `community_hostname_hook_validation`,
   `cue_validation`, and `secret_detection`.
+
+## 2026-06-02T07:14:27Z
+
+- Started follow-up branch `feat/tra230023-home-init` from `origin/main`.
+- Added KubeSpawner init-container ownership plan to the smoke harness.
+- Updated smoke assertions to require `/home/jovyan` ownership `1000:100` and mode `700`.
+
+## 2026-06-02T07:24:12Z
+
+Validation passed:
+
+- `bash -n scripts/remote-outpost-openstack-k3s-smoke.sh` -> pass.
+- `plan_doc.py validate docs/central-hub-remote-openstack-implementation-plan.md` -> `valid: true`.
+- `git diff --check` -> pass.
+- Read-only OpenStack preflight -> `OpenStack K3s smoke preflight PASSED`.
+- Live existing-backend smoke with fresh users -> `OpenStack K3s smoke PASSED`.
+- Postcheck verified `remote-init-202606020714-a` and `remote-init-202606020714-b` as `1000:100 700`.
+- Cleanup verified no Kind clusters and only PVC `tra230023-jhub-user-homes` remained in `outpost`.
