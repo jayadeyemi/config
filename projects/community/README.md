@@ -373,6 +373,9 @@ GitLab repo spec `gl/jetstream-cloud/jetstream2/eot/hubs/imgs/main`, which uses
 a Quay-based Dockerfile under `binder/`. Override it with `--binder-provider`
 and `--binder-spec`.
 
+The test hub also has a test-only `TRA230023 CPU Pilot` profile. Validate it
+with `--remote-kubeconfig /home/exouser/.config/kube/tra230023-jhub-backend-01.kubeconfig --remote-namespace outpost`. The check verifies no local user pod is created, the remote pod runs `quay.io/jupyter/minimal-notebook:python-3.13.12`, and a command executes in the remote notebook.
+
 Historical OpenCode evidence on 2026-05-06:
 
 - Helm release `community-jhub-test` runs at revision `6`.

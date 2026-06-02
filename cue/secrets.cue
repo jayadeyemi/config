@@ -154,6 +154,27 @@ package validate
 	hub: services: binder: apiToken: #EncryptedSopsValue
 }
 
+#CommunityTra230023OutpostUsersSecret: #KubernetesSecret & {
+	metadata: {
+		name:      "tra230023-outpost-users"
+		namespace: "jhub-test"
+	}
+	type: "Opaque"
+	stringData: {
+		usernames: #EncryptedSopsValue
+		passwords: #EncryptedSopsValue
+	}
+}
+
+#CommunityTra230023OutpostSshSecret: #KubernetesSecret & {
+	metadata: {
+		name:      "tra230023-outpost-ssh"
+		namespace: "jhub-test"
+	}
+	type: "Opaque"
+	stringData: id_ed25519: #EncryptedSopsValue
+}
+
 #CommunityAccessSecret: #SopsMetadata & #HubRuntimeSecrets & {
 	hub: config: CILogonOAuthenticator: {
 		client_id:     #EncryptedSopsValue
