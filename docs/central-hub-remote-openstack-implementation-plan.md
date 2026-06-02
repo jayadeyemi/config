@@ -4,7 +4,7 @@ plan_id: central-hub-remote-openstack
 title: Central Hub Remote OpenStack Project Spawning
 status: active
 created_at_utc: 2026-05-21T02:04:43Z
-updated_at_utc: 2026-05-23T01:18:08Z
+updated_at_utc: 2026-06-02T02:12:00Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -22,7 +22,11 @@ targets:
 ## Summary
 
 Build a gated prototype that lets the Jetstream2 Community Hub spawn a
-CPU-only JupyterHub single-user server in a user-owned OpenStack project.
+CPU-only JupyterHub single-user server in an OpenStack project.
+
+2026-06-02 update: v1 uses one fixed backend. Route all pilot notebook spawns
+to `TRA230023`, do not check allocation membership, and keep per-user project
+selection as future work.
 
 The first backend uses a featured Jetstream2 Ubuntu Minimal image as the VM
 base. The project compute broker provisions Ubuntu Minimal VMs, bootstraps
@@ -48,7 +52,12 @@ logging, and cleanup of billable resources.
 
 ## Success Criteria
 
-- [ ] The Central Hub lists only OpenStack projects the authenticated user is allowed to use.
+- [ ] Future: The Central Hub lists only OpenStack projects the authenticated user is allowed to use.
+- [ ] V1 routes all remote notebook spawns to `TRA230023`.
+- [ ] V1 does not run allocation membership checks before spawn.
+- [ ] V1 uses `m3.medium` by default and rejects flavors below `2` vCPU or `8192` MiB RAM.
+- [ ] V1 binds static CephFS/Manila home storage in the remote K3s cluster.
+- [ ] V1 proves `/home/jovyan` persistence and two-user isolation through `subPath: {safe_username}`.
 - [x] The local two-Kind smoke proves a central Hub can spawn one notebook through a remote Outpost.
 - [x] The one-VM OpenStack K3s smoke proves a central Hub can spawn one notebook through a remote Outpost in a sacrificial OpenStack project.
 - [ ] The Central Hub can spawn one CPU-only notebook server into a sacrificial user OpenStack project.
@@ -74,13 +83,15 @@ logging, and cleanup of billable resources.
 
 - Production rollout.
 - GPU and MIG profiles.
-- Persistent user home storage.
+- New home-storage migration or fresh empty home directories.
 - Shared dataset mounts.
 - Automated OpenStack project creation.
 - Importing a Kairos image into Glance.
 - Broad public ingress into user projects.
 - Replacing existing Magnum-based per-project JupyterHub deployments.
 - Running live OpenStack mutations before threat-model review.
+- Allocation membership checks for the v1 `TRA230023` pilot.
+- Autoscaling the `TRA230023` K3s backend in v1.
 
 ## Constraints
 
@@ -98,6 +109,19 @@ logging, and cleanup of billable resources.
 - Treat any failed remote mutation as failed until read-back proves desired state.
 - Use the temporary SSH reverse tunnel only for the one-VM smoke. Do not treat
   it as the production Hub-to-Outpost network design.
+- Extend the existing GitLab work item #21 outline; do not replace it with a
+  parallel plan.
+- Route all v1 pilot notebook spawns to `TRA230023`.
+- Use `m3.medium` as the default notebook backend flavor.
+- Allow `m3.quad` only as the minimum fallback notebook backend flavor.
+- Reject backend flavors below `2` vCPU or `8192` MiB RAM.
+- Provide at least `200 GiB` container image storage on K3s nodes.
+- Keep max active remote notebooks at `2` until live capacity evidence changes
+  the cap.
+- Install CephFS CSI and bind a static Manila/CephFS PV/PVC before enabling
+  remote spawning.
+- Mount `/home/jovyan` with `subPath: {safe_username}` and create no dynamic
+  user PVCs.
 
 ## Parts
 
@@ -133,7 +157,7 @@ Steps:
 - [x] Update GitLab issue #21 with Part 1 evidence.
 
 Validation/Evidence:
-- `python3 /home/exouser/.codex/skills/implementation-plan/scripts/plan_doc.py validate docs/central-hub-remote-openstack-implementation-plan.md` passed with `valid: true`.
+- `python3 /home/exouser/.agents/skills/implementation-plan/scripts/plan_doc.py validate docs/central-hub-remote-openstack-implementation-plan.md` passed with `valid: true`.
 - `git diff --check` passed.
 - Required-section `rg` found all required plan sections.
 - Secret-marker `rg` returned no matches after removing the self-matching example command.
@@ -260,8 +284,8 @@ Validation/Evidence:
 
 ### Part 2: Authorization Design And Tests
 
-Goal: Ensure the Hub user can select only OpenStack projects that the user is
-authorized to use.
+Goal: Keep per-user OpenStack project authorization documented while it is
+explicitly deferred for the v1 `TRA230023` pilot.
 
 Status: complete
 
@@ -270,10 +294,14 @@ Red Test:
   any OpenStack mutation.
 
 Green Test:
-- An authorized test user sees only allowed project IDs.
+- V1 spawn code uses only the fixed `TRA230023` backend and performs no
+  allocation membership check.
+- Future project-selection code lets an authorized test user see only allowed
+  project IDs.
 
 Steps:
-- [ ] Implement `Hub user -> Keystone project membership` check.
+- [ ] V1: keep `Hub user -> Keystone project membership` out of the spawn path.
+- [ ] Future: implement `Hub user -> Keystone project membership` check.
 - [ ] Prefer direct OIDC plus Keystone validation from hubs/config#4.
 - [ ] Use a signed explicit allowlist only as a temporary spike fallback.
 - [ ] Keep authorization cache TTL at or below `15m`.
@@ -898,6 +926,47 @@ Validation/Evidence:
 - Cleanup read-back found zero matching CCR/TRA servers, ports, and security
   groups for prefix `js2-freenet-fdev-web-20260523010135`.
 
+### Part 6G: TRA230023 Fixed K3s Backend And CephFS Gate
+
+Goal: Convert the work item #21 outline into the narrowed v1 backend: one fixed
+`TRA230023` K3s cluster with static CephFS home directories.
+
+Status: active
+
+Red Test:
+- A remote notebook can start on an undersized flavor, without CephFS CSI, or
+  with a fresh non-persistent home directory.
+
+Green Test:
+- Remote spawning is disabled until `TRA230023` K3s uses an allowed flavor,
+  has enough image storage, has a Bound static CephFS PVC, persists
+  `/home/jovyan` after restart, and isolates two users through
+  `subPath: {safe_username}`.
+
+Steps:
+- [x] Record the operator decision to use `TRA230023` for all v1 remote spawns.
+- [x] Record that allocation membership checks are out of scope for v1.
+- [x] Update ADR 0004 so brokerless daemon work is no longer the next v1 slice.
+- [x] Update the OpenStack K3s smoke default flavor to `m3.medium`.
+- [x] Add a smoke-script flavor floor of `2` vCPU and `8192` MiB RAM.
+- [ ] Add a remote K3s node image-storage check for `>=200 GiB`.
+- [ ] Add a remote CephFS CSI presence check.
+- [ ] Add a static home PV/PVC Bound check.
+- [ ] Add a `/home/jovyan` persistence-after-restart check.
+- [ ] Add a two-user isolation check.
+- [ ] Add a no-dynamic-user-PVC check.
+- [ ] Keep max active remote notebooks at `2` for the first live pilot.
+- [ ] Update GitLab work item #21 with this extension to the existing outline.
+
+Validation/Evidence:
+- `python3 /home/exouser/.agents/skills/implementation-plan/scripts/plan_doc.py validate docs/central-hub-remote-openstack-implementation-plan.md` returned `valid: true`.
+- `git diff --check` passed.
+- `bash -n scripts/remote-outpost-openstack-k3s-smoke.sh` passed.
+- Static flavor-policy scan found the smoke default is `m3.medium` and the
+  script enforces `MIN_FLAVOR_VCPUS=2` and `MIN_FLAVOR_RAM_MB=8192`.
+- `m3.small` remains only in historical evidence entries, not as the notebook
+  smoke default.
+
 ### Part 7: Outpost Deployment
 
 Goal: Start the remote JupyterHub single-user Pod through Outpost and KubeSpawner.
@@ -927,7 +996,7 @@ Validation/Evidence:
 
 ### Part 8: Central Hub Integration
 
-Goal: Let a test Hub user select a project-backed remote CPU profile.
+Goal: Let a test Hub user launch a fixed `TRA230023` remote CPU profile.
 
 Status: pending
 
@@ -939,13 +1008,12 @@ Green Test:
 
 Steps:
 - [ ] Add a test-only OutpostSpawner profile to the Community Hub.
-- [ ] Add spawn-form field for `project_id`.
-- [ ] Add spawn-form field for `backend`.
+- [ ] Do not show a v1 `project_id` selector.
+- [ ] Set backend to fixed `TRA230023`.
 - [ ] Add spawn-form field for `profile`.
 - [ ] Add spawn-form field for `lifetime_hours`.
-- [ ] Query the broker for project options.
-- [ ] Query the broker for capacity options.
-- [ ] Pass selected project, backend, and profile to broker.
+- [ ] Query the broker for `TRA230023` capacity options.
+- [ ] Pass fixed project `TRA230023`, backend, and profile to broker.
 - [ ] Create the Hub proxy route only after Outpost reports a ready notebook service.
 - [ ] Show actionable spawn failure messages without secret data.
 
@@ -1148,12 +1216,14 @@ Validation/Evidence:
 - 2026-05-23T01:00:44Z | Passed read-only Freenet `fdev website` OpenStack preflight in `CCR190024` and `TRA230023`. | status=active | evidence=image `a29b47ac-6a01-4506-8751-367f6360f2f0`; flavor `m3.quad`; CCR network `08d3f87b-0f7d-424f-92b3-f13fb61b06ae`; TRA network `b1bca63f-e34b-47e5-bf96-565515f38326`
 - 2026-05-23T01:18:08Z | Ran the live Freenet `fdev website` smoke. CCR published the website contract, but TRA could not retrieve it after 24 attempts; cleanup read-back found zero owned CCR/TRA servers, ports, and security groups. | status=blocked | evidence=contract `9dYmLvEyuKP3vGHbk4kUtc5nxvcpDU4NPvUJT7Ju92hC`; `Contract not found`; `GET relay: all peers exhausted`; `RING_TRANSPORT_DESYNC`; cleanup read-back `0`
 
+- 2026-06-02T02:18:00Z | Integrated the operator `TRA230023` v1 decision into the existing work item #21 outline and canonical plan. | status=active | evidence=ADR 0004 superseded; K3s smoke default `m3.medium`; flavor floor `2` vCPU and `8192` MiB RAM; CephFS home gate added; allocation membership checks deferred for v1; `plan_doc.py validate` valid true; `git diff --check`; `bash -n`
+
 ## Validation
 
 Required local checks for this plan:
 
 ```bash
-python3 /home/exouser/.codex/skills/implementation-plan/scripts/plan_doc.py validate docs/central-hub-remote-openstack-implementation-plan.md
+python3 /home/exouser/.agents/skills/implementation-plan/scripts/plan_doc.py validate docs/central-hub-remote-openstack-implementation-plan.md
 git diff --check
 rg -n "gitlab_issue|## Summary|## Problem|## Success Criteria|## Out Of Scope|## Constraints|## Parts|## Step Log|## Validation|## Risks|## Publish Targets|## Handoff" docs/central-hub-remote-openstack-implementation-plan.md
 ```

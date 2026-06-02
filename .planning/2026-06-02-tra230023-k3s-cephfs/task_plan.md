@@ -1,0 +1,46 @@
+# TRA230023 K3s CephFS Plan
+
+## Goal
+
+Update the Central Hub remote OpenStack work so v1 launches all pilot notebook
+servers into one fixed `TRA230023` K3s backend with static CephFS homes.
+
+## Constraints
+
+- Use existing MR branch `docs/central-hub-remote-openstack-plan`.
+- Keep canonical implementation plan at `docs/central-hub-remote-openstack-implementation-plan.md`.
+- Keep repo-local planning state in this `.planning/` directory.
+- Do not add allocation membership checks in v1.
+- Do not use `m3.tiny` or `m3.small` for notebook smoke.
+- Preserve `/home/jovyan` persistence and per-user isolation through static CephFS PVC plus `subPath: {safe_username}`.
+- No autoscale in v1.
+
+## Phases
+
+| Phase | Status | Goal |
+| --- | --- | --- |
+| 1 | complete | Initialize planning files and record current MR/worktree state |
+| 2 | complete | Update canonical implementation plan for shared `TRA230023` K3s backend |
+| 3 | complete | Supersede ADR 0004 with new TRA230023 direction |
+| 4 | complete | Update K3s smoke script and docs for flavor policy |
+| 5 | complete | Add CephFS home validation requirements |
+| 6 | in_progress | Validate, commit, push, update MR !95, and comment on work item #21 |
+
+## Errors Encountered
+
+| Error | Attempt | Resolution |
+| --- | --- | --- |
+| Sandbox loopback failed with `bwrap: loopback: Failed RTM_NEWADDR: Operation not permitted` | Initial read-only `git`, `find`, and `date` checks | Re-ran read-only checks with approved escalation |
+
+## Decisions
+
+- Use `m3.medium` as default remote notebook node flavor.
+- Use `m3.quad` as minimum fallback flavor.
+- Reject flavors below `2 vCPU / 8192 MiB`.
+- Keep max active remote notebooks at `2` for v1 until live capacity data changes it.
+- Keep remote spawning disabled until CephFS CSI, static PV/PVC, persistence, and two-user isolation pass in `TRA230023`.
+
+## Handoff
+
+Next agent should read this file, `findings.md`, `progress.md`, and the
+canonical implementation plan before editing.

@@ -6,7 +6,9 @@ PREFLIGHT_ONLY="${PREFLIGHT_ONLY:-0}"
 RESOURCE_PREFIX="${RESOURCE_PREFIX:-js2-outpost-smoke}"
 SMOKE_ID="${SMOKE_ID:-$(date -u +%Y%m%d%H%M%S)}"
 OPENSTACK_IMAGE_ID="${OPENSTACK_IMAGE_ID:-}"
-OPENSTACK_FLAVOR="${OPENSTACK_FLAVOR:-m3.small}"
+OPENSTACK_FLAVOR="${OPENSTACK_FLAVOR:-m3.medium}"
+MIN_FLAVOR_VCPUS="${MIN_FLAVOR_VCPUS:-2}"
+MIN_FLAVOR_RAM_MB="${MIN_FLAVOR_RAM_MB:-8192}"
 OPENSTACK_NETWORK_ID="${OPENSTACK_NETWORK_ID:-}"
 OPENSTACK_PUBLIC_NETWORK="${OPENSTACK_PUBLIC_NETWORK:-public}"
 OPENSTACK_SOURCE_CIDR="${OPENSTACK_SOURCE_CIDR:-}"
@@ -69,7 +71,9 @@ Safety:
 Environment:
   PREFLIGHT_ONLY=1                   Read-only OpenStack validation, no mutation
   OPENSTACK_IMAGE_ID                 Required pinned Ubuntu Minimal image UUID
-  OPENSTACK_FLAVOR                   Default: m3.small
+  OPENSTACK_FLAVOR                   Default: m3.medium
+  MIN_FLAVOR_VCPUS                   Default: 2
+  MIN_FLAVOR_RAM_MB                  Default: 8192
   OPENSTACK_NETWORK_ID               Required private network ID
   OPENSTACK_PUBLIC_NETWORK           Default: public
   OPENSTACK_SOURCE_CIDR              Default: detected public IP /32
@@ -78,12 +82,11 @@ Environment:
   KEEP_HUB_CLUSTER=1                 Keep local Kind Hub cluster
   RECREATE_HUB_CLUSTER=1             Delete same-name Kind Hub before run
 
-Example with repo SOPS env:
-  sops exec-env secrets/openstack/app-cred-nairr250532-openrc.env \
-    'env OPENSTACK_SMOKE_CONFIRM=live-openstack-k3s \
-      OPENSTACK_IMAGE_ID=a29b47ac-6a01-4506-8751-367f6360f2f0 \
-      OPENSTACK_NETWORK_ID=85dfa932-0e9f-44e7-a45d-10799dceb3ad \
-      scripts/remote-outpost-openstack-k3s-smoke.sh'
+Example after loading a TRA230023 OpenRC environment:
+  env OPENSTACK_SMOKE_CONFIRM=live-openstack-k3s \
+    OPENSTACK_IMAGE_ID=a29b47ac-6a01-4506-8751-367f6360f2f0 \
+    OPENSTACK_NETWORK_ID=b1bca63f-e34b-47e5-bf96-565515f38326 \
+    scripts/remote-outpost-openstack-k3s-smoke.sh
 USAGE
 }
 
@@ -374,6 +377,12 @@ flavor_vcpus=$(jq -r '.vcpus // .VCPUs // ."VCPUs"' <<<"$flavor_json")
 flavor_ram=$(jq -r '.ram // .RAM' <<<"$flavor_json")
 [[ "$flavor_vcpus" =~ ^[0-9]+$ ]] || die "could not read flavor vCPU count"
 [[ "$flavor_ram" =~ ^[0-9]+$ ]] || die "could not read flavor RAM"
+if (( flavor_vcpus < MIN_FLAVOR_VCPUS )); then
+  die "flavor ${OPENSTACK_FLAVOR} has ${flavor_vcpus} vCPU; need at least ${MIN_FLAVOR_VCPUS}"
+fi
+if (( flavor_ram < MIN_FLAVOR_RAM_MB )); then
+  die "flavor ${OPENSTACK_FLAVOR} has ${flavor_ram} MiB RAM; need at least ${MIN_FLAVOR_RAM_MB} MiB"
+fi
 
 limits_json=$(openstack limits show --absolute -f json)
 max_instances=$(json_value_by_name max_total_instances <<<"$limits_json")

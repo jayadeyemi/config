@@ -1,10 +1,10 @@
 # Decision 0004: Next Remote OpenStack Control Path
 
 ## Status
-Accepted for Prototype (2026-05-22)
+Superseded (2026-06-02)
 
 ## Context
-Two prototype paths now have live evidence.
+Two prototype paths have live evidence.
 
 The central broker plus Iroh/pai-sho path reached the most complete notebook
 behavior. It bootstrapped private Kairos/K3s infrastructure, reached K3s through
@@ -18,68 +18,58 @@ proof. It denied unsigned, tampered, expired, replayed, project-mismatched, and
 private Ubuntu Minimal VM in `TRA230023`, verified ownership tags, attached no
 floating IP, deleted the server and port, and verified cleanup.
 
-The paths answer different questions:
-
-- central broker plus pai-sho answers notebook traffic and Hub UX questions;
-- brokerless user-side agent answers credential ownership and distributed
-  control questions.
+The operator then narrowed v1 scope: launch all pilot notebook servers in
+`TRA230023` for now, without allocation membership checks.
 
 ## Decision
-Build the next prototype slice on the brokerless user-side agent path.
+Do not continue the brokerless daemon path as the next v1 slice.
 
-The next slice is a local daemon skeleton with contract tests. It must not run
-live OpenStack. It must not add K3s, Kairos, JupyterHub, Outpost, Iroh, pai-sho,
-or Freenet.
+Use the Central Hub plus JupyterHub Outpost path for the pilot. Route all pilot
+notebook spawns to one fixed `TRA230023` K3s backend. Do not perform allocation
+membership checks in v1.
 
-The daemon skeleton must:
+The `TRA230023` backend must:
 
-- listen only on `127.0.0.1`;
-- accept signed desired-state envelopes;
-- validate signature, expiry, replay, project, backend, action, TTL, and
-  no-floating-IP policy;
-- persist desired and observed state to a local state file;
-- expose redacted status and audit events;
-- run cleanup reconciliation against a fake OpenStack adapter;
-- preserve the live OpenStack harness as a separate smoke, not as daemon test
-  setup.
-
-Keep the central broker plus pai-sho path as the notebook-routing reference.
-Use it again when the brokerless agent has a daemon, durable state, and a clear
-status channel.
+- use direct K3s with JupyterHub Outpost;
+- use `m3.medium` as the default node flavor;
+- allow `m3.quad` only as the minimum fallback;
+- reject flavors below `2` vCPU or `8192` MiB RAM;
+- use fixed capacity and a max active remote notebook cap of `2`;
+- provide at least `200 GiB` container image storage on K3s nodes;
+- install CephFS CSI and bind a static Manila/CephFS home PVC;
+- mount `/home/jovyan` through `subPath: {safe_username}`;
+- create no dynamic user PVCs;
+- keep OpenStack credentials, kubeconfigs, broker tokens, and Outpost keys out
+  of user Pods.
 
 ## Rationale
-The central broker path already proved browser notebook behavior. More notebook
-traffic tests will not reduce the largest remaining brokerless risk.
+The fixed `TRA230023` pilot removes project selection and membership checks from
+v1. This reduces auth complexity and lets the team test the core notebook path,
+K3s capacity, image pull storage, CephFS home persistence, user isolation,
+cleanup, and repeatability.
 
-The brokerless path has a better OpenStack credential boundary, but it still has
-no service shape, no durable local state, no retry model, and no cleanup
-reconciler. Those gaps must close before brokerless work adds a transport,
-remote notebook routing, or live multi-node cluster behavior.
-
-A local daemon skeleton is the smallest next step that tests the agent boundary
-without adding new cloud cost or network risk.
+The central Outpost path already has notebook-routing evidence. Brokerless
+desired-state transport stays useful research, but it is not the next delivery
+slice for this pilot.
 
 ## Implementation Notes
-- Reuse the desired-state and result fields from ADR 0003.
-- Reuse Ed25519 signing from `scripts/brokerless-openstack-agent-smoke.py` for
-  local contract tests.
-- Use a fake OpenStack adapter in tests.
-- Store local state as JSON.
-- Keep state files under a temporary directory during tests.
-- Deny all mutation when validation fails.
-- Redact credentials, signatures, private keys, Keystone tokens, kubeconfigs,
-  tunnel tickets, and replayable signed envelopes from logs and status.
-- Keep the daemon skeleton separate from GitOps deployment manifests.
+- Keep brokerless agent artifacts as research evidence.
+- Update `scripts/remote-outpost-openstack-k3s-smoke.sh` to use `m3.medium` by
+  default and reject undersized flavors.
+- Treat CephFS home validation as a rollout gate.
+- Keep remote spawning disabled until one-user persistence, two-user isolation,
+  and cleanup repeatability pass in `TRA230023`.
+- Extend the existing work item #21 outline instead of replacing it.
 
 ## Consequences
-- The next code slice moves from smoke harness to service boundary.
-- The next slice can run without OpenStack credentials.
-- Freenet remains out of scope until local daemon semantics pass.
-- Notebook behavior remains on the central broker plus pai-sho reference path.
-- A later decision must choose a desired-state transport after local daemon
-  tests pass.
+- v1 is easier to test and explain.
+- v1 spends only `TRA230023` quota.
+- v1 does not prove per-user allocation authorization.
+- Autoscale remains out of scope until fixed-capacity pilot data exists.
+- Brokerless desired-state transport work becomes future research.
 
 ## Related
+- `docs/central-hub-remote-openstack-implementation-plan.md`
 - `docs/remote-openstack-control-path-comparison.md`
 - `docs/decisions/0002-central-hub-remote-openstack-introduction-path.md`
 - `docs/decisions/0003-brokerless-user-agent-architecture.md`
