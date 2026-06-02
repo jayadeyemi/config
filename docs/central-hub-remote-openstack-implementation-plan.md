@@ -4,7 +4,7 @@ plan_id: central-hub-remote-openstack
 title: Central Hub Remote OpenStack Project Spawning
 status: active
 created_at_utc: 2026-05-21T02:04:43Z
-updated_at_utc: 2026-06-02T04:45:09Z
+updated_at_utc: 2026-06-02T07:24:12Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -56,8 +56,8 @@ logging, and cleanup of billable resources.
 - [ ] V1 routes all remote notebook spawns to `TRA230023`.
 - [ ] V1 does not run allocation membership checks before spawn.
 - [ ] V1 uses `m3.medium` by default and rejects flavors below `2` vCPU or `8192` MiB RAM.
-- [ ] V1 binds static CephFS/Manila home storage in the remote K3s cluster.
-- [ ] V1 proves `/home/jovyan` persistence and two-user isolation through `subPath: {safe_username}`.
+- [x] V1 binds static CephFS/Manila home storage in the remote K3s cluster.
+- [x] V1 proves `/home/jovyan` persistence and two-user isolation through `subPath: {safe_username}`.
 - [x] The local two-Kind smoke proves a central Hub can spawn one notebook through a remote Outpost.
 - [x] The one-VM OpenStack K3s smoke proves a central Hub can spawn one notebook through a remote Outpost in a sacrificial OpenStack project.
 - [ ] The Central Hub can spawn one CPU-only notebook server into a sacrificial user OpenStack project.
@@ -1002,8 +1002,9 @@ Steps:
 - [x] Add remote CephFS CSI values, PV, and PVC manifests.
 - [x] Add existing remote K3s mode to the OpenStack K3s smoke.
 - [x] Add Ceph monitor reachability gate to the smoke.
-- [ ] Apply CephFS CSI, Secret, PV, and PVC to the fixed remote K3s backend.
-- [ ] Run the CephFS-required smoke against the fixed remote K3s backend.
+- [x] Apply CephFS CSI, Secret, PV, and PVC to the fixed remote K3s backend.
+- [x] Run the CephFS-required smoke against the fixed remote K3s backend.
+- [x] Add self-provisioning ownership for fresh CephFS home subPaths.
 
 Validation/Evidence:
 - `TRA230023` Manila quota before create showed `gigabytes in_use=0 limit=1000`
@@ -1013,10 +1014,21 @@ Validation/Evidence:
   `available`, and share type `cephfsnativetype`.
 - CephX access rule `c14a1fbf-9b81-49bc-a2fd-a743cb90a6d9` is `active` with
   RW access.
-- Secret material is tracked only in SOPS-encrypted
-  `projects/community/storage/ceph/remote-tra230023/ceph-home-rw-secret.yaml`.
-- Fixed backend apply and full smoke remain pending until the remote K3s
-  kubeconfig and SSH target are available.
+- The SOPS-encrypted
+  `projects/community/storage/ceph/remote-tra230023/ceph-home-rw-secret.yaml`
+  tracks secret material.
+- MR !102 applied the CephFS CSI, Secret, PV, and PVC to fixed backend
+  `tra230023-jhub-backend-01`.
+- The fixed backend smoke passed with `REQUIRE_CEPHFS_HOME=1` against
+  `149.165.174.55`; it verified remote-only single-user Pods, image
+  `quay.io/jupyter/minimal-notebook:python-3.13.12`, CephFS persistence after
+  restart, and two-user isolation.
+- Follow-up validation found fresh CephFS `subPath` directories came up as
+  `root:root` mode `755`; the smoke now uses a KubeSpawner init container to
+  set `/home/jovyan` ownership to `1000:100` mode `700` before notebook start.
+- Fresh-user validation passed with `SMOKE_USER=remote-init-202606020714-a`
+  and `SMOKE_OTHER_USER=remote-init-202606020714-b`; postcheck verified both
+  CephFS subPaths persisted as `1000:100 700`.
 
 ### Part 7: Outpost Deployment
 
@@ -1276,6 +1288,10 @@ Validation/Evidence:
 - 2026-06-02T04:03:49Z | Updated MR !95 and work item #21 after the TRA storage-gate commit and verified read-back plus commit statuses. | status=complete | evidence=MR !95 SHA `bbb6a4654c762487d574ded2cd1879531cc4a90b`; reviewer `julianpistorius`; work item note `3408992864`; statuses `image_source_validation`, `community_hostname_hook_validation`, `cue_validation`, `secret_detection` success
 
 - 2026-06-02T04:45:09Z | Created the dedicated TRA230023 Manila home share and added remote storage manifests plus existing-backend smoke mode. | status=active | evidence=share `42b8c1e9-2da1-48d0-b036-72c191ecea33`; access rule `c14a1fbf-9b81-49bc-a2fd-a743cb90a6d9`; size `1000Gi`; SOPS Secret; `bash -n`
+
+- 2026-06-02T07:14:27Z | Added the fresh CephFS home ownership follow-up after fixed-backend validation. | status=active | evidence=MR !102 note `3409267245`; work item #21 note `3409267232`; clean `subPath` dirs observed as `root:root 755`; target fix is KubeSpawner init container ownership `1000:100 700`
+
+- 2026-06-02T07:24:12Z | Passed the fresh-user TRA230023 CephFS ownership smoke. | status=complete | evidence=`OpenStack K3s smoke PASSED`; fresh users `remote-init-202606020714-a` and `remote-init-202606020714-b`; postcheck `1000:100 700`; no Kind clusters; `outpost` retained only PVC `tra230023-jhub-user-homes`
 
 ## Validation
 

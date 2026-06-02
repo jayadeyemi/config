@@ -304,6 +304,17 @@ stop_hub_server() {
   die "remote single-user Pod still exists after stop for ${user}/${server_name}"
 }
 
+require_remote_home_ownership() {
+  local pod_name="$1"
+  local owner_mode
+
+  owner_mode=$(kubectl --kubeconfig "$REMOTE_KUBECONFIG" -n "$OUTPOST_NAMESPACE" exec "$pod_name" -c notebook -- \
+    sh -lc 'stat -c "%u:%g %a" /home/jovyan')
+  if [[ "$owner_mode" != "1000:100 700" ]]; then
+    die "remote notebook home has unexpected ownership/mode: expected='1000:100 700' actual='${owner_mode}'"
+  fi
+}
+
 require_remote_image_storage() {
   local storage_gib
   storage_gib=$(ssh_remote "df -BG --output=size /var/lib/rancher/k3s | awk 'NR==2 {gsub(/G/, \"\", \$1); print \$1}'")
@@ -812,6 +823,25 @@ outpostConfig: |
           "mountPath": "/home/jovyan",
           "subPath": "{safe_username}",
       }]
+      c.KubeSpawner.init_containers = [{
+          "name": "home-permissions",
+          "image": os.environ["NOTEBOOK_IMAGE"],
+          "imagePullPolicy": "IfNotPresent",
+          "command": [
+              "sh",
+              "-lc",
+              "chown -R 1000:100 /home/jovyan && chmod 700 /home/jovyan",
+          ],
+          "securityContext": {
+              "runAsUser": 0,
+              "runAsGroup": 0,
+          },
+          "volumeMounts": [{
+              "name": "home",
+              "mountPath": "/home/jovyan",
+              "subPath": "{safe_username}",
+          }],
+      }]
   c.KubeSpawner.extra_labels = {
       "js2.jetstream-cloud.org/remote-outpost-smoke": "true",
       "js2.jetstream-cloud.org/smoke-id": "${SMOKE_ID}",
@@ -1080,6 +1110,7 @@ if [[ "$REQUIRE_CEPHFS_HOME" == "1" ]]; then
   marker=".js2-home-persistence-${SMOKE_ID}"
   isolation_marker=".js2-isolation-${SMOKE_ID}"
 
+  require_remote_home_ownership "$remote_pod_name"
   kubectl --kubeconfig "$REMOTE_KUBECONFIG" -n "$OUTPOST_NAMESPACE" exec "$remote_pod_name" -c notebook -- \
     sh -lc "echo persistence-ok > /home/jovyan/${marker}"
 
@@ -1088,6 +1119,7 @@ if [[ "$REQUIRE_CEPHFS_HOME" == "1" ]]; then
   remote_pod_name=$(remote_user_pod_name "$SMOKE_USER" "$SMOKE_SERVER_NAME")
   [[ -n "$remote_pod_name" ]] || die "remote single-user Pod not found after restart"
   kubectl --kubeconfig "$REMOTE_KUBECONFIG" -n "$OUTPOST_NAMESPACE" wait --for=condition=Ready "pod/${remote_pod_name}" --timeout=300s
+  require_remote_home_ownership "$remote_pod_name"
   kubectl --kubeconfig "$REMOTE_KUBECONFIG" -n "$OUTPOST_NAMESPACE" exec "$remote_pod_name" -c notebook -- \
     sh -lc "test -f /home/jovyan/${marker}"
 
@@ -1096,6 +1128,7 @@ if [[ "$REQUIRE_CEPHFS_HOME" == "1" ]]; then
   other_pod_name=$(remote_user_pod_name "$SMOKE_OTHER_USER" "$SMOKE_SERVER_NAME")
   [[ -n "$other_pod_name" ]] || die "second remote single-user Pod not found"
   kubectl --kubeconfig "$REMOTE_KUBECONFIG" -n "$OUTPOST_NAMESPACE" wait --for=condition=Ready "pod/${other_pod_name}" --timeout=300s
+  require_remote_home_ownership "$other_pod_name"
   kubectl --kubeconfig "$REMOTE_KUBECONFIG" -n "$OUTPOST_NAMESPACE" exec "$other_pod_name" -c notebook -- \
     sh -lc "echo isolation-ok > /home/jovyan/${isolation_marker}"
   if kubectl --kubeconfig "$REMOTE_KUBECONFIG" -n "$OUTPOST_NAMESPACE" exec "$remote_pod_name" -c notebook -- \
