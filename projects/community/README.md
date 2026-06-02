@@ -40,8 +40,20 @@ from normal values.
   runtime values; allow/admin users live in `values/prod-access.yaml`
 - `secrets/binderhub-hub-service-token-prod.values.sops.yaml`: encrypted Helm
   values overlay for the prod `binder` JupyterHub service token
+- `secrets/community-hub.kubeconfig.sops.yaml`: encrypted Magnum kubeconfig for
+  the live `community-hub` cluster
 - `storage/hub-test-hub-db-pv.yaml`: static Cinder PV for `hub-test` Hub DB
 - `storage/ceph/`: CephFS/Manila shared-home docs and templates
+
+Use the encrypted kubeconfig for live Community Hub operations:
+
+```bash
+tmpdir="$(mktemp -d)"
+trap "rm -rf \"$tmpdir\"" EXIT
+sops -d projects/community/secrets/community-hub.kubeconfig.sops.yaml > "$tmpdir/community-hub.kubeconfig"
+chmod 600 "$tmpdir/community-hub.kubeconfig"
+KUBECONFIG="$tmpdir/community-hub.kubeconfig" kubectl get ns jhub-test jhub-prod
+```
 
 Render examples:
 
