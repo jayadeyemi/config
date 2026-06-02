@@ -1053,24 +1053,27 @@ Steps:
 - [x] Extend the smoke harness to test a durable existing Outpost release.
 - [x] Deploy JupyterHub Outpost into the remote cluster.
 - [x] Start one CPU notebook Pod through the durable Outpost.
-- [x] Verify the notebook Pod does not receive OpenStack credentials.
-- [x] Verify the notebook Pod does not receive EdgeVPN token.
-- [x] Verify the notebook Pod does not receive kubeconfig.
-- [x] Verify the notebook Pod does not receive broker token.
-- [x] Verify the notebook Pod does not receive Outpost service key.
-- [x] Verify disallowed image override creates no remote Pod.
+- [x] Verify the notebook Pod environment does not receive OpenStack credentials, EdgeVPN token, kubeconfig, broker token, or Outpost service key references.
+- [x] Verify the notebook Pod spec does not reference forbidden control-plane env, Secret, ConfigMap, or mount names.
+- [x] Verify the notebook container does not receive a Kubernetes service-account token mount.
+- [x] Verify disallowed image override reaches a terminal failed spawn and creates no remote Pod.
 
 Validation/Evidence:
 - `projects/community/outpost/remote-tra230023/values.yaml` pins the durable Outpost release inputs and allowed image set.
-- `scripts/remote-outpost-openstack-k3s-smoke.sh` now supports `USE_EXISTING_OUTPOST=1` and `EXPECT_SPAWN_FAILURE=1`.
+- `scripts/remote-outpost-openstack-k3s-smoke.sh` now supports `USE_EXISTING_OUTPOST=1`, `EXPECT_SPAWN_FAILURE=1`, terminal denied-spawn evidence, and Pod spec/runtime control-plane reference checks.
 - Durable Outpost Helm release `tra230023-jupyterhub-outpost` deployed in `outpost` and reached revision `2`.
 - Initial durable smoke correctly failed with Outpost HTTP `419` because `allow_override` denied OutpostSpawner-managed routing keys; the allowlist now includes those routing keys while still restricting image override values.
 - Durable minimal-notebook smoke passed with users `remote-durable-202606020841-a` and `remote-durable-202606020841-b`.
 - Durable DevOps smoke passed with users `remote-durable-devops-202606020845-a` and `remote-durable-devops-202606020845-b`.
 - Durable Marimo smoke passed with users `remote-durable-marimo-202606020849-a` and `remote-durable-marimo-202606020849-b`.
-- Durable denial probe passed with `EXPECT_SPAWN_FAILURE=1` and denied image `quay.io/jupyter/base-notebook:latest`.
+- Durable denial probe passed with `EXPECT_SPAWN_FAILURE=1` and denied image `quay.io/jupyter/base-notebook:latest`; follow-up hardening now requires terminal failure evidence and no remote Pod before passing.
 - Postcheck verified all six successful durable-smoke CephFS home directories as `1000:100 700`.
 - Cleanup verified no local Kind clusters and remote `outpost` retained only durable Outpost services/pod plus PVC `tra230023-jhub-user-homes`.
+- Follow-up hardening changed the README smoke commands to decrypt the Outpost SSH key with `mktemp` and remove it with a shell `trap`.
+- Follow-up minimal-notebook smoke passed with `SMOKE_USER=remote-harden-202606020928-a` and `SMOKE_OTHER_USER=remote-harden-202606020928-b`; it exercised the new Pod spec and service-account-token checks.
+- Follow-up denial probe passed with `SMOKE_USER=remote-deny-harden-202606020931`, `EXPECT_SPAWN_FAILURE=1`, and denied image `quay.io/jupyter/base-notebook:latest`; it exercised terminal failure evidence and no remote Pod creation.
+- Cleanup read-back after follow-up smokes found no local Kind clusters and no `/tmp/tra230023-outpost-smoke-id_ed25519.*` key files.
+- Durable Outpost still exposes API and SSH as NodePorts; Part 8 must record OpenStack security-group evidence or move to a private path before central Hub integration.
 
 ### Part 8: Central Hub Integration
 
@@ -1085,6 +1088,7 @@ Green Test:
 - The user reaches the remote notebook through the Central Hub URL.
 
 Steps:
+- [ ] Verify OpenStack security groups restrict durable Outpost NodePorts `30081` and `30022` to the approved central Hub source or private path.
 - [ ] Add a test-only OutpostSpawner profile to the Community Hub.
 - [ ] Do not show a v1 `project_id` selector.
 - [ ] Set backend to fixed `TRA230023`.

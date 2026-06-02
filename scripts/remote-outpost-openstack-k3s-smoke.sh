@@ -26,6 +26,8 @@ EXISTING_OUTPOST_AUTH_SECRET="${EXISTING_OUTPOST_AUTH_SECRET:-tra230023-outpost-
 EXISTING_OUTPOST_SSH_KEY="${EXISTING_OUTPOST_SSH_KEY:-}"
 EXPECT_SPAWN_FAILURE="${EXPECT_SPAWN_FAILURE:-0}"
 SPAWN_FAILURE_TIMEOUT_SECONDS="${SPAWN_FAILURE_TIMEOUT_SECONDS:-90}"
+SPAWN_FAILURE_EVIDENCE_REGEX="${SPAWN_FAILURE_EVIDENCE_REGEX:-419|allow_override|override|den(y|ied)|not allowed|disallowed|forbidden|failed|HTTPError}"
+FORBIDDEN_CONTROL_PLANE_REF_REGEX="${FORBIDDEN_CONTROL_PLANE_REF_REGEX:-(^|[^A-Z0-9_])(OS_|OPENSTACK|APPLICATION_CREDENTIAL|KUBECONFIG|EDGEVPN|BROKER|AUTH_OUTPOST_REMOTE|OUTPOST|SERVICE_KEY|SSH_PRIVATE_KEY|ID_ED25519)([^A-Z0-9_]|$)}"
 K3S_VERSION="${K3S_VERSION:-v1.34.7+k3s1}"
 K3S_WAIT_TIMEOUT_SECONDS="${K3S_WAIT_TIMEOUT_SECONDS:-900}"
 
@@ -116,6 +118,8 @@ Environment:
   EXISTING_OUTPOST_SSH_KEY           Required with USE_EXISTING_OUTPOST=1
   EXPECT_SPAWN_FAILURE=1             Expect server spawn to fail and verify no Pod
   SPAWN_FAILURE_TIMEOUT_SECONDS      Default: 90
+  SPAWN_FAILURE_EVIDENCE_REGEX       Default: denial/error terms in Hub or Outpost logs
+  FORBIDDEN_CONTROL_PLANE_REF_REGEX  Default: OpenStack, kubeconfig, EdgeVPN, broker, and Outpost refs
 
 Example after loading a TRA230023 OpenRC environment:
   env OPENSTACK_SMOKE_CONFIRM=live-openstack-k3s \
@@ -237,6 +241,57 @@ wait_for_server_ready() {
   return 1
 }
 
+hub_server_model() {
+  local user="$1"
+  local server_name="$2"
+  curl --max-time 10 -fsS \
+    -H "Authorization: token ${HUB_API_TOKEN}" \
+    "${HUB_LOCAL_URL}/hub/api/users/${user}" | jq -c --arg server_name "$server_name" '.servers[$server_name] // null'
+}
+
+write_spawn_failure_diagnostics() {
+  local user="$1"
+  local server_name="$2"
+  local prefix="$tmpdir/spawn-denied-${user}-${server_name}"
+  local outpost_deploy
+
+  curl --max-time 10 -fsS \
+    -H "Authorization: token ${HUB_API_TOKEN}" \
+    "${HUB_LOCAL_URL}/hub/api/users/${user}" >"${prefix}-user.json" || true
+  kubectl --context "$HUB_CONTEXT" -n "$HUB_NAMESPACE" logs deploy/hub --tail=300 >"${prefix}-hub.log" 2>&1 || true
+  outpost_deploy=$(outpost_deployment_name)
+  if [[ -n "$outpost_deploy" ]]; then
+    kubectl --kubeconfig "$REMOTE_KUBECONFIG" -n "$OUTPOST_NAMESPACE" logs "deploy/${outpost_deploy}" --tail=300 >"${prefix}-outpost.log" 2>&1 || true
+  fi
+
+}
+
+print_spawn_failure_diagnostics() {
+  local user="$1"
+  local server_name="$2"
+  local prefix="$tmpdir/spawn-denied-${user}-${server_name}"
+
+  echo "Denied spawn diagnostics for ${user}/${server_name}:" >&2
+  cat "${prefix}-user.json" >&2 || true
+  cat "${prefix}-hub.log" >&2 || true
+  cat "${prefix}-outpost.log" >&2 || true
+}
+
+require_spawn_failure_evidence() {
+  local user="$1"
+  local server_name="$2"
+  local prefix="$tmpdir/spawn-denied-${user}-${server_name}"
+  if grep -Eiq "$SPAWN_FAILURE_EVIDENCE_REGEX" \
+    "${prefix}.out" \
+    "${prefix}-user.json" \
+    "${prefix}-hub.log" \
+    "${prefix}-outpost.log" 2>/dev/null; then
+    return 0
+  fi
+  print_spawn_failure_diagnostics "$user" "$server_name"
+  die "denied spawn probe did not capture failure evidence matching SPAWN_FAILURE_EVIDENCE_REGEX"
+}
+
 create_hub_user() {
   local user="$1"
   local out_path="$tmpdir/create-${user}.out"
@@ -304,20 +359,36 @@ spawn_hub_server_expect_failure() {
       ;;
   esac
 
+  local accepted_spawn=0
+  case "$code" in
+    201|202|409) accepted_spawn=1 ;;
+  esac
+
   local attempts=$(( (SPAWN_FAILURE_TIMEOUT_SECONDS + 4) / 5 ))
   if [[ "$attempts" -lt 1 ]]; then
     attempts=1
   fi
+  local terminal_failure=0
   for _ in $(seq 1 "$attempts"); do
-    local ready
-    ready=$(curl --max-time 10 -fsS \
-      -H "Authorization: token ${HUB_API_TOKEN}" \
-      "${HUB_LOCAL_URL}/hub/api/users/${user}" | jq -r --arg server_name "$server_name" '.servers[$server_name].ready // false')
+    local model ready pending
+    model=$(hub_server_model "$user" "$server_name")
+    ready=$(printf '%s\n' "$model" | jq -r '.ready // false')
+    pending=$(printf '%s\n' "$model" | jq -r '.pending // empty')
     if [[ "$ready" == "true" ]]; then
       die "denied spawn probe became ready"
     fi
+    if [[ "$accepted_spawn" == "0" || "$model" == "null" || -z "$pending" ]]; then
+      terminal_failure=1
+      break
+    fi
     sleep 5
   done
+
+  if [[ "$terminal_failure" != "1" ]]; then
+    write_spawn_failure_diagnostics "$user" "$server_name"
+    print_spawn_failure_diagnostics "$user" "$server_name"
+    die "denied spawn probe was still pending after ${SPAWN_FAILURE_TIMEOUT_SECONDS}s"
+  fi
 
   local pod_name
   pod_name=$(remote_user_pod_name "$user" "$server_name")
@@ -325,6 +396,8 @@ spawn_hub_server_expect_failure() {
     kubectl --kubeconfig "$REMOTE_KUBECONFIG" -n "$OUTPOST_NAMESPACE" get pod "$pod_name" -o wide >&2 || true
     die "denied spawn probe created remote Pod ${pod_name}"
   fi
+  write_spawn_failure_diagnostics "$user" "$server_name"
+  require_spawn_failure_evidence "$user" "$server_name"
   stop_hub_server "$user" "$server_name" || true
 }
 
@@ -374,6 +447,46 @@ require_remote_home_ownership() {
     sh -lc 'stat -c "%u:%g %a" /home/jovyan')
   if [[ "$owner_mode" != "1000:100 700" ]]; then
     die "remote notebook home has unexpected ownership/mode: expected='1000:100 700' actual='${owner_mode}'"
+  fi
+}
+
+require_no_forbidden_control_plane_refs() {
+  local pod_name="$1"
+  local pod_json="$tmpdir/${pod_name}-pod.json"
+  local refs="$tmpdir/${pod_name}-control-plane-refs.txt"
+
+  kubectl --kubeconfig "$REMOTE_KUBECONFIG" -n "$OUTPOST_NAMESPACE" get pod "$pod_name" -o json >"$pod_json"
+  {
+    jq -r '
+      .spec.containers[]? |
+      select(.name == "notebook") |
+      "container=" + .name,
+      (.env[]? | "env " + (.name // "")),
+      (.envFrom[]? | "envFrom " + (tostring)),
+      (.volumeMounts[]? | "volumeMount " + (.name // "") + " " + (.mountPath // ""))
+    ' "$pod_json"
+    jq -r '
+      .spec.initContainers[]? |
+      "initContainer=" + (.name // ""),
+      (.env[]? | "initEnv " + (.name // "")),
+      (.envFrom[]? | "initEnvFrom " + (tostring)),
+      (.volumeMounts[]? | "initVolumeMount " + (.name // "") + " " + (.mountPath // ""))
+    ' "$pod_json"
+    jq -r '
+      .spec.volumes[]? |
+      "volume " + (.name // "") + " secret=" + (.secret.secretName // "") + " configMap=" + (.configMap.name // "")
+    ' "$pod_json"
+    jq -r '"serviceAccountName " + (.spec.serviceAccountName // ""), "automountServiceAccountToken " + ((.spec.automountServiceAccountToken // "null") | tostring)' "$pod_json"
+  } >"$refs"
+
+  if grep -Eiq "$FORBIDDEN_CONTROL_PLANE_REF_REGEX" "$refs"; then
+    grep -Ein "$FORBIDDEN_CONTROL_PLANE_REF_REGEX" "$refs" >&2
+    die "remote notebook Pod references forbidden control-plane env, secret, configmap, or mount names"
+  fi
+
+  if kubectl --kubeconfig "$REMOTE_KUBECONFIG" -n "$OUTPOST_NAMESPACE" exec "$pod_name" -c notebook -- \
+    sh -lc 'test -e /var/run/secrets/kubernetes.io/serviceaccount/token'; then
+    die "remote notebook container received a Kubernetes service account token mount"
   fi
 }
 
@@ -1189,10 +1302,11 @@ if [[ "$actual_image" != "$NOTEBOOK_IMAGE" ]]; then
 fi
 
 notebook_env=$(kubectl --kubeconfig "$REMOTE_KUBECONFIG" -n "$OUTPOST_NAMESPACE" exec "$remote_pod_name" -c notebook -- env)
-if printf '%s\n' "$notebook_env" | grep -E '^(OS_|KUBECONFIG=|EDGEVPN_|AUTH_OUTPOST_REMOTE=|OUTPOST_PASSWORD=)' >/dev/null; then
-  printf '%s\n' "$notebook_env" | grep -E '^(OS_|KUBECONFIG=|EDGEVPN_|AUTH_OUTPOST_REMOTE=|OUTPOST_PASSWORD=)' >&2
+if printf '%s\n' "$notebook_env" | grep -E "$FORBIDDEN_CONTROL_PLANE_REF_REGEX" >/dev/null; then
+  printf '%s\n' "$notebook_env" | grep -E "$FORBIDDEN_CONTROL_PLANE_REF_REGEX" >&2
   die "remote notebook received forbidden control-plane environment variables"
 fi
+require_no_forbidden_control_plane_refs "$remote_pod_name"
 
 if [[ "$REQUIRE_CEPHFS_HOME" == "1" ]]; then
   marker=".js2-home-persistence-${SMOKE_ID}"
