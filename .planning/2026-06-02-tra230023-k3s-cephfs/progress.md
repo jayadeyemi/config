@@ -98,3 +98,18 @@ Validation passed:
 - `PREFLIGHT_ONLY=1 OPENSTACK_SOURCE_CIDR=127.0.0.1/32 OPENSTACK_IMAGE_ID=9fd63017-112e-4b6c-8b9e-238892895199 OPENSTACK_NETWORK_ID=b1bca63f-e34b-47e5-bf96-565515f38326 scripts/remote-outpost-openstack-k3s-smoke.sh` -> pass.
 - Output ended with `OpenStack K3s smoke preflight PASSED`.
 - Nova still emitted known non-fatal flavor-access `403` for `m3.medium`.
+
+## 2026-06-02T04:03:49Z
+
+Remote update completed:
+
+- Committed `remote-openstack: add TRA storage gates` as
+  `bbb6a4654c762487d574ded2cd1879531cc4a90b`.
+- Pushed branch `docs/central-hub-remote-openstack-plan` to MR !95.
+- MR !95 read-back verified SHA `bbb6a4654c762487d574ded2cd1879531cc4a90b`,
+  reviewer `julianpistorius`, LLM disclosure, boot-volume text, preflight
+  text, and active-notebook-cap follow-up text.
+- Work item #21 note `3408992864` was posted and read back.
+- Commit statuses for `bbb6a4654c762487d574ded2cd1879531cc4a90b` were all
+  `success`: `image_source_validation`, `community_hostname_hook_validation`,
+  `cue_validation`, and `secret_detection`.

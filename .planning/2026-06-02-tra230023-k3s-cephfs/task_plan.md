@@ -24,7 +24,7 @@ servers into one fixed `TRA230023` K3s backend with static CephFS homes.
 | 3 | complete | Supersede ADR 0004 with new TRA230023 direction |
 | 4 | complete | Update K3s smoke script and docs for flavor policy |
 | 5 | complete | Add CephFS home validation requirements |
-| 6 | in_progress | Validate, commit, push, update MR !95, and comment on work item #21 |
+| 6 | complete | Validate, commit, push, update MR !95, and comment on work item #21 |
 
 ## Errors Encountered
 
@@ -48,6 +48,11 @@ canonical implementation plan before editing.
 ## Current implementation status
 
 - Storage and CephFS smoke gates are implemented.
-- Validation, commit, push, MR update, and work item read-back remain.
+- Validation passed.
+- Commit `bbb6a4654c762487d574ded2cd1879531cc4a90b` was pushed to MR !95.
+- MR !95 read-back verified the new SHA, reviewer `julianpistorius`, LLM
+  disclosure, boot-volume text, preflight text, and cap follow-up text.
+- Work item #21 note `3408992864` read-back verified the commit, preflight
+  evidence, cap follow-up, and LLM disclosure.
 - Production cap at `2` active remote notebooks remains a broker/profile config
   task because this MR has no production remote-spawn config surface yet.

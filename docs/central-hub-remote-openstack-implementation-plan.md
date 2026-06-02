@@ -4,7 +4,7 @@ plan_id: central-hub-remote-openstack
 title: Central Hub Remote OpenStack Project Spawning
 status: active
 created_at_utc: 2026-05-21T02:04:43Z
-updated_at_utc: 2026-06-02T03:57:57Z
+updated_at_utc: 2026-06-02T04:03:49Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -976,8 +976,8 @@ Validation/Evidence:
 - `PREFLIGHT_ONLY=1 OPENSTACK_SOURCE_CIDR=127.0.0.1/32 ... scripts/remote-outpost-openstack-k3s-smoke.sh`
   passed against `TRA230023`; output ended with `OpenStack K3s smoke preflight
   PASSED`. Nova still emits the known non-fatal flavor-access `403`.
-- GitLab work item #21 contains the v1 `TRA230023` extension note from the
-  previous update. A follow-up note will be added after this commit is pushed.
+- GitLab work item #21 contains follow-up note `3408992864` with commit,
+  preflight, and cap follow-up evidence.
 
 ### Part 7: Outpost Deployment
 
@@ -1233,6 +1233,8 @@ Validation/Evidence:
 - 2026-06-02T03:57:57Z | Added the fixed TRA230023 K3s smoke storage and CephFS-required home gates. | status=active | evidence=220 GiB boot volume; >=200 GiB K3s image-storage check; CephFS CSI check; Bound static PVC check; no dynamic PVC check; home persistence restart check; two-user isolation check; bash -n
 
 - 2026-06-02T03:59:00Z | Passed read-only TRA230023 OpenStack preflight for the updated K3s smoke. | status=active | evidence=image `9fd63017-112e-4b6c-8b9e-238892895199`; flavor `m3.medium`; boot volume `220GiB`; network `b1bca63f-e34b-47e5-bf96-565515f38326`; known non-fatal flavor-access `403`
+
+- 2026-06-02T04:03:49Z | Updated MR !95 and work item #21 after the TRA storage-gate commit and verified read-back plus commit statuses. | status=complete | evidence=MR !95 SHA `bbb6a4654c762487d574ded2cd1879531cc4a90b`; reviewer `julianpistorius`; work item note `3408992864`; statuses `image_source_validation`, `community_hostname_hook_validation`, `cue_validation`, `secret_detection` success
 
 ## Validation
 
