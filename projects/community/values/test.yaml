@@ -151,6 +151,13 @@ hub:
                       env["JUPYTERHUB_API_URL"].rstrip("/")
                       + f"/users/progress/events/{self.user.escaped_name}"
                   )
+                  remote_callback_path = f"/{self._remote_service_name()}/oauth_callback"
+                  if env["JUPYTERHUB_OAUTH_CALLBACK_URL"].endswith(remote_callback_path):
+                      env["JUPYTERHUB_OAUTH_CALLBACK_URL"] = (
+                          env["JUPYTERHUB_OAUTH_CALLBACK_URL"][: -len(remote_callback_path)]
+                          + "/oauth_callback"
+                      )
+                  env["JUPYTERHUB_SERVER_NAME"] = ""
                   return env
               return await OutpostSpawner.get_custom_env(self)
 
