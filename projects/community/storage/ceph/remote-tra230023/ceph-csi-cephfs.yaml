@@ -1,0 +1,47 @@
+# Helm-only CephFS CSI driver values for the TRA230023 remote backend.
+# Keep StorageClass creation disabled: user homes bind through static PV/PVC.
+rbac:
+  create: true
+  leastPrivileges: true
+
+serviceAccounts:
+  nodeplugin:
+    create: true
+  provisioner:
+    create: true
+
+csiConfig:
+  - clusterID: tra230023-manila-cephfs
+    monitors:
+      - 149.165.158.38:6789
+      - 149.165.158.22:6789
+      - 149.165.158.54:6789
+      - 149.165.158.70:6789
+      - 149.165.158.86:6789
+
+storageClass:
+  create: false
+
+secret:
+  create: false
+
+provisioner:
+  replicaCount: 1
+
+nodeplugin:
+  plugin:
+    image:
+      repository: quay.io/cephcsi/cephcsi
+      tag: v3.16.2
+      pullPolicy: IfNotPresent
+  registrar:
+    image:
+      repository: registry.k8s.io/sig-storage/csi-node-driver-registrar
+      tag: v2.15.0
+      pullPolicy: IfNotPresent
+
+CSIDriver:
+  fsGroupPolicy: File
+
+logLevel: 2
+sidecarLogLevel: 1
