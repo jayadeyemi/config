@@ -248,10 +248,9 @@ package validate
 		display_name: "Git repository image"
 		dynamic_image_building: enabled: true
 		choices: {}
-		unlisted_choice: {
-			enabled:                 true
-			display_in_choices:      false
-			display_name:            "Advanced image reference"
+      unlisted_choice: {
+        enabled:                 true
+        display_name:            "Advanced image reference"
 			display_name_in_choices: "Advanced: use image reference"
 			kubespawner_override: #CommunityIfNotPresentUserCpuOverride & {
 				image: "{value}"
