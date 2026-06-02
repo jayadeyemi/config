@@ -393,6 +393,38 @@ wait_for_ssh() {
   return 1
 }
 
+open_k3s_api_tunnel() {
+  local ssh_host="${FLOATING_IP}"
+  local ssh_user="${OPENSTACK_SSH_USER}"
+  local ssh_key="${OPENSTACK_PRIVATE_KEY}"
+  if [[ "$USE_EXISTING_REMOTE_K3S" == "1" ]]; then
+    ssh_host="$EXISTING_REMOTE_SSH_HOST"
+    ssh_user="$EXISTING_REMOTE_SSH_USER"
+    ssh_key="$EXISTING_REMOTE_SSH_KEY"
+  fi
+
+  info "Opening SSH tunnel to remote K3s API"
+  ssh \
+    -i "$ssh_key" \
+    -o BatchMode=yes \
+    -o ExitOnForwardFailure=yes \
+    -o StrictHostKeyChecking=no \
+    -o UserKnownHostsFile=/dev/null \
+    -N \
+    -L "127.0.0.1:${KUBE_LOCAL_PORT}:127.0.0.1:6443" \
+    "${ssh_user}@${ssh_host}" &
+  kube_tunnel_pid=$!
+  sleep 2
+  kill -0 "$kube_tunnel_pid" >/dev/null 2>&1 || die "remote K3s API SSH tunnel exited early"
+}
+
+rewrite_remote_kubeconfig() {
+  sed -i -E \
+    -e "s#^([[:space:]]*server:)[[:space:]]*https://[^[:space:]]+#\1 https://127.0.0.1:${KUBE_LOCAL_PORT}#g" \
+    "$REMOTE_KUBECONFIG"
+  grep -q "server: https://127.0.0.1:${KUBE_LOCAL_PORT}" "$REMOTE_KUBECONFIG" || die "could not rewrite remote kubeconfig API endpoint"
+}
+
 wait_for_k3s() {
   local attempts=$(( (K3S_WAIT_TIMEOUT_SECONDS + 4) / 5 ))
   if [[ "$attempts" -lt 1 ]]; then
@@ -485,7 +517,6 @@ SERVER_NAME="${RESOURCE_PREFIX}-${SMOKE_ID}"
 SECURITY_GROUP_NAME="${SERVER_NAME}-sg"
 KEYPAIR_NAME="${SERVER_NAME}-key"
 HUB_CONTEXT="kind-${HUB_CLUSTER_NAME}"
-OUTPOST_IMAGE="${OUTPOST_IMAGE_REPOSITORY}:${OUTPOST_IMAGE_TAG}"
 HUB_IMAGE_NAME="${HUB_IMAGE%:*}"
 HUB_IMAGE_TAG="${HUB_IMAGE##*:}"
 if [[ "$HUB_IMAGE_NAME" == "$HUB_IMAGE_TAG" ]]; then
@@ -495,8 +526,8 @@ fi
 tmpdir="$(mktemp -d)"
 OPENSTACK_PRIVATE_KEY="$tmpdir/openstack_id_ed25519"
 REMOTE_KUBECONFIG="$tmpdir/k3s.yaml"
-FIP_ID=""
 FLOATING_IP=""
+floating_ip_created=0
 server_created=0
 security_group_created=0
 keypair_created=0
@@ -524,11 +555,11 @@ cleanup() {
     fi
   fi
 
-  if [[ "$KEEP_OPENSTACK_RESOURCES" != "1" ]]; then
+  if [[ "$USE_EXISTING_REMOTE_K3S" != "1" && "$KEEP_OPENSTACK_RESOURCES" != "1" ]]; then
     if [[ "$server_created" == "1" ]]; then
       openstack_delete_if_present server "$SERVER_NAME"
     fi
-    if [[ -n "$FLOATING_IP" ]]; then
+    if [[ "$floating_ip_created" == "1" && -n "$FLOATING_IP" ]]; then
       openstack_delete_if_present floating-ip "$FLOATING_IP"
     fi
     if [[ "$security_group_created" == "1" ]]; then
@@ -589,12 +620,15 @@ if [[ "$USE_EXISTING_REMOTE_K3S" != "1" ]]; then
     die "set OPENSTACK_SMOKE_CONFIRM=live-openstack-k3s to allow live OpenStack mutation"
   fi
 else
+  require_cmd kubectl
   info "Using existing remote K3s backend ${EXISTING_REMOTE_SSH_HOST}"
+  FLOATING_IP="$EXISTING_REMOTE_SSH_HOST"
   cp "$EXISTING_REMOTE_KUBECONFIG" "$REMOTE_KUBECONFIG"
   chmod 600 "$REMOTE_KUBECONFIG"
+  rewrite_remote_kubeconfig
+  open_k3s_api_tunnel
   REMOTE_NODE_INTERNAL_IP=$(kubectl --kubeconfig "$REMOTE_KUBECONFIG" get node -o jsonpath='{.items[0].status.addresses[?(@.type=="InternalIP")].address}')
   [[ -n "$REMOTE_NODE_INTERNAL_IP" ]] || REMOTE_NODE_INTERNAL_IP="$EXISTING_REMOTE_SSH_HOST"
-  FLOATING_IP="$EXISTING_REMOTE_SSH_HOST"
 fi
 
 for cmd in kind docker kubectl helm; do
@@ -672,9 +706,9 @@ fip_json=$(openstack floating ip create \
   --tag remote-outpost-smoke \
   -f json \
   "$OPENSTACK_PUBLIC_NETWORK")
-FIP_ID=$(jq -r '.id // .ID' <<<"$fip_json")
 FLOATING_IP=$(jq -r '.floating_ip_address // ."Floating IP Address"' <<<"$fip_json")
 [[ -n "$FLOATING_IP" && "$FLOATING_IP" != "null" ]] || die "could not allocate floating IP"
+floating_ip_created=1
 openstack server add floating ip "$SERVER_NAME" "$FLOATING_IP"
 
 info "Waiting for SSH and cloud-init"
@@ -687,24 +721,10 @@ fi
 REMOTE_NODE_INTERNAL_IP=$(ssh_remote "hostname -I | awk '{print \$1}'")
 [[ -n "$REMOTE_NODE_INTERNAL_IP" ]] || die "could not detect remote node internal IP"
 
-info "Opening SSH tunnel to remote K3s API"
-ssh \
-  -i "$OPENSTACK_PRIVATE_KEY" \
-  -o BatchMode=yes \
-  -o ExitOnForwardFailure=yes \
-  -o StrictHostKeyChecking=no \
-  -o UserKnownHostsFile=/dev/null \
-  -N \
-  -L "127.0.0.1:${KUBE_LOCAL_PORT}:127.0.0.1:6443" \
-  "${OPENSTACK_SSH_USER}@${FLOATING_IP}" &
-kube_tunnel_pid=$!
-sleep 2
+open_k3s_api_tunnel
 
 scp_from_remote /etc/rancher/k3s/k3s.yaml "$REMOTE_KUBECONFIG"
-sed -i \
-  -e "s#https://127.0.0.1:6443#https://127.0.0.1:${KUBE_LOCAL_PORT}#g" \
-  -e "s#https://localhost:6443#https://127.0.0.1:${KUBE_LOCAL_PORT}#g" \
-  "$REMOTE_KUBECONFIG"
+rewrite_remote_kubeconfig
 chmod 600 "$REMOTE_KUBECONFIG"
 
 wait_for_k3s || {

@@ -115,7 +115,13 @@ Delete kept resources immediately after inspection.
 ## Existing Remote K3s Mode
 
 Use this mode after operators create the fixed `TRA230023` backend and apply
-the remote CephFS home PVC. It skips OpenStack VM creation and cleanup.
+the remote CephFS home PVC. It creates no OpenStack resources and deletes no
+OpenStack resources.
+
+The script reaches the remote K3s API through an SSH local tunnel to
+`EXISTING_REMOTE_SSH_HOST`. `EXISTING_REMOTE_KUBECONFIG` can be the normal K3s
+kubeconfig; the script rewrites only its temporary copy to use
+`https://127.0.0.1:${KUBE_LOCAL_PORT}`.
 
 ```bash
 env USE_EXISTING_REMOTE_K3S=1 \
@@ -131,6 +137,7 @@ env USE_EXISTING_REMOTE_K3S=1 \
 
 The monitor list comes from the `tra230023-jhub-user-homes` Manila export
 location. Do not pass CephX keys or kubeconfig contents on the command line.
+Use file paths for kubeconfigs and SSH keys.
 
 ## CephFS Home Gate
 
