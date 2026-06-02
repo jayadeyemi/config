@@ -35,3 +35,13 @@
   decision: fixed `TRA230023` backend, no allocation membership check, K3s with
   Outpost, static CephFS homes, flavor floor, image-storage floor, fixed
   capacity, and two-user isolation gates.
+
+## 2026-06-02 current TRA230023 image inventory
+
+- Old image `a29b47ac-6a01-4506-8751-367f6360f2f0` is not visible now.
+- Current visible `Featured-Minimal-Ubuntu24` image is
+  `9fd63017-112e-4b6c-8b9e-238892895199`.
+- `m3.medium` is `8` vCPU and `30720` MiB RAM.
+- `m3.quad` is `4` vCPU and `15360` MiB RAM.
+- Volume quota can cover one `220 GiB` boot volume based on `1905/50000` GiB
+  used and `29/500` volumes used.

@@ -72,3 +72,29 @@ Final pre-commit validation:
 - `codex-writing-style` wrapper failed because it points at missing
   `/home/exouser/.codex/skills/writing-style/scripts/check_writing_style.py`;
   direct `.agents` script path worked.
+
+## 2026-06-02T03:57:57Z
+
+- Confirmed current `TRA230023` OpenStack inventory with read-only checks.
+- The old image `a29b47ac-6a01-4506-8751-367f6360f2f0` is no longer visible.
+- Current `Featured-Minimal-Ubuntu24` image UUID is
+  `9fd63017-112e-4b6c-8b9e-238892895199`.
+- Added `OPENSTACK_BOOT_VOLUME_SIZE_GIB=220` and quota preflight for volume
+  count plus volume GiB.
+- Changed VM creation to use a delete-on-termination boot volume from the
+  pinned image.
+- Added remote K3s image-storage gate with `MIN_IMAGE_STORAGE_GIB=200`.
+- Added optional `REQUIRE_CEPHFS_HOME=1` gate for CephFS CSI, a Bound static
+  home PVC, no dynamic PVCs, `/home/jovyan` persistence after restart, and
+  two-user isolation.
+- Updated the operator smoke doc and canonical plan with the current image UUID
+  and quota evidence.
+- `bash -n scripts/remote-outpost-openstack-k3s-smoke.sh` passed.
+
+## 2026-06-02T03:59:00Z
+
+Validation passed:
+
+- `PREFLIGHT_ONLY=1 OPENSTACK_SOURCE_CIDR=127.0.0.1/32 OPENSTACK_IMAGE_ID=9fd63017-112e-4b6c-8b9e-238892895199 OPENSTACK_NETWORK_ID=b1bca63f-e34b-47e5-bf96-565515f38326 scripts/remote-outpost-openstack-k3s-smoke.sh` -> pass.
+- Output ended with `OpenStack K3s smoke preflight PASSED`.
+- Nova still emitted known non-fatal flavor-access `403` for `m3.medium`.

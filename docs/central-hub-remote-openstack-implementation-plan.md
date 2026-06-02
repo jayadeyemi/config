@@ -4,7 +4,7 @@ plan_id: central-hub-remote-openstack
 title: Central Hub Remote OpenStack Project Spawning
 status: active
 created_at_utc: 2026-05-21T02:04:43Z
-updated_at_utc: 2026-06-02T02:12:00Z
+updated_at_utc: 2026-06-02T03:57:57Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -949,23 +949,35 @@ Steps:
 - [x] Update ADR 0004 so brokerless daemon work is no longer the next v1 slice.
 - [x] Update the OpenStack K3s smoke default flavor to `m3.medium`.
 - [x] Add a smoke-script flavor floor of `2` vCPU and `8192` MiB RAM.
-- [ ] Add a remote K3s node image-storage check for `>=200 GiB`.
-- [ ] Add a remote CephFS CSI presence check.
-- [ ] Add a static home PV/PVC Bound check.
-- [ ] Add a `/home/jovyan` persistence-after-restart check.
-- [ ] Add a two-user isolation check.
-- [ ] Add a no-dynamic-user-PVC check.
+- [x] Add a remote K3s node image-storage check for `>=200 GiB`.
+- [x] Add a remote CephFS CSI presence check.
+- [x] Add a static home PV/PVC Bound check.
+- [x] Add a `/home/jovyan` persistence-after-restart check.
+- [x] Add a two-user isolation check.
+- [x] Add a no-dynamic-user-PVC check.
 - [ ] Keep max active remote notebooks at `2` for the first live pilot.
-- [ ] Update GitLab work item #21 with this extension to the existing outline.
+- [x] Update GitLab work item #21 with this extension to the existing outline.
 
 Validation/Evidence:
-- `python3 /home/exouser/.agents/skills/implementation-plan/scripts/plan_doc.py validate docs/central-hub-remote-openstack-implementation-plan.md` returned `valid: true`.
-- `git diff --check` passed.
-- `bash -n scripts/remote-outpost-openstack-k3s-smoke.sh` passed.
-- Static flavor-policy scan found the smoke default is `m3.medium` and the
-  script enforces `MIN_FLAVOR_VCPUS=2` and `MIN_FLAVOR_RAM_MB=8192`.
-- `m3.small` remains only in historical evidence entries, not as the notebook
-  smoke default.
+- `bash -n scripts/remote-outpost-openstack-k3s-smoke.sh` passed after the
+  boot-volume, storage, and CephFS-required home checks were added.
+- The smoke now creates the VM from a `220 GiB` delete-on-termination boot
+  volume and preflights volume-count plus volume-gigabyte quota.
+- The smoke now fails if remote K3s image storage under
+  `/var/lib/rancher/k3s` is below `200 GiB`.
+- `REQUIRE_CEPHFS_HOME=1` now requires `cephfs.csi.ceph.com`, a Bound static
+  home PVC, no extra PVCs in the home namespace, `/home/jovyan` persistence
+  after restart, and two-user isolation.
+- Read-only `TRA230023` inventory on 2026-06-02 found current image
+  `9fd63017-112e-4b6c-8b9e-238892895199`, network
+  `b1bca63f-e34b-47e5-bf96-565515f38326`, `m3.medium` as `8` vCPU and
+  `30720` MiB RAM, `m3.quad` as `4` vCPU and `15360` MiB RAM, and enough
+  volume quota for one `220 GiB` boot volume.
+- `PREFLIGHT_ONLY=1 OPENSTACK_SOURCE_CIDR=127.0.0.1/32 ... scripts/remote-outpost-openstack-k3s-smoke.sh`
+  passed against `TRA230023`; output ended with `OpenStack K3s smoke preflight
+  PASSED`. Nova still emits the known non-fatal flavor-access `403`.
+- GitLab work item #21 contains the v1 `TRA230023` extension note from the
+  previous update. A follow-up note will be added after this commit is pushed.
 
 ### Part 7: Outpost Deployment
 
@@ -1217,6 +1229,10 @@ Validation/Evidence:
 - 2026-05-23T01:18:08Z | Ran the live Freenet `fdev website` smoke. CCR published the website contract, but TRA could not retrieve it after 24 attempts; cleanup read-back found zero owned CCR/TRA servers, ports, and security groups. | status=blocked | evidence=contract `9dYmLvEyuKP3vGHbk4kUtc5nxvcpDU4NPvUJT7Ju92hC`; `Contract not found`; `GET relay: all peers exhausted`; `RING_TRANSPORT_DESYNC`; cleanup read-back `0`
 
 - 2026-06-02T02:18:00Z | Integrated the operator `TRA230023` v1 decision into the existing work item #21 outline and canonical plan. | status=active | evidence=ADR 0004 superseded; K3s smoke default `m3.medium`; flavor floor `2` vCPU and `8192` MiB RAM; CephFS home gate added; allocation membership checks deferred for v1; `plan_doc.py validate` valid true; `git diff --check`; `bash -n`
+
+- 2026-06-02T03:57:57Z | Added the fixed TRA230023 K3s smoke storage and CephFS-required home gates. | status=active | evidence=220 GiB boot volume; >=200 GiB K3s image-storage check; CephFS CSI check; Bound static PVC check; no dynamic PVC check; home persistence restart check; two-user isolation check; bash -n
+
+- 2026-06-02T03:59:00Z | Passed read-only TRA230023 OpenStack preflight for the updated K3s smoke. | status=active | evidence=image `9fd63017-112e-4b6c-8b9e-238892895199`; flavor `m3.medium`; boot volume `220GiB`; network `b1bca63f-e34b-47e5-bf96-565515f38326`; known non-fatal flavor-access `403`
 
 ## Validation
 

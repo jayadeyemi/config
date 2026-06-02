@@ -44,3 +44,10 @@ servers into one fixed `TRA230023` K3s backend with static CephFS homes.
 
 Next agent should read this file, `findings.md`, `progress.md`, and the
 canonical implementation plan before editing.
+
+## Current implementation status
+
+- Storage and CephFS smoke gates are implemented.
+- Validation, commit, push, MR update, and work item read-back remain.
+- Production cap at `2` active remote notebooks remains a broker/profile config
+  task because this MR has no production remote-spawn config surface yet.

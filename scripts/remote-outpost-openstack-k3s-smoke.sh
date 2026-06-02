@@ -9,6 +9,8 @@ OPENSTACK_IMAGE_ID="${OPENSTACK_IMAGE_ID:-}"
 OPENSTACK_FLAVOR="${OPENSTACK_FLAVOR:-m3.medium}"
 MIN_FLAVOR_VCPUS="${MIN_FLAVOR_VCPUS:-2}"
 MIN_FLAVOR_RAM_MB="${MIN_FLAVOR_RAM_MB:-8192}"
+OPENSTACK_BOOT_VOLUME_SIZE_GIB="${OPENSTACK_BOOT_VOLUME_SIZE_GIB:-220}"
+MIN_IMAGE_STORAGE_GIB="${MIN_IMAGE_STORAGE_GIB:-200}"
 OPENSTACK_NETWORK_ID="${OPENSTACK_NETWORK_ID:-}"
 OPENSTACK_PUBLIC_NETWORK="${OPENSTACK_PUBLIC_NETWORK:-public}"
 OPENSTACK_SOURCE_CIDR="${OPENSTACK_SOURCE_CIDR:-}"
@@ -47,6 +49,10 @@ KEEP_HUB_CLUSTER="${KEEP_HUB_CLUSTER:-0}"
 KEEP_OPENSTACK_RESOURCES="${KEEP_OPENSTACK_RESOURCES:-0}"
 BUILD_HUB_IMAGE="${BUILD_HUB_IMAGE:-1}"
 PRELOAD_HUB_IMAGE="${PRELOAD_HUB_IMAGE:-1}"
+REQUIRE_CEPHFS_HOME="${REQUIRE_CEPHFS_HOME:-0}"
+HOME_PVC_NAMESPACE="${HOME_PVC_NAMESPACE:-${OUTPOST_NAMESPACE}}"
+HOME_PVC_NAME="${HOME_PVC_NAME:-}"
+SMOKE_OTHER_USER="${SMOKE_OTHER_USER:-remote-openstack-user-b}"
 
 usage() {
   cat <<'USAGE'
@@ -74,6 +80,8 @@ Environment:
   OPENSTACK_FLAVOR                   Default: m3.medium
   MIN_FLAVOR_VCPUS                   Default: 2
   MIN_FLAVOR_RAM_MB                  Default: 8192
+  OPENSTACK_BOOT_VOLUME_SIZE_GIB     Default: 220
+  MIN_IMAGE_STORAGE_GIB              Default: 200
   OPENSTACK_NETWORK_ID               Required private network ID
   OPENSTACK_PUBLIC_NETWORK           Default: public
   OPENSTACK_SOURCE_CIDR              Default: detected public IP /32
@@ -81,10 +89,13 @@ Environment:
   KEEP_OPENSTACK_RESOURCES=1         Keep VM, keypair, security group, floating IP
   KEEP_HUB_CLUSTER=1                 Keep local Kind Hub cluster
   RECREATE_HUB_CLUSTER=1             Delete same-name Kind Hub before run
+  REQUIRE_CEPHFS_HOME=1              Require CephFS CSI, static PVC, and home checks
+  HOME_PVC_NAMESPACE                 Default: OUTPOST_NAMESPACE
+  HOME_PVC_NAME                      Required when REQUIRE_CEPHFS_HOME=1
 
 Example after loading a TRA230023 OpenRC environment:
   env OPENSTACK_SMOKE_CONFIRM=live-openstack-k3s \
-    OPENSTACK_IMAGE_ID=a29b47ac-6a01-4506-8751-367f6360f2f0 \
+    OPENSTACK_IMAGE_ID=9fd63017-112e-4b6c-8b9e-238892895199 \
     OPENSTACK_NETWORK_ID=b1bca63f-e34b-47e5-bf96-565515f38326 \
     scripts/remote-outpost-openstack-k3s-smoke.sh
 USAGE
@@ -202,6 +213,111 @@ wait_for_server_ready() {
   return 1
 }
 
+create_hub_user() {
+  local user="$1"
+  local out_path="$tmpdir/create-${user}.out"
+  local code
+  code=$(curl -sS -o "$out_path" -w "%{http_code}" \
+    -H "Authorization: token ${HUB_API_TOKEN}" \
+    -X POST "${HUB_LOCAL_URL}/hub/api/users/${user}")
+  case "$code" in
+    201|409) ;;
+    *)
+      cat "$out_path" >&2
+      die "failed creating smoke user ${user}, HTTP ${code}"
+      ;;
+  esac
+}
+
+spawn_hub_server() {
+  local user="$1"
+  local server_name="$2"
+  local out_path="$tmpdir/spawn-${user}-${server_name}.out"
+  local code
+  code=$(curl -sS -o "$out_path" -w "%{http_code}" \
+    -H "Authorization: token ${HUB_API_TOKEN}" \
+    -X POST "${HUB_LOCAL_URL}/hub/api/users/${user}/servers/${server_name}")
+  case "$code" in
+    201|202|409) ;;
+    400)
+      if ! grep -qi "already running" "$out_path"; then
+        cat "$out_path" >&2
+        die "failed spawning smoke user server ${user}/${server_name}, HTTP ${code}"
+      fi
+      ;;
+    *)
+      cat "$out_path" >&2
+      die "failed spawning smoke user server ${user}/${server_name}, HTTP ${code}"
+      ;;
+  esac
+
+  if ! wait_for_server_ready "$HUB_LOCAL_URL" "$HUB_API_TOKEN" "$user" "$server_name"; then
+    kubectl --context "$HUB_CONTEXT" -n "$HUB_NAMESPACE" get pods -o wide >&2 || true
+    kubectl --context "$HUB_CONTEXT" -n "$HUB_NAMESPACE" logs deploy/hub --tail=200 >&2 || true
+    kubectl --kubeconfig "$REMOTE_KUBECONFIG" -n "$OUTPOST_NAMESPACE" get pods -o wide >&2 || true
+    kubectl --kubeconfig "$REMOTE_KUBECONFIG" -n "$OUTPOST_NAMESPACE" logs "deploy/${OUTPOST_RELEASE}-jupyterhub-outpost" --tail=200 >&2 || true
+    die "smoke user server ${user}/${server_name} did not become ready"
+  fi
+}
+
+remote_user_pod_name() {
+  local user="$1"
+  local server_name="$2"
+  local selector="hub.jupyter.org/username=${user},hub.jupyter.org/servername=${server_name}"
+  kubectl --kubeconfig "$REMOTE_KUBECONFIG" -n "$OUTPOST_NAMESPACE" get pod \
+    -l "$selector" \
+    -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || true
+}
+
+stop_hub_server() {
+  local user="$1"
+  local server_name="$2"
+  local selector="hub.jupyter.org/username=${user},hub.jupyter.org/servername=${server_name}"
+  curl -fsS -o "$tmpdir/stop-${user}-${server_name}.out" \
+    -H "Authorization: token ${HUB_API_TOKEN}" \
+    -X DELETE "${HUB_LOCAL_URL}/hub/api/users/${user}/servers/${server_name}" || true
+
+  for _ in $(seq 1 60); do
+    local remaining
+    remaining=$(kubectl --kubeconfig "$REMOTE_KUBECONFIG" -n "$OUTPOST_NAMESPACE" get pod \
+      -l "$selector" \
+      -o json | jq '.items | length')
+    if [[ "$remaining" == "0" ]]; then
+      return 0
+    fi
+    sleep 2
+  done
+
+  kubectl --kubeconfig "$REMOTE_KUBECONFIG" -n "$OUTPOST_NAMESPACE" get pod -l "$selector" -o wide >&2 || true
+  die "remote single-user Pod still exists after stop for ${user}/${server_name}"
+}
+
+require_remote_image_storage() {
+  local storage_gib
+  storage_gib=$(ssh_remote "df -BG --output=size /var/lib/rancher/k3s | awk 'NR==2 {gsub(/G/, \"\", \$1); print \$1}'")
+  [[ "$storage_gib" =~ ^[0-9]+$ ]] || die "could not determine remote K3s image storage size"
+  if (( storage_gib < MIN_IMAGE_STORAGE_GIB )); then
+    ssh_remote "df -h /var/lib/rancher/k3s" >&2 || true
+    die "remote K3s image storage is ${storage_gib} GiB; need at least ${MIN_IMAGE_STORAGE_GIB} GiB"
+  fi
+  info "Remote K3s image storage OK: ${storage_gib} GiB"
+}
+
+require_cephfs_home_prereqs() {
+  if [[ "$REQUIRE_CEPHFS_HOME" != "1" ]]; then
+    info "Skipping CephFS home gate; set REQUIRE_CEPHFS_HOME=1 to require it"
+    return 0
+  fi
+  [[ -n "$HOME_PVC_NAME" ]] || die "HOME_PVC_NAME is required when REQUIRE_CEPHFS_HOME=1"
+  kubectl --kubeconfig "$REMOTE_KUBECONFIG" get csidriver cephfs.csi.ceph.com >/dev/null
+  local pvc_phase
+  pvc_phase=$(kubectl --kubeconfig "$REMOTE_KUBECONFIG" -n "$HOME_PVC_NAMESPACE" get pvc "$HOME_PVC_NAME" -o jsonpath='{.status.phase}')
+  [[ "$pvc_phase" == "Bound" ]] || die "home PVC ${HOME_PVC_NAMESPACE}/${HOME_PVC_NAME} is not Bound: ${pvc_phase}"
+  local unexpected_pvc_count
+  unexpected_pvc_count=$(kubectl --kubeconfig "$REMOTE_KUBECONFIG" -n "$HOME_PVC_NAMESPACE" get pvc -o json | jq --arg allowed "$HOME_PVC_NAME" '[.items[].metadata.name | select(. != $allowed)] | length')
+  [[ "$unexpected_pvc_count" == "0" ]] || die "found unexpected PVCs in ${HOME_PVC_NAMESPACE}; dynamic user PVCs are not allowed"
+}
+
 ssh_remote() {
   ssh \
     -i "$OPENSTACK_PRIVATE_KEY" \
@@ -304,6 +420,11 @@ if [[ "$OPENSTACK_SOURCE_CIDR" == "0.0.0.0/0" ]]; then
   die "OPENSTACK_SOURCE_CIDR must not be 0.0.0.0/0"
 fi
 
+for numeric_var in OPENSTACK_BOOT_VOLUME_SIZE_GIB MIN_IMAGE_STORAGE_GIB MIN_FLAVOR_VCPUS MIN_FLAVOR_RAM_MB; do
+  numeric_value="${!numeric_var}"
+  [[ "$numeric_value" =~ ^[0-9]+$ ]] || die "${numeric_var} must be an integer, got: ${numeric_value}"
+done
+
 SERVER_NAME="${RESOURCE_PREFIX}-${SMOKE_ID}"
 SECURITY_GROUP_NAME="${SERVER_NAME}-sg"
 KEYPAIR_NAME="${SERVER_NAME}-key"
@@ -391,11 +512,17 @@ max_cores=$(json_value_by_name max_total_cores <<<"$limits_json")
 cores_used=$(json_value_by_name total_cores_used <<<"$limits_json")
 max_ram=$(json_value_by_name max_total_ram_size <<<"$limits_json")
 ram_used=$(json_value_by_name total_ram_used <<<"$limits_json")
+max_volumes=$(json_value_by_name max_total_volumes <<<"$limits_json")
+volumes_used=$(json_value_by_name total_volumes_used <<<"$limits_json")
+max_gigabytes=$(json_value_by_name max_total_volume_gigabytes <<<"$limits_json")
+gigabytes_used=$(json_value_by_name total_gigabytes_used <<<"$limits_json")
 check_limit instances "$max_instances" "$instances_used" 1
 check_limit cores "$max_cores" "$cores_used" "$flavor_vcpus"
 check_limit ram "$max_ram" "$ram_used" "$flavor_ram"
+check_limit volumes "$max_volumes" "$volumes_used" 1
+check_limit volume_gigabytes "$max_gigabytes" "$gigabytes_used" "$OPENSTACK_BOOT_VOLUME_SIZE_GIB"
 
-info "Preflight OK: image=${OPENSTACK_IMAGE_ID} flavor=${OPENSTACK_FLAVOR} network=${OPENSTACK_NETWORK_ID} source=${OPENSTACK_SOURCE_CIDR}"
+info "Preflight OK: image=${OPENSTACK_IMAGE_ID} flavor=${OPENSTACK_FLAVOR} boot_volume=${OPENSTACK_BOOT_VOLUME_SIZE_GIB}GiB network=${OPENSTACK_NETWORK_ID} source=${OPENSTACK_SOURCE_CIDR}"
 if [[ "$PREFLIGHT_ONLY" == "1" ]]; then
   echo "OpenStack K3s smoke preflight PASSED"
   exit 0
@@ -455,7 +582,7 @@ info "Creating disposable OpenStack VM ${SERVER_NAME}"
 openstack server create \
   --wait \
   --flavor "$OPENSTACK_FLAVOR" \
-  --image "$OPENSTACK_IMAGE_ID" \
+  --block-device "uuid=${OPENSTACK_IMAGE_ID},source_type=image,destination_type=volume,volume_size=${OPENSTACK_BOOT_VOLUME_SIZE_GIB},boot_index=0,delete_on_termination=true" \
   --network "$OPENSTACK_NETWORK_ID" \
   --security-group "$SECURITY_GROUP_NAME" \
   --key-name "$KEYPAIR_NAME" \
@@ -519,6 +646,8 @@ wait_for_k3s || {
   ssh_remote "sudo journalctl -u k3s --no-pager -n 200" >&2 || true
   die "remote K3s node did not become Ready"
 }
+require_remote_image_storage
+require_cephfs_home_prereqs
 
 info "Deploying JupyterHub Outpost to remote K3s"
 kubectl --kubeconfig "$REMOTE_KUBECONFIG" create namespace "$OUTPOST_NAMESPACE" --dry-run=client -o yaml | kubectl --kubeconfig "$REMOTE_KUBECONFIG" apply -f -
@@ -809,47 +938,12 @@ HUB_LOCAL_URL="http://127.0.0.1:${LOCAL_PORT}"
 
 wait_for_hub_health "${HUB_LOCAL_URL}/hub/health" "$tmpdir/hub-port-forward.log" || die "Hub health endpoint did not become ready"
 
-create_code=$(curl -sS -o "$tmpdir/create-user.out" -w "%{http_code}" \
-  -H "Authorization: token ${HUB_API_TOKEN}" \
-  -X POST "${HUB_LOCAL_URL}/hub/api/users/${SMOKE_USER}")
-case "$create_code" in
-  201|409) ;;
-  *)
-    cat "$tmpdir/create-user.out" >&2
-    die "failed creating smoke user, HTTP ${create_code}"
-    ;;
-esac
-
-spawn_code=$(curl -sS -o "$tmpdir/spawn-user.out" -w "%{http_code}" \
-  -H "Authorization: token ${HUB_API_TOKEN}" \
-  -X POST "${HUB_LOCAL_URL}/hub/api/users/${SMOKE_USER}/servers/${SMOKE_SERVER_NAME}")
-case "$spawn_code" in
-  201|202|409) ;;
-  400)
-    if ! grep -qi "already running" "$tmpdir/spawn-user.out"; then
-      cat "$tmpdir/spawn-user.out" >&2
-      die "failed spawning smoke user server, HTTP ${spawn_code}"
-    fi
-    ;;
-  *)
-    cat "$tmpdir/spawn-user.out" >&2
-    die "failed spawning smoke user server, HTTP ${spawn_code}"
-    ;;
-esac
-
-if ! wait_for_server_ready "$HUB_LOCAL_URL" "$HUB_API_TOKEN" "$SMOKE_USER" "$SMOKE_SERVER_NAME"; then
-  kubectl --context "$HUB_CONTEXT" -n "$HUB_NAMESPACE" get pods -o wide >&2 || true
-  kubectl --context "$HUB_CONTEXT" -n "$HUB_NAMESPACE" logs deploy/hub --tail=200 >&2 || true
-  kubectl --kubeconfig "$REMOTE_KUBECONFIG" -n "$OUTPOST_NAMESPACE" get pods -o wide >&2 || true
-  kubectl --kubeconfig "$REMOTE_KUBECONFIG" -n "$OUTPOST_NAMESPACE" logs "deploy/${OUTPOST_RELEASE}-jupyterhub-outpost" --tail=200 >&2 || true
-  die "smoke user server did not become ready"
-fi
+create_hub_user "$SMOKE_USER"
+spawn_hub_server "$SMOKE_USER" "$SMOKE_SERVER_NAME"
 
 USER_POD_SELECTOR="hub.jupyter.org/username=${SMOKE_USER},hub.jupyter.org/servername=${SMOKE_SERVER_NAME}"
 
-remote_pod_name=$(kubectl --kubeconfig "$REMOTE_KUBECONFIG" -n "$OUTPOST_NAMESPACE" get pod \
-  -l "$USER_POD_SELECTOR" \
-  -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || true)
+remote_pod_name=$(remote_user_pod_name "$SMOKE_USER" "$SMOKE_SERVER_NAME")
 [[ -n "$remote_pod_name" ]] || die "remote single-user Pod not found in remote K3s namespace"
 
 kubectl --kubeconfig "$REMOTE_KUBECONFIG" -n "$OUTPOST_NAMESPACE" wait --for=condition=Ready "pod/${remote_pod_name}" --timeout=300s
@@ -874,27 +968,36 @@ if printf '%s\n' "$notebook_env" | grep -E '^(OS_|KUBECONFIG=|EDGEVPN_|AUTH_OUTP
   die "remote notebook received forbidden control-plane environment variables"
 fi
 
-curl -fsS -o "$tmpdir/stop-user.out" \
-  -H "Authorization: token ${HUB_API_TOKEN}" \
-  -X DELETE "${HUB_LOCAL_URL}/hub/api/users/${SMOKE_USER}/servers/${SMOKE_SERVER_NAME}" || true
+if [[ "$REQUIRE_CEPHFS_HOME" == "1" ]]; then
+  marker=".js2-home-persistence-${SMOKE_ID}"
+  isolation_marker=".js2-isolation-${SMOKE_ID}"
 
-for _ in $(seq 1 60); do
-  remaining=$(kubectl --kubeconfig "$REMOTE_KUBECONFIG" -n "$OUTPOST_NAMESPACE" get pod \
-    -l "$USER_POD_SELECTOR" \
-    -o json | jq '.items | length')
-  if [[ "$remaining" == "0" ]]; then
-    break
+  kubectl --kubeconfig "$REMOTE_KUBECONFIG" -n "$OUTPOST_NAMESPACE" exec "$remote_pod_name" -c notebook -- \
+    sh -lc "echo persistence-ok > /home/jovyan/${marker}"
+
+  stop_hub_server "$SMOKE_USER" "$SMOKE_SERVER_NAME"
+  spawn_hub_server "$SMOKE_USER" "$SMOKE_SERVER_NAME"
+  remote_pod_name=$(remote_user_pod_name "$SMOKE_USER" "$SMOKE_SERVER_NAME")
+  [[ -n "$remote_pod_name" ]] || die "remote single-user Pod not found after restart"
+  kubectl --kubeconfig "$REMOTE_KUBECONFIG" -n "$OUTPOST_NAMESPACE" wait --for=condition=Ready "pod/${remote_pod_name}" --timeout=300s
+  kubectl --kubeconfig "$REMOTE_KUBECONFIG" -n "$OUTPOST_NAMESPACE" exec "$remote_pod_name" -c notebook -- \
+    sh -lc "test -f /home/jovyan/${marker}"
+
+  create_hub_user "$SMOKE_OTHER_USER"
+  spawn_hub_server "$SMOKE_OTHER_USER" "$SMOKE_SERVER_NAME"
+  other_pod_name=$(remote_user_pod_name "$SMOKE_OTHER_USER" "$SMOKE_SERVER_NAME")
+  [[ -n "$other_pod_name" ]] || die "second remote single-user Pod not found"
+  kubectl --kubeconfig "$REMOTE_KUBECONFIG" -n "$OUTPOST_NAMESPACE" wait --for=condition=Ready "pod/${other_pod_name}" --timeout=300s
+  kubectl --kubeconfig "$REMOTE_KUBECONFIG" -n "$OUTPOST_NAMESPACE" exec "$other_pod_name" -c notebook -- \
+    sh -lc "echo isolation-ok > /home/jovyan/${isolation_marker}"
+  if kubectl --kubeconfig "$REMOTE_KUBECONFIG" -n "$OUTPOST_NAMESPACE" exec "$remote_pod_name" -c notebook -- \
+    sh -lc "test -e /home/jovyan/${isolation_marker}"; then
+    die "two-user isolation failed: first user can see second user's home marker"
   fi
-  sleep 2
-done
-
-remaining=$(kubectl --kubeconfig "$REMOTE_KUBECONFIG" -n "$OUTPOST_NAMESPACE" get pod \
-  -l "$USER_POD_SELECTOR" \
-  -o json | jq '.items | length')
-if [[ "$remaining" != "0" ]]; then
-  kubectl --kubeconfig "$REMOTE_KUBECONFIG" -n "$OUTPOST_NAMESPACE" get pod -l "$USER_POD_SELECTOR" -o wide >&2 || true
-  die "remote single-user Pod still exists after stop"
+  stop_hub_server "$SMOKE_OTHER_USER" "$SMOKE_SERVER_NAME"
 fi
+
+stop_hub_server "$SMOKE_USER" "$SMOKE_SERVER_NAME"
 
 echo "OpenStack K3s smoke PASSED"
 echo "OpenStack server: ${SERVER_NAME}"
