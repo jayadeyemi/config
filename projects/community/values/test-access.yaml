@@ -1,8 +1,10 @@
-# ACCESS/CILogon allowlist overlay for hub-test.
+# ACCESS/CILogon access overlay for hub-test.
 # Apply after test-static-homes.yaml and before test-access.sops.yaml.
 hub:
   config:
     Authenticator:
+      allow_all: true
+      allowed_users: []
       admin_users:
         - chughes1@access-ci.org
         - dhavert@access-ci.org
@@ -13,29 +15,3 @@ hub:
         - julianp@access-ci.org
         - lemaiw@access-ci.org
         - scamicha@access-ci.org
-      allowed_users:
-        - athota1@access-ci.org
-        - chughes1@access-ci.org
-        - dhavert@access-ci.org
-        - dyhancoc@access-ci.org
-        - jlambertson@access-ci.org
-        - jomlowe@access-ci.org
-        - jrguajeg@access-ci.org
-        - jtaylor1@access-ci.org
-        - julianp@access-ci.org
-        - kbender@access-ci.org
-        - kmorten@access-ci.org
-        - lamhuber@access-ci.org
-        - lemaiw@access-ci.org
-        - lenacoke@access-ci.org
-        - lenards@access-ci.org
-        - mkusz@access-ci.org
-        - mstandis@access-ci.org
-        - nblavend@access-ci.org
-        - nsmith1@access-ci.org
-        - rping@access-ci.org
-        - scamicha@access-ci.org
-        - smalusa@access-ci.org
-        - wellsaar@access-ci.org
-        - zegraber@access-ci.org
-        - zonca@access-ci.org

@@ -6,8 +6,8 @@ the user-facing service name is `Jetstream2 DataHub & Workbench`.
 
 The ACCESS-backed `hub-test` path is GitOps-managed after the matching GitOps
 MR is merged. Direct Helm remains the emergency override path. OAuth and runtime
-secret values come from encrypted overlays. Non-secret allow/admin users come
-from normal values.
+secret values come from encrypted overlays. Non-secret auth policy and admin
+users come from normal values.
 
 ## Helm Chart
 
@@ -22,7 +22,7 @@ from normal values.
 - `values/test-helm-smoke.yaml`: temporary Dummy-auth HTTP smoke overlay
 - `values/test-helm-tls-smoke.yaml`: Helm-only DNS/TLS smoke overlay for `hub-test`
 - `values/test-static-homes.yaml`: Helm-only static CephFS/Manila home overlay
-- `values/test-access.yaml`: unencrypted ACCESS/CILogon test allow/admin users
+- `values/test-access.yaml`: unencrypted ACCESS/CILogon test access policy and admin users
 - `values/ceph-csi-cephfs.yaml`: Helm-only CephFS CSI driver values
 - `values/prod.yaml`: `hub.jetstream-cloud.org`
 - `values/prod-helm-bootstrap.yaml`: direct-Helm HTTP bootstrap overlay for
@@ -35,7 +35,7 @@ from normal values.
 - `secrets/binderhub-hub-service-token.values.sops.yaml`: encrypted Helm values
   overlay for the `binder` JupyterHub service token
 - `secrets/test-access.sops.yaml`: encrypted ACCESS/CILogon test OAuth and
-  runtime values; allow/admin users live in `values/test-access.yaml`
+  runtime values; test access policy and admin users live in `values/test-access.yaml`
 - `secrets/prod-access.sops.yaml`: encrypted ACCESS/CILogon prod OAuth and
   runtime values; allow/admin users live in `values/prod-access.yaml`
 - `secrets/binderhub-hub-service-token-prod.values.sops.yaml`: encrypted Helm
@@ -450,7 +450,7 @@ Smoke test after a live upgrade:
   `Jetstream2 DataHub & Workbench Test` and `Jetstream2 DataHub & Workbench`.
 - ACCESS-backed `hub.cookieSecret` and `proxy.secretToken` in a SOPS-encrypted
   values file before ACCESS-backed test or prod deploy.
-- Manual allowlist and admin user list before ACCESS-backed v1 access control.
+- Test access policy and prod allowlist plus admin user list before ACCESS-backed v1 access control.
 - Static PersistentVolume for the Hub SQLite database, matching the Hub DB PVC.
 - Object-storage container/bucket names for test and prod.
 - Rclone sidecar and secret design that prevents notebook containers from
