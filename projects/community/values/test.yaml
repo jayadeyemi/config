@@ -108,11 +108,11 @@ hub:
           return image.rsplit("@", 1)[1]
 
       def _remote_profile_slug(spawner):
-          slug = getattr(spawner, "_js2_remote_profile_slug", "")
-          if slug in REMOTE_PROFILES:
-              return slug
           user_options = _normalize_profile_user_options(spawner)
           slug = _first_form_value(user_options.get("profile", ""))
+          if slug in REMOTE_PROFILES:
+              return slug
+          slug = getattr(spawner, "_js2_remote_profile_slug", "")
           if slug in REMOTE_PROFILES:
               return slug
           return ""
