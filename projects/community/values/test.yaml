@@ -77,12 +77,27 @@ hub:
           finally:
               JS2_OUTPOST_SERVER_NAME.reset(token)
 
+      def _first_form_value(value):
+          if isinstance(value, (list, tuple)):
+              return value[0] if value else ""
+          return value
+
+      def _normalize_profile_user_options(spawner):
+          user_options = getattr(spawner, "user_options", {}) or {}
+          selected = _first_form_value(user_options.get("profile", ""))
+          fancy_selected = _first_form_value(user_options.get("select-profile", ""))
+          if not selected and fancy_selected:
+              user_options = dict(user_options)
+              user_options["profile"] = fancy_selected
+              spawner.user_options = user_options
+          return user_options
+
       def _remote_profile_slug(spawner):
           slug = getattr(spawner, "_js2_remote_profile_slug", "")
           if slug in REMOTE_PROFILES:
               return slug
-          user_options = getattr(spawner, "user_options", {}) or {}
-          slug = user_options.get("profile", "")
+          user_options = _normalize_profile_user_options(spawner)
+          slug = _first_form_value(user_options.get("profile", ""))
           if slug in REMOTE_PROFILES:
               return slug
           return ""
@@ -123,6 +138,7 @@ hub:
               return Spawner.name.fget(self)
 
           async def load_user_options(self):
+              _normalize_profile_user_options(self)
               return await KubeSpawner.load_user_options(self)
 
           def _remote_service_name(self):
@@ -225,7 +241,7 @@ hub:
                   self.user_options = {
                       key: value
                       for key, value in (self.user_options or {}).items()
-                      if key != "profile"
+                      if key not in {"profile", "select-profile"}
                   }
                   return await OutpostSpawner.start(self)
               self._js2_remote_profile_slug = ""
