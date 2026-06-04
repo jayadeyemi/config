@@ -41,7 +41,7 @@ DEFAULT_BINDER_SPEC = "jetstream-cloud/jetstream2/eot/hubs/imgs/main"
 DEFAULT_BINDER_IMAGE_PREFIX = "registry-community-build.registry-community-build.svc.cluster.local/community/build-"
 DEFAULT_REMOTE_OUTPOST_NAMESPACE = "outpost"
 DEFAULT_TRA230023_AI_UNLOCKED_IMAGE = "registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26@sha256:912e4f340a353746472fb989ddc3bf1ae3d19f03e2d38495a853891bfaf9f423"
-DEFAULT_TRA230023_MARIMO_IMAGE = "registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/marimo@sha256:cb1f69f12bff654b392b416fea3340efa46f50e2f11c6b4f172ad401c34047ba"
+DEFAULT_TRA230023_MARIMO_IMAGE = "registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/marimo@sha256:3fb143f7b7db749b3bde795d2bfb0b87c67f1e73ea8033fff117c81d4cafa84e"
 
 
 @dataclass(frozen=True)
