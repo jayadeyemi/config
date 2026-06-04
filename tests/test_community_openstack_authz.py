@@ -64,18 +64,24 @@ def authz_env(cache_file):
         "JS2_AUTHZ_OPENSTACK_PROJECTS",
         "JS2_AUTHZ_CACHE_TTL_SECONDS",
         "JS2_AUTHZ_CACHE_FILE",
+        "OS_AUTH_TYPE",
         "OS_AUTH_URL",
-        "OS_APPLICATION_CREDENTIAL_ID",
-        "OS_APPLICATION_CREDENTIAL_SECRET",
+        "OS_USERNAME",
+        "OS_USER_DOMAIN_NAME",
+        "OS_PASSWORD",
+        "OS_SYSTEM_SCOPE",
     ]
     old = {key: os.environ.get(key) for key in keys}
     os.environ.update({
         "JS2_AUTHZ_OPENSTACK_PROJECTS": "TRA230023",
         "JS2_AUTHZ_CACHE_TTL_SECONDS": "300",
         "JS2_AUTHZ_CACHE_FILE": str(cache_file),
+        "OS_AUTH_TYPE": "v3password",
         "OS_AUTH_URL": "https://js2.jetstream-cloud.org:5000/v3/",
-        "OS_APPLICATION_CREDENTIAL_ID": "credential-id",
-        "OS_APPLICATION_CREDENTIAL_SECRET": "credential-secret",
+        "OS_USERNAME": "community-hub-membership-reader",
+        "OS_USER_DOMAIN_NAME": "Default",
+        "OS_PASSWORD": "reader-password",
+        "OS_SYSTEM_SCOPE": "all",
     })
     try:
         yield
@@ -121,6 +127,10 @@ class FakeCacheBase:
         if self.fail:
             raise RuntimeError("keystone unavailable")
         if method == "POST" and url.endswith("/auth/tokens"):
+            self.last_auth_payload = payload
+            identity = payload["auth"]["identity"]
+            self.last_auth_methods = identity["methods"]
+            self.last_auth_scope = payload["auth"].get("scope")
             return {}, {"X-Subject-Token": "token"}
         if "/projects?" in url:
             return {"projects": [{"id": "project-id", "name": "TRA230023", "enabled": self.project_enabled}]}, {}
@@ -137,6 +147,18 @@ class OpenStackAuthzTests(unittest.TestCase):
         cls.ns = load_authz_namespace()
         cls.cache_cls = cls.ns["JS2OpenStackMembershipCache"]
         cls.authenticator_cls = cls.ns["JS2OpenStackProjectAuthenticator"]
+
+    def test_uses_password_auth_with_system_scope(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            cache_file = Path(tmpdir) / "cache.json"
+            with authz_env(cache_file):
+                cache = FakeCacheBase(self.cache_cls, cache_file)
+                self.assertTrue(cache.allows("julianp@access-ci.org"))
+                self.assertEqual(cache.last_auth_methods, ["password"])
+                self.assertEqual(cache.last_auth_scope, {"system": {"all": True}})
+                user = cache.last_auth_payload["auth"]["identity"]["password"]["user"]
+                self.assertEqual(user["name"], "community-hub-membership-reader")
+                self.assertEqual(user["domain"], {"name": "Default"})
 
     def test_direct_user_role_allows_member_only(self):
         with tempfile.TemporaryDirectory() as tmpdir:

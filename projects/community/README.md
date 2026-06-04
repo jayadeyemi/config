@@ -451,45 +451,27 @@ JupyterHub username, for example `julianp@access-ci.org`, appears in effective
 Keystone role assignments for an enabled configured project. The first configured
 project is `TRA230023`.
 
-Do not add this overlay to a live release until the membership-reader credential
-passes these checks from a clean shell:
+Do not add this overlay to a live release until the password-based
+membership-reader OpenRC passes these checks from a clean shell:
 
 ```bash
 while read -r varname; do unset "$varname"; done < <(env | awk -F= '/^OS_/ {print $1}')
-source /tmp/community-hub-membership-reader-openrc.sh
+source ~/.config/openstack/community-hub-membership-reader-openrc.sh
 
 openstack token issue -f table
 openstack project show TRA230023 -f json -c id -c name -c enabled
 openstack role assignment list --names --effective --project TRA230023 -f json
 ```
 
-If the downloaded app credential file contains `id=` and `secret=` fields rather
-than `export OS_APPLICATION_CREDENTIAL_ID=...`, convert it into an unscoped
-OpenRC first:
+Create the Kubernetes Secret only after the preflight succeeds. The Hub overlay
+gets non-secret OpenStack settings from `values/openstack-authz.yaml`; the Secret
+contains only the password.
 
 ```bash
-umask 077
-source ~/.config/openstack/app-cred-magnum-debug-ro-2026-06-03.sh
-
-cat > /tmp/community-hub-membership-reader-openrc.sh <<EOF
-export OS_AUTH_TYPE=v3applicationcredential
-export OS_AUTH_URL=https://js2.jetstream-cloud.org:5000/v3/
-export OS_IDENTITY_API_VERSION=3
-export OS_REGION_NAME=IU
-export OS_INTERFACE=public
-export OS_APPLICATION_CREDENTIAL_ID="$id"
-export OS_APPLICATION_CREDENTIAL_SECRET="$secret"
-EOF
-```
-
-Create the Kubernetes Secret only after the preflight succeeds:
-
-```bash
-source /tmp/community-hub-membership-reader-openrc.sh
+source ~/.config/openstack/community-hub-membership-reader-openrc.sh
 
 kubectl -n jhub-test create secret generic community-openstack-membership-reader \
-  --from-literal=application_credential_id="$OS_APPLICATION_CREDENTIAL_ID" \
-  --from-literal=application_credential_secret="$OS_APPLICATION_CREDENTIAL_SECRET" \
+  --from-literal=password="$OS_PASSWORD" \
   --dry-run=client -o yaml > /tmp/community-openstack-membership-reader.yaml
 ```
 
@@ -512,11 +494,12 @@ helm template community-jhub-test jupyterhub/jupyterhub \
 
 Expected failure modes:
 
-- `404 Could not find Application Credential`: recreate or download the correct
-  credential and re-run the clean-shell preflight.
+- `401` from `token issue`: verify the password in
+  `~/.config/openstack/community-hub-membership-reader-openrc.sh` or reset the
+  `community-hub-membership-reader` user password.
 - `403 identity:list_projects` or `403 identity:list_role_assignments`: the
-  credential cannot read Keystone membership; use an operator-approved identity
-  reader or an external sync job before enabling the overlay.
+  password reader cannot read Keystone membership; use an operator-approved
+  identity reader or an external sync job before enabling the overlay.
 - Keystone timeout or refresh failure: the Hub uses an unexpired last-good cache;
   without one, login fails closed.
 

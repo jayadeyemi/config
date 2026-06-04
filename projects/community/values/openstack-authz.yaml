@@ -64,15 +64,22 @@ hub:
                   return data, response.headers
 
           def _token(self):
+              auth_type = os.environ.get("OS_AUTH_TYPE", "v3password")
+              if auth_type != "v3password":
+                  raise RuntimeError(f"unsupported OpenStack auth type for membership checks: {auth_type}")
               payload = {
                   "auth": {
                       "identity": {
-                          "methods": ["application_credential"],
-                          "application_credential": {
-                              "id": self._required_env("OS_APPLICATION_CREDENTIAL_ID"),
-                              "secret": self._required_env("OS_APPLICATION_CREDENTIAL_SECRET"),
+                          "methods": ["password"],
+                          "password": {
+                              "user": {
+                                  "name": self._required_env("OS_USERNAME"),
+                                  "domain": {"name": self._required_env("OS_USER_DOMAIN_NAME")},
+                                  "password": self._required_env("OS_PASSWORD"),
+                              }
                           },
                       },
+                      "scope": {"system": {"all": True}},
                   },
               }
               _, headers = self._http_json("POST", f"{self._auth_url()}/auth/tokens", payload)
@@ -228,18 +235,16 @@ hub:
     JS2_AUTHZ_OPENSTACK_PROJECTS: TRA230023
     JS2_AUTHZ_CACHE_TTL_SECONDS: "300"
     JS2_AUTHZ_CACHE_FILE: /srv/jupyterhub/js2-openstack-authz-cache.json
-    OS_AUTH_TYPE: v3applicationcredential
+    OS_AUTH_TYPE: v3password
     OS_AUTH_URL: https://js2.jetstream-cloud.org:5000/v3/
     OS_IDENTITY_API_VERSION: "3"
     OS_REGION_NAME: IU
     OS_INTERFACE: public
-    OS_APPLICATION_CREDENTIAL_ID:
+    OS_USERNAME: community-hub-membership-reader
+    OS_USER_DOMAIN_NAME: Default
+    OS_SYSTEM_SCOPE: all
+    OS_PASSWORD:
       valueFrom:
         secretKeyRef:
           name: community-openstack-membership-reader
-          key: application_credential_id
-    OS_APPLICATION_CREDENTIAL_SECRET:
-      valueFrom:
-        secretKeyRef:
-          name: community-openstack-membership-reader
-          key: application_credential_secret
+          key: password

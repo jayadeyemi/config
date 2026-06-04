@@ -162,19 +162,22 @@ package validate
 		}
 		extraConfig: "25-openstack-project-authz": #NonEmpty
 		extraEnv: {
-			JS2_AUTHZ_OPENSTACK_PROJECTS:    #NonEmpty
-			JS2_AUTHZ_CACHE_TTL_SECONDS:     string & =~"^[0-9]+$"
-			JS2_AUTHZ_CACHE_FILE:            #NonEmpty
-			OS_AUTH_TYPE:                    "v3applicationcredential"
-			OS_AUTH_URL:                     #HttpsURL
-			OS_IDENTITY_API_VERSION:         "3"
-			OS_REGION_NAME:                  #NonEmpty
-			OS_INTERFACE:                    #NonEmpty
-			OS_APPLICATION_CREDENTIAL_ID:     #SecretKeyRefEnv
-			OS_APPLICATION_CREDENTIAL_SECRET: #SecretKeyRefEnv
-			OS_PROJECT_NAME?:                 _|_
-			OS_PROJECT_ID?:                   _|_
-			OS_SYSTEM_SCOPE?:                 _|_
+			JS2_AUTHZ_OPENSTACK_PROJECTS:       #NonEmpty
+			JS2_AUTHZ_CACHE_TTL_SECONDS:        string & =~"^[0-9]+$"
+			JS2_AUTHZ_CACHE_FILE:               #NonEmpty
+			OS_AUTH_TYPE:                       "v3password"
+			OS_AUTH_URL:                        #HttpsURL
+			OS_IDENTITY_API_VERSION:            "3"
+			OS_REGION_NAME:                     #NonEmpty
+			OS_INTERFACE:                       #NonEmpty
+			OS_USERNAME:                        #NonEmpty
+			OS_USER_DOMAIN_NAME:                #NonEmpty
+			OS_SYSTEM_SCOPE:                    "all"
+			OS_PASSWORD:                        #SecretKeyRefEnv
+			OS_PROJECT_NAME?:                   _|_
+			OS_PROJECT_ID?:                     _|_
+			OS_APPLICATION_CREDENTIAL_ID?:      _|_
+			OS_APPLICATION_CREDENTIAL_SECRET?:  _|_
 			...
 		}
 		...
