@@ -23,6 +23,7 @@ users come from normal values.
 - `values/test-helm-tls-smoke.yaml`: Helm-only DNS/TLS smoke overlay for `hub-test`
 - `values/test-static-homes.yaml`: Helm-only static CephFS/Manila home overlay
 - `values/test-access.yaml`: unencrypted ACCESS/CILogon test access policy and admin users
+- `values/openstack-authz.yaml`: opt-in OpenStack project-membership login gate
 - `values/ceph-csi-cephfs.yaml`: Helm-only CephFS CSI driver values
 - `values/prod.yaml`: `hub.jetstream-cloud.org`
 - `values/prod-helm-bootstrap.yaml`: direct-Helm HTTP bootstrap overlay for
@@ -36,6 +37,8 @@ users come from normal values.
   overlay for the `binder` JupyterHub service token
 - `secrets/test-access.sops.yaml`: encrypted ACCESS/CILogon test OAuth and
   runtime values; test access policy and admin users live in `values/test-access.yaml`
+- `secrets/community-openstack-membership-reader-test.sops.yaml`: encrypted
+  Kubernetes Secret for the `jhub-test` OpenStack membership-reader password
 - `secrets/prod-access.sops.yaml`: encrypted ACCESS/CILogon prod OAuth and
   runtime values; allow/admin users live in `values/prod-access.yaml`
 - `secrets/binderhub-hub-service-token-prod.values.sops.yaml`: encrypted Helm
@@ -463,26 +466,26 @@ openstack project show TRA230023 -f json -c id -c name -c enabled
 openstack role assignment list --names --effective --project TRA230023 -f json
 ```
 
-Create the Kubernetes Secret only after the preflight succeeds. The Hub overlay
-gets non-secret OpenStack settings from `values/openstack-authz.yaml`; the Secret
-contains only the password.
+Apply the encrypted Kubernetes Secret only after the preflight succeeds. The Hub
+overlay gets non-secret OpenStack settings from `values/openstack-authz.yaml`;
+`projects/community/secrets/community-openstack-membership-reader-test.sops.yaml`
+contains only the password for `jhub-test`. Do not commit plaintext credentials.
 
 ```bash
-source ~/.config/openstack/community-hub-membership-reader-openrc.sh
+SOPS_CONFIG=sops/.sops.yaml sops -d \
+  projects/community/secrets/community-openstack-membership-reader-test.sops.yaml \
+  | kubectl --kubeconfig "$KUBECONFIG" apply -f -
 
-kubectl -n jhub-test create secret generic community-openstack-membership-reader \
-  --from-literal=password="$OS_PASSWORD" \
-  --dry-run=client -o yaml > /tmp/community-openstack-membership-reader.yaml
+kubectl --kubeconfig "$KUBECONFIG" -n jhub-test get secret \
+  community-openstack-membership-reader \
+  -o jsonpath='{.metadata.name}{"\n"}{.metadata.namespace}{"\n"}{range .data}{"key\n"}{end}'
 ```
-
-Encrypt or apply that Secret through the same environment-specific secret path as
-other Community Hub runtime secrets. Do not commit plaintext credentials.
 
 Render with the authz overlay after the ACCESS overlay:
 
 ```bash
 helm template community-jhub-test jupyterhub/jupyterhub \
-  --version 4.0.0 \
+  --version 4.3.4 \
   --namespace jhub-test \
   --values projects/community/values/base.yaml \
   --values projects/community/values/test.yaml \
