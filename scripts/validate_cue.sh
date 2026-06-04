@@ -19,6 +19,7 @@ check '#CommunitySmokeTLSValues' projects/community/values/test-helm-tls-smoke.y
 check '#CommunityNoTLSBootstrapValues' projects/community/values/prod-helm-bootstrap.yaml
 check '#CommunityStaticHomesValues' projects/community/values/test-static-homes.yaml
 check '#CommunityStaticHomesValues' projects/community/values/prod-static-homes.yaml
+check '#CommunityOpenStackAuthzValues' projects/community/values/openstack-authz.yaml
 check '#CommunityAccessValues' projects/community/values/test-access.yaml
 check '#CommunityAccessValues' projects/community/values/prod-access.yaml
 check '#MonitoringValues' projects/community/values/monitoring.yaml

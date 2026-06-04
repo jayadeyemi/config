@@ -38,7 +38,7 @@ community_profile_image_automation_validation:
   - python3 scripts/test_check_community_profile_images.py
 cue_validation:
   stage: test
-  image: quay.io/projectquay/golang:1.25@sha256:4a53e58a2f0ddd77bae0973654d20da7b7e4fd8b7c2807b0644ce0b12105b2f0
+  image: quay.io/projectquay/golang:1.25@sha256:e29cfbfdae8bb934bad258126490bfa9b10ba4c73471e734cb92d78f148fcb65
   variables:
     CUE_VERSION: v0.15.4
     GOBIN: "$CI_PROJECT_DIR/.bin"
