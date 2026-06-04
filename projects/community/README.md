@@ -443,6 +443,83 @@ Smoke test after a live upgrade:
   profiles still spawn;
 - verify `jhub-test/community-jhub-user-homes` remains `Bound`.
 
+## OpenStack Project Membership Login Gate
+
+`values/openstack-authz.yaml` is an opt-in ACCESS login authorization overlay.
+It keeps CILogon as the identity provider, then allows login only when the
+JupyterHub username, for example `julianp@access-ci.org`, appears in effective
+Keystone role assignments for an enabled configured project. The first configured
+project is `TRA230023`.
+
+Do not add this overlay to a live release until the membership-reader credential
+passes these checks from a clean shell:
+
+```bash
+while read -r varname; do unset "$varname"; done < <(env | awk -F= '/^OS_/ {print $1}')
+source /tmp/community-hub-membership-reader-openrc.sh
+
+openstack token issue -f table
+openstack project show TRA230023 -f json -c id -c name -c enabled
+openstack role assignment list --names --effective --project TRA230023 -f json
+```
+
+If the downloaded app credential file contains `id=` and `secret=` fields rather
+than `export OS_APPLICATION_CREDENTIAL_ID=...`, convert it into an unscoped
+OpenRC first:
+
+```bash
+umask 077
+source ~/.config/openstack/app-cred-magnum-debug-ro-2026-06-03.sh
+
+cat > /tmp/community-hub-membership-reader-openrc.sh <<EOF
+export OS_AUTH_TYPE=v3applicationcredential
+export OS_AUTH_URL=https://js2.jetstream-cloud.org:5000/v3/
+export OS_IDENTITY_API_VERSION=3
+export OS_REGION_NAME=IU
+export OS_INTERFACE=public
+export OS_APPLICATION_CREDENTIAL_ID="$id"
+export OS_APPLICATION_CREDENTIAL_SECRET="$secret"
+EOF
+```
+
+Create the Kubernetes Secret only after the preflight succeeds:
+
+```bash
+source /tmp/community-hub-membership-reader-openrc.sh
+
+kubectl -n jhub-test create secret generic community-openstack-membership-reader \
+  --from-literal=application_credential_id="$OS_APPLICATION_CREDENTIAL_ID" \
+  --from-literal=application_credential_secret="$OS_APPLICATION_CREDENTIAL_SECRET" \
+  --dry-run=client -o yaml > /tmp/community-openstack-membership-reader.yaml
+```
+
+Encrypt or apply that Secret through the same environment-specific secret path as
+other Community Hub runtime secrets. Do not commit plaintext credentials.
+
+Render with the authz overlay after the ACCESS overlay:
+
+```bash
+helm template community-jhub-test jupyterhub/jupyterhub \
+  --version 4.0.0 \
+  --namespace jhub-test \
+  --values projects/community/values/base.yaml \
+  --values projects/community/values/test.yaml \
+  --values projects/community/values/test-static-homes.yaml \
+  --values projects/community/values/test-access.yaml \
+  --values projects/community/values/openstack-authz.yaml \
+  --values /tmp/test-access-secret.yaml
+```
+
+Expected failure modes:
+
+- `404 Could not find Application Credential`: recreate or download the correct
+  credential and re-run the clean-shell preflight.
+- `403 identity:list_projects` or `403 identity:list_role_assignments`: the
+  credential cannot read Keystone membership; use an operator-approved identity
+  reader or an external sync job before enabling the overlay.
+- Keystone timeout or refresh failure: the Hub uses an unexpired last-good cache;
+  without one, login fails closed.
+
 ## Required Before Deployment
 
 - CILogon OAuth client ID and client secret in a SOPS-encrypted values file

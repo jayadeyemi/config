@@ -1,0 +1,245 @@
+# OpenStack project-membership authorization overlay.
+#
+# Apply this only after the membership-reader credential passes the documented
+# Keystone preflight. The overlay intentionally sets allow_all=true because the
+# custom authenticator performs authorization inside authenticate(); JupyterHub's
+# later check_allowed path would otherwise deny everyone when allowed_users is
+# empty.
+hub:
+  config:
+    Authenticator:
+      allow_all: true
+      allowed_users: []
+  extraConfig:
+    25-openstack-project-authz: |
+      import json
+      import os
+      import time
+      import urllib.parse
+      import urllib.request
+
+      from oauthenticator.cilogon import CILogonOAuthenticator
+      from tornado import web
+
+      class JS2OpenStackMembershipCache:
+          def __init__(self, now=None):
+              self.now = now or time.time
+              self.allowed_users = set()
+              self.expires_at = 0
+              self.last_refresh = 0
+              self.last_error = ""
+              self.cache_file = os.environ.get(
+                  "JS2_AUTHZ_CACHE_FILE",
+                  "/srv/jupyterhub/js2-openstack-authz-cache.json",
+              )
+
+          def _project_names(self):
+              raw = os.environ.get("JS2_AUTHZ_OPENSTACK_PROJECTS", "")
+              return [name.strip() for name in raw.split(",") if name.strip()]
+
+          def _ttl(self):
+              return max(1, int(os.environ.get("JS2_AUTHZ_CACHE_TTL_SECONDS", "300")))
+
+          def _required_env(self, name):
+              value = os.environ.get(name)
+              if not value:
+                  raise RuntimeError(f"missing required OpenStack auth env var: {name}")
+              return value
+
+          def _auth_url(self):
+              return self._required_env("OS_AUTH_URL").rstrip("/")
+
+          def _http_json(self, method, url, payload=None, token=None):
+              body = None
+              headers = {"Accept": "application/json"}
+              if payload is not None:
+                  body = json.dumps(payload).encode("utf-8")
+                  headers["Content-Type"] = "application/json"
+              if token:
+                  headers["X-Auth-Token"] = token
+              request = urllib.request.Request(url, data=body, headers=headers, method=method)
+              with urllib.request.urlopen(request, timeout=30) as response:
+                  response_body = response.read()
+                  data = json.loads(response_body.decode("utf-8")) if response_body else {}
+                  return data, response.headers
+
+          def _token(self):
+              payload = {
+                  "auth": {
+                      "identity": {
+                          "methods": ["application_credential"],
+                          "application_credential": {
+                              "id": self._required_env("OS_APPLICATION_CREDENTIAL_ID"),
+                              "secret": self._required_env("OS_APPLICATION_CREDENTIAL_SECRET"),
+                          },
+                      },
+                  },
+              }
+              _, headers = self._http_json("POST", f"{self._auth_url()}/auth/tokens", payload)
+              token = headers.get("X-Subject-Token")
+              if not token:
+                  raise RuntimeError("Keystone token response did not include X-Subject-Token")
+              return token
+
+          def _project(self, token, name):
+              query = urllib.parse.urlencode({"name": name})
+              data, _ = self._http_json("GET", f"{self._auth_url()}/projects?{query}", token=token)
+              projects = data.get("projects", [])
+              if len(projects) != 1:
+                  raise RuntimeError(f"expected exactly one Keystone project named {name}, found {len(projects)}")
+              return projects[0]
+
+          def _role_assignments(self, token, project_id):
+              query = urllib.parse.urlencode({
+                  "scope.project.id": project_id,
+                  "effective": "true",
+                  "include_names": "true",
+              })
+              data, _ = self._http_json("GET", f"{self._auth_url()}/role_assignments?{query}", token=token)
+              return data.get("role_assignments", [])
+
+          def _group_users(self, token, group_id):
+              data, _ = self._http_json("GET", f"{self._auth_url()}/groups/{group_id}/users", token=token)
+              return data.get("users", [])
+
+          def _write_cache_file(self, allowed_users, expires_at):
+              payload = {
+                  "generated_at": int(self.now()),
+                  "expires_at": int(expires_at),
+                  "projects": self._project_names(),
+                  "allowed_users": sorted(allowed_users),
+              }
+              tmp_path = f"{self.cache_file}.tmp"
+              with open(tmp_path, "w", encoding="utf-8") as handle:
+                  json.dump(payload, handle, sort_keys=True)
+              os.replace(tmp_path, self.cache_file)
+
+          def _read_cache_file(self):
+              try:
+                  with open(self.cache_file, encoding="utf-8") as handle:
+                      payload = json.load(handle)
+              except FileNotFoundError:
+                  return None
+              except (OSError, json.JSONDecodeError) as exc:
+                  self.last_error = f"cache file read failed: {type(exc).__name__}"
+                  return None
+              if int(payload.get("expires_at", 0)) <= int(self.now()):
+                  return None
+              return set(payload.get("allowed_users", [])), int(payload["expires_at"])
+
+          def _refresh(self):
+              project_names = self._project_names()
+              if not project_names:
+                  raise RuntimeError("JS2_AUTHZ_OPENSTACK_PROJECTS must name at least one project")
+
+              token = self._token()
+              allowed = set()
+              for project_name in project_names:
+                  project = self._project(token, project_name)
+                  if not project.get("enabled", False):
+                      continue
+                  for assignment in self._role_assignments(token, project["id"]):
+                      user = assignment.get("user") or {}
+                      username = user.get("name")
+                      if username:
+                          allowed.add(username)
+                          continue
+                      group = assignment.get("group") or {}
+                      group_id = group.get("id")
+                      if not group_id:
+                          continue
+                      for member in self._group_users(token, group_id):
+                          username = member.get("name")
+                          if username:
+                              allowed.add(username)
+
+              self.allowed_users = allowed
+              self.last_refresh = int(self.now())
+              self.expires_at = self.last_refresh + self._ttl()
+              self.last_error = ""
+              try:
+                  self._write_cache_file(self.allowed_users, self.expires_at)
+              except Exception as exc:
+                  self.last_error = f"cache file write failed: {type(exc).__name__}"
+
+          def _load_last_good_cache(self):
+              cached = self._read_cache_file()
+              if cached is None:
+                  return False
+              self.allowed_users, self.expires_at = cached
+              return True
+
+          def refresh_if_needed(self):
+              if int(self.now()) < self.expires_at:
+                  return
+              try:
+                  self._refresh()
+              except Exception as exc:
+                  self.last_error = type(exc).__name__
+                  if not self._load_last_good_cache():
+                      self.allowed_users = set()
+                      self.expires_at = 0
+
+          def allows(self, username):
+              self.refresh_if_needed()
+              return username in self.allowed_users
+
+          def age(self):
+              if not self.last_refresh:
+                  return "never"
+              return str(max(0, int(self.now()) - self.last_refresh))
+
+      _js2_openstack_membership_cache = JS2OpenStackMembershipCache()
+
+      class JS2OpenStackProjectAuthenticator(CILogonOAuthenticator):
+          async def authenticate(self, handler, data=None):
+              auth_model = await super().authenticate(handler, data)
+              if not auth_model:
+                  return auth_model
+
+              username = auth_model.get("name") if isinstance(auth_model, dict) else auth_model
+              if not username:
+                  raise web.HTTPError(403, "OpenStack project membership check failed: missing username")
+
+              allowed = _js2_openstack_membership_cache.allows(username)
+              if allowed:
+                  self.log.info(
+                      "OpenStack project authz allowed user=%s cache_age=%ss projects=%s",
+                      username,
+                      _js2_openstack_membership_cache.age(),
+                      os.environ.get("JS2_AUTHZ_OPENSTACK_PROJECTS", ""),
+                  )
+                  return auth_model
+
+              self.log.warning(
+                  "OpenStack project authz denied user=%s cache_age=%ss projects=%s last_error=%s",
+                  username,
+                  _js2_openstack_membership_cache.age(),
+                  os.environ.get("JS2_AUTHZ_OPENSTACK_PROJECTS", ""),
+                  _js2_openstack_membership_cache.last_error,
+              )
+              raise web.HTTPError(
+                  403,
+                  "Your ACCESS identity is not a member of an active Jetstream2 OpenStack project for this Hub.",
+              )
+
+      c.JupyterHub.authenticator_class = JS2OpenStackProjectAuthenticator
+  extraEnv:
+    JS2_AUTHZ_OPENSTACK_PROJECTS: TRA230023
+    JS2_AUTHZ_CACHE_TTL_SECONDS: "300"
+    JS2_AUTHZ_CACHE_FILE: /srv/jupyterhub/js2-openstack-authz-cache.json
+    OS_AUTH_TYPE: v3applicationcredential
+    OS_AUTH_URL: https://js2.jetstream-cloud.org:5000/v3/
+    OS_IDENTITY_API_VERSION: "3"
+    OS_REGION_NAME: IU
+    OS_INTERFACE: public
+    OS_APPLICATION_CREDENTIAL_ID:
+      valueFrom:
+        secretKeyRef:
+          name: community-openstack-membership-reader
+          key: application_credential_id
+    OS_APPLICATION_CREDENTIAL_SECRET:
+      valueFrom:
+        secretKeyRef:
+          name: community-openstack-membership-reader
+          key: application_credential_secret

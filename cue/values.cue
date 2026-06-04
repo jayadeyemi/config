@@ -153,6 +153,44 @@ package validate
 	...
 }
 
+#CommunityOpenStackAuthzValues: {
+	hub: {
+		config: Authenticator: {
+			allow_all: true
+			allowed_users: []
+			...
+		}
+		extraConfig: "25-openstack-project-authz": #NonEmpty
+		extraEnv: {
+			JS2_AUTHZ_OPENSTACK_PROJECTS:    #NonEmpty
+			JS2_AUTHZ_CACHE_TTL_SECONDS:     string & =~"^[0-9]+$"
+			JS2_AUTHZ_CACHE_FILE:            #NonEmpty
+			OS_AUTH_TYPE:                    "v3applicationcredential"
+			OS_AUTH_URL:                     #HttpsURL
+			OS_IDENTITY_API_VERSION:         "3"
+			OS_REGION_NAME:                  #NonEmpty
+			OS_INTERFACE:                    #NonEmpty
+			OS_APPLICATION_CREDENTIAL_ID:     #SecretKeyRefEnv
+			OS_APPLICATION_CREDENTIAL_SECRET: #SecretKeyRefEnv
+			OS_PROJECT_NAME?:                 _|_
+			OS_PROJECT_ID?:                   _|_
+			OS_SYSTEM_SCOPE?:                 _|_
+			...
+		}
+		...
+	}
+	...
+}
+
+#SecretKeyRefEnv: {
+	valueFrom: secretKeyRef: {
+		name: #NonEmpty
+		key:  #NonEmpty
+		...
+	}
+	...
+}
+
 #OpenCodeImageRef:       string & =~"^registry\\.gitlab\\.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode@sha256:[a-f0-9]{64}$"
 #OpenCodeDevOpsImageRef: string & =~"^registry\\.gitlab\\.com/jetstream-cloud/jetstream2/eot/hubs/images/opencode-devops@sha256:[a-f0-9]{64}$"
 #AIUnlocked26ImageRef:   string & =~"^registry\\.gitlab\\.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26@sha256:[a-f0-9]{64}$"
