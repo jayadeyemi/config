@@ -28,7 +28,7 @@ extraEnvVars:
   - name: DEFAULT_NOTEBOOK_IMAGE
     value: "quay.io/jupyter/minimal-notebook:python-3.13.12"
   - name: ALLOWED_NOTEBOOK_IMAGES
-    value: "quay.io/jupyter/minimal-notebook:python-3.13.12,registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26@sha256:912e4f340a353746472fb989ddc3bf1ae3d19f03e2d38495a853891bfaf9f423,registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/marimo@sha256:cb1f69f12bff654b392b416fea3340efa46f50e2f11c6b4f172ad401c34047ba"
+    value: "quay.io/jupyter/minimal-notebook:python-3.13.12,registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26@sha256:912e4f340a353746472fb989ddc3bf1ae3d19f03e2d38495a853891bfaf9f423,registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/marimo@sha256:3fb143f7b7db749b3bde795d2bfb0b87c67f1e73ea8033fff117c81d4cafa84e"
 
 flavors:
   flavors:
