@@ -50,6 +50,7 @@ check '#CommunityAccessSecret' projects/community/secrets/test-access.sops.yaml
 check '#CommunityAccessSecret' projects/community/secrets/prod-access.sops.yaml
 check '#CommunityTra230023OutpostUsersSecret' projects/community/secrets/tra230023-outpost-users-test.sops.yaml
 check '#CommunityTra230023OutpostSshSecret' projects/community/secrets/tra230023-outpost-ssh-test.sops.yaml
+check '#CommunityOpenStackMembershipReaderSecret' projects/community/secrets/community-openstack-membership-reader-test.sops.yaml
 check '#Nairr250532ProdSecret' projects/nairr250532/secrets/prod.sops.yaml
 check '#Soc260005DummySecret' projects/soc260005/secrets/staging.sops.yaml
 check '#Soc260005DummySecret' projects/soc260005/secrets/prod.sops.yaml

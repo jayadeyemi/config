@@ -175,6 +175,15 @@ package validate
 	stringData: id_ed25519: #EncryptedSopsValue
 }
 
+#CommunityOpenStackMembershipReaderSecret: #KubernetesSecret & {
+	metadata: {
+		name:      "community-openstack-membership-reader"
+		namespace: "jhub-test"
+	}
+	type: "Opaque"
+	data: password: #EncryptedSopsValue
+}
+
 #CommunityAccessSecret: #SopsMetadata & #HubRuntimeSecrets & {
 	hub: config: CILogonOAuthenticator: {
 		client_id:     #EncryptedSopsValue
