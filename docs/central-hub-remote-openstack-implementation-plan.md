@@ -4,7 +4,7 @@ plan_id: central-hub-remote-openstack
 title: Central Hub Remote OpenStack Project Spawning
 status: active
 created_at_utc: 2026-05-21T02:04:43Z
-updated_at_utc: 2026-06-02T08:58:00Z
+updated_at_utc: 2026-06-04T17:25:50Z
 default_destination: local_markdown
 publish_policy: draft_then_ask
 update_cadence: every_small_step
@@ -27,6 +27,13 @@ CPU-only JupyterHub single-user server in an OpenStack project.
 2026-06-02 update: v1 uses one fixed backend. Route all pilot notebook spawns
 to `TRA230023`, do not check allocation membership, and keep per-user project
 selection as future work.
+
+2026-06-04 backlog update: treat JupyterHub Outpost as a reusable
+project-hosted compute-plane endpoint, not as a Community-Hub-only backend.
+The Community Hub can use a least-privilege client credential on each Outpost.
+A host project can also run its own Hub frontend against the same Outpost, and
+an Outpost can run outside Jetstream2, including on commercial cloud
+Kubernetes.
 
 The first backend uses a featured Jetstream2 Ubuntu Minimal image as the VM
 base. The project compute broker provisions Ubuntu Minimal VMs, bootstraps
@@ -75,6 +82,12 @@ logging, and cleanup of billable resources.
 - [ ] Ten spawn/stop cycles complete with zero unmanaged billable resources.
 - [ ] Operators can disable remote spawning globally.
 - [ ] Operators can disable remote spawning for one project.
+- [ ] Future: A host project can register a project-hosted Outpost with the
+  Community Hub without giving the Community Hub cloud-admin credentials.
+- [ ] Future: A project-owned Hub frontend can use the same project-hosted
+  Outpost as the Community Hub through a separate client credential.
+- [ ] Future: A non-Jetstream2 Kubernetes cluster can implement the minimum
+  Outpost contract.
 - [x] A brokerless user-side agent can create and delete one private VM in
   `TRA230023` from signed desired state without exposing OpenStack credentials
   to the Central Hub.
@@ -122,6 +135,16 @@ logging, and cleanup of billable resources.
   remote spawning.
 - Mount `/home/jovyan` with `subPath: {safe_username}` and create no dynamic
   user PVCs.
+- Treat each project-hosted Outpost as infrastructure controlled by the host
+  project.
+- Let the host project choose node count, node size, storage size, storage
+  backend, image allow-list, max active notebooks, and accepted Hub clients.
+- Store one least-privilege client credential per Hub frontend and per Outpost.
+- Do not give the Community Hub cloud-admin credentials for a host project.
+- Do not mount Outpost client credentials, route credentials, kubeconfigs, Hub
+  service tokens, or cloud credentials into user notebook Pods.
+- Scope future multi-frontend home-directory paths by Hub client and stable
+  user identity. Keep the existing `TRA230023` home layout backward-compatible.
 
 ## Parts
 
@@ -1102,6 +1125,39 @@ Steps:
 Validation/Evidence:
 - Pending.
 
+### Part 8A: Project-Hosted Outpost Backlog
+
+Goal: Record the future architecture where projects host reusable Outposts for
+the Community Hub, their own Hub frontends, or another trusted Hub client.
+
+Status: active
+
+Red Test:
+- The plan still describes `TRA230023` as the only long-term remote backend.
+
+Green Test:
+- Work item #21 and this plan describe project-hosted Outposts, multiple Hub
+  frontend clients, and non-Jetstream2 Kubernetes Outposts as future work.
+
+Steps:
+- [x] Record that Outpost is a reusable compute-plane endpoint.
+- [x] Record that each host project controls its own Outpost capacity and
+  storage.
+- [x] Record that the Community Hub uses a least-privilege Outpost client
+  credential instead of cloud-admin credentials.
+- [x] Record that project-owned Hub frontends can use the same Outpost with
+  separate credentials.
+- [x] Record that commercial-cloud Kubernetes clusters can host compatible
+  Outposts.
+- [ ] Define an Outpost registry keyed by backend or project.
+- [ ] Define the minimum Outpost contract for non-Jetstream2 clusters.
+- [ ] Define home-directory isolation for multiple Hub frontends on one
+  Outpost.
+- [ ] Pilot `CCR190024` as the first second-project Outpost after `TRA230023`.
+
+Validation/Evidence:
+- GitLab work item #21 note `3423287411` read-back verified.
+
 ### Part 9: Cleanup And Reconciliation
 
 Goal: Delete every broker-owned resource and recover from interrupted operations.
@@ -1314,6 +1370,8 @@ Validation/Evidence:
 - 2026-06-02T07:24:12Z | Passed the fresh-user TRA230023 CephFS ownership smoke. | status=complete | evidence=`OpenStack K3s smoke PASSED`; fresh users `remote-init-202606020714-a` and `remote-init-202606020714-b`; postcheck `1000:100 700`; no Kind clusters; `outpost` retained only PVC `tra230023-jhub-user-homes`
 
 - 2026-06-02T08:58:00Z | Deployed durable `TRA230023` Outpost and passed minimal, DevOps, Marimo, and disallowed-image durable smokes. | status=complete | evidence=Helm release `tra230023-jupyterhub-outpost` revision `2`; `OpenStack K3s smoke PASSED`; denied image `quay.io/jupyter/base-notebook:latest`; CephFS postcheck `1000:100 700`; no local Kind clusters
+
+- 2026-06-04T17:25:50Z | Added project-hosted Outposts to the backlog model. | status=active | evidence=Community Hub can use a least-privilege Outpost client credential; project-owned Hub frontends can use the same Outpost with separate credentials; non-Jetstream2 Kubernetes clusters can host compatible Outposts; `CCR190024` remains the first second-project pilot after `TRA230023`; GitLab work item #21 note `3423287411` read-back verified
 
 ## Validation
 
