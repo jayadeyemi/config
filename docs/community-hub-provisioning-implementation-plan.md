@@ -246,9 +246,12 @@ Validation/Evidence:
   returned `community-hub-apps`, `community-jhub-prod`,
   `community-jhub-test`, `community-monitoring`, and
   `community-registry-cache` as `Synced` and `Healthy`.
-- Limitation: the ArgoCD install and resource requests are still bootstrap/live
-  state. Move ArgoCD installation, CMP patches, and workload resources into a
-  declarative bootstrap source before depending on this for rebuilds.
+- Follow-up completed on 2026-06-05: GitOps MR !27 added declarative ArgoCD
+  bootstrap source at `argo/bootstrap/community` for the install, repo-server
+  CMP patch, and workload resource requests.
+- Live `community-hub-apps` later reconciled to GitOps commit
+  `21b145f1aa47010e28d283ce41371f3f2ad74a2e`; all ArgoCD pods were Running
+  and all Community Hub `Application` objects were `Synced` and `Healthy`.
 
 ### Part 5: Documentation And MR Publication
 Goal: Commit encrypted credentials and live evidence without leaking secrets.
