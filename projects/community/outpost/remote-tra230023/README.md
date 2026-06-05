@@ -15,14 +15,16 @@ remote notebooks through it.
 - Shared home PVC: `tra230023-jhub-user-homes`
 - Home mount: `/home/jovyan` with `subPath: {safe_username}`
 - Active remote notebook cap: `70`
-- Live validation: Outpost release revision `3`; Hub test release revision `47`; remote profile e2e passed for the prior `TRA230023 CPU Pilot` profile on 2026-06-02. Current hub-test config exposes the AI-Unlocked and Marimo tutorial profiles through this Outpost.
+- Live validation: Outpost release revision `3`; Hub test release revision `48`; remote profile e2e is required after each allow-list update. Current hub-test config exposes OpenCode, DevOps, AI-Unlocked 26, and Marimo profiles through this Outpost.
 
 Allowed image overrides are limited to immutable images approved for
 Outpost smoke and tutorial validation:
 
 - `quay.io/jupyter/minimal-notebook:python-3.13.12`
-- `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26@sha256:912e4f340a353746472fb989ddc3bf1ae3d19f03e2d38495a853891bfaf9f423`
-- `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/marimo@sha256:3fb143f7b7db749b3bde795d2bfb0b87c67f1e73ea8033fff117c81d4cafa84e`
+- `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode@sha256:75d50d40947027039eacfc3de036d6a297aa8ac26b47b3dac54e58f5034b1c09`
+- `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/opencode-devops@sha256:5ae9e3c2479ed1fe177880d6499380a93df56e1f24cbd1f3c8625b2e8534566d`
+- `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26@sha256:4393900a987b8d4d539070fbd79fcc5551d90c3c79eef29731c5b3641fbdd720`
+- `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/marimo@sha256:e83e46dce01fd723c618091d2bfc3e55b482fd17daebea061e89d8753b4094cd`
 
 ## Apply
 
