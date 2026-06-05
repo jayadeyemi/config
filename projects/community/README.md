@@ -191,6 +191,68 @@ If the override should persist, commit the same values change to config `main`
 before another config change lands. If the override is temporary, let the next
 config `main` commit reconcile it.
 
+## ArgoCD Reliability Check
+
+Bootstrap commands currently manage ArgoCD itself. The Community Hub GitOps
+root manages `Application` resources, not the ArgoCD install, repo-server CMP
+patches, or ArgoCD workload resources. Treat live ArgoCD patches as operational
+state until a declarative bootstrap source manages the install.
+
+Check ArgoCD health before debugging hub drift:
+
+```bash
+kubectl --kubeconfig "$KUBECONFIG" -n argocd get pods -o wide
+kubectl --kubeconfig "$KUBECONFIG" -n argocd get applications -o wide
+```
+
+If old failed ArgoCD pods remain after healthy replacements exist, delete only
+the stale failed pods. Old failed pods from `ephemeral-storage` pressure can
+hide in the namespace even when all `Application` objects are `Synced` and
+`Healthy`.
+
+Set resource requests on ArgoCD workloads after bootstrap so the scheduler
+accounts for control-plane disk and memory use:
+
+```bash
+kubectl --kubeconfig "$KUBECONFIG" -n argocd set resources \
+  deployment/argocd-applicationset-controller \
+  --containers=argocd-applicationset-controller \
+  --requests=cpu=50m,memory=128Mi,ephemeral-storage=256Mi
+kubectl --kubeconfig "$KUBECONFIG" -n argocd set resources \
+  deployment/argocd-dex-server --containers=dex \
+  --requests=cpu=50m,memory=128Mi,ephemeral-storage=256Mi
+kubectl --kubeconfig "$KUBECONFIG" -n argocd set resources \
+  deployment/argocd-notifications-controller \
+  --containers=argocd-notifications-controller \
+  --requests=cpu=50m,memory=128Mi,ephemeral-storage=256Mi
+kubectl --kubeconfig "$KUBECONFIG" -n argocd set resources \
+  deployment/argocd-redis --containers=redis \
+  --requests=cpu=50m,memory=128Mi,ephemeral-storage=256Mi
+kubectl --kubeconfig "$KUBECONFIG" -n argocd set resources \
+  deployment/argocd-repo-server --containers=argocd-repo-server \
+  --requests=cpu=100m,memory=256Mi,ephemeral-storage=1Gi
+kubectl --kubeconfig "$KUBECONFIG" -n argocd set resources \
+  deployment/argocd-repo-server --containers=argocd-cmp-server \
+  --requests=cpu=50m,memory=128Mi,ephemeral-storage=512Mi
+kubectl --kubeconfig "$KUBECONFIG" -n argocd set resources \
+  deployment/argocd-server --containers=argocd-server \
+  --requests=cpu=100m,memory=256Mi,ephemeral-storage=512Mi
+kubectl --kubeconfig "$KUBECONFIG" -n argocd set resources \
+  statefulset/argocd-application-controller \
+  --containers=argocd-application-controller \
+  --requests=cpu=250m,memory=512Mi,ephemeral-storage=512Mi
+```
+
+Verify rollout and app state:
+
+```bash
+kubectl --kubeconfig "$KUBECONFIG" -n argocd rollout status \
+  deploy/argocd-repo-server --timeout=900s
+kubectl --kubeconfig "$KUBECONFIG" -n argocd rollout status \
+  statefulset/argocd-application-controller --timeout=900s
+kubectl --kubeconfig "$KUBECONFIG" -n argocd get applications -o wide
+```
+
 ## Historical Helm Smoke
 
 The first `hub-test` smoke used direct Helm before the ACCESS-backed GitOps

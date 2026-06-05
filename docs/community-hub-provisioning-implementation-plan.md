@@ -230,6 +230,26 @@ Validation/Evidence:
 - Prometheus query `count(up == 0)` returned an empty result.
 - Grafana `/api/health` returned database `ok`, version `13.0.1`, and commit `a100054f`.
 
+- 2026-06-05 ArgoCD reliability audit found stale failed ArgoCD pods from
+  previous node `ephemeral-storage` pressure. Healthy replacement pods were
+  already running, and all Community Hub `Application` objects were `Synced`
+  and `Healthy`.
+- Deleted stale failed pods `argocd-dex-server-57d8cfd767-rdtdz` and
+  `argocd-repo-server-6fd574584-9whxz` after verifying replacement pods.
+- Added live ArgoCD workload resource requests for application-controller,
+  applicationset-controller, dex, notifications, redis, repo-server,
+  cmp-server, and server containers so the scheduler accounts for
+  `ephemeral-storage`, memory, and CPU.
+- `kubectl --kubeconfig /tmp/community-hub.kubeconfig -n argocd get pods -o wide`
+  returned only Running ArgoCD pods after the rollout.
+- `kubectl --kubeconfig /tmp/community-hub.kubeconfig -n argocd get applications -o wide`
+  returned `community-hub-apps`, `community-jhub-prod`,
+  `community-jhub-test`, `community-monitoring`, and
+  `community-registry-cache` as `Synced` and `Healthy`.
+- Limitation: the ArgoCD install and resource requests are still bootstrap/live
+  state. Move ArgoCD installation, CMP patches, and workload resources into a
+  declarative bootstrap source before depending on this for rebuilds.
+
 ### Part 5: Documentation And MR Publication
 Goal: Commit encrypted credentials and live evidence without leaking secrets.
 
