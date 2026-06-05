@@ -21,6 +21,10 @@ package validate
 #HubRuntimeSecrets: {
 	hub: {
 		cookieSecret: #EncryptedSopsValue
+		config?: {
+			CryptKeeper?: keys: [...#EncryptedSopsValue] & [_, ...]
+			...
+		}
 		...
 	}
 	proxy: secretToken: #EncryptedSopsValue
