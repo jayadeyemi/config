@@ -268,14 +268,16 @@ The `hub-test` tutorial cards are:
 - `AI-Unlocked Tutorial: marimo Notebook`: reactive marimo notebooks,
   app-style notebook flows, Jetstream2 LLM inference, and `marimo-pair`.
 
-| Profile | Latest tag or hub-test remote image | Prod image | Pod label |
-| --- | --- | --- | --- |
-| `OpenCode Environment` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode:latest` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode@sha256:d4d70dac0ed073219ad4d4d3e8a04fb83e3d23d8328a4bbcaf7ba25e530d3cfc` | `community-profile=opencode` |
-| `DevOps Environment` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/opencode-devops:latest` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/opencode-devops@sha256:849869d7a83138ff30434b6d3ecd29e3bdaa9dbe8b913307d42763f817c23a58` | `community-profile=opencode-devops` |
-| `AI-Unlocked Tutorial: JupyterLab + OpenCode` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26@sha256:912e4f340a353746472fb989ddc3bf1ae3d19f03e2d38495a853891bfaf9f423` | n/a | `community-profile=ai-unlocked-tutorial-jupyterlab` |
-| `AI-Unlocked Tutorial: marimo Notebook` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/marimo@sha256:cb1f69f12bff654b392b416fea3340efa46f50e2f11c6b4f172ad401c34047ba` | n/a | `community-profile=ai-unlocked-tutorial-marimo` |
-| `AI-Unlocked 26 Environment` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26:latest` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26@sha256:2315d045fbd54b41e9a560fa93ad76b4a5977a463755281477a89450bf06c1cf` | `community-profile=ai-unlocked-26` |
-| `Marimo Environment` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/marimo:latest` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/marimo@sha256:433c451f8f0587539f65909042f7921ad84af50f6e9983a5e1927b48f6ed1349` | `community-profile=marimo` |
+| Profile | Latest tag or hub-test remote image | Pod label |
+| --- | --- | --- |
+| `OpenCode Environment` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode:latest` | `community-profile=opencode` |
+| `DevOps Environment` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/opencode-devops:latest` | `community-profile=opencode-devops` |
+| `AI-Unlocked Tutorial: JupyterLab + OpenCode` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26:latest` | `community-profile=ai-unlocked-tutorial-jupyterlab` |
+| `AI-Unlocked Tutorial: marimo Notebook` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/marimo:latest` | `community-profile=ai-unlocked-tutorial-marimo` |
+| `AI-Unlocked 26 Environment` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26:latest` | `community-profile=ai-unlocked-26` |
+| `Marimo Environment` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/marimo:latest` | `community-profile=marimo` |
+
+Production image digests are pinned in `projects/community/values/prod.yaml`.
 
 The `hub-test` tutorial profiles use digest-pinned remote images because the
 Outpost allow-list is security-sensitive. Production curated profiles also stay
@@ -293,7 +295,7 @@ access to the image registries.
 
 The job reads `automation/community-profile-images.toml`, resolves each managed
 image `latest` tag to a digest, compares it with the production pin in
-`values/prod.yaml`, and updates the README image table in the batch MR.
+`values/prod.yaml`, and updates only `values/prod.yaml` in the batch MR.
 
 The OpenCode-derived profiles use:
 

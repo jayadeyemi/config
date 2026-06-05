@@ -55,27 +55,6 @@ singleuser:
         self.assertIn(f"{PROFILE.repository}@{new}", updated)
         self.assertNotIn(f"{PROFILE.repository}@{old}", updated)
 
-    def test_updates_readme_row_prod_column_only(self) -> None:
-        old = "sha256:" + "a" * 64
-        new = "sha256:" + "b" * 64
-        test_image = f"`{PROFILE.repository}:latest`"
-        old_prod = f"`{PROFILE.repository}@{old}`"
-        label = "`community-profile=opencode-devops`"
-        text = "\n".join(
-            [
-                "| Profile | Test image | Prod image | Pod label |",
-                "| --- | --- | --- | --- |",
-                f"| `{PROFILE.display_name}` | {test_image} | {old_prod} | {label} |",
-            ]
-        )
-
-        updated = updater.update_readme_text(text, PROFILE, new)
-
-        self.assertIn(test_image, updated)
-        self.assertIn(label, updated)
-        self.assertIn(f"`{PROFILE.repository}@{new}`", updated)
-        self.assertNotIn(old, updated)
-
     def test_load_profiles_rejects_duplicate_keys(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "profiles.toml"
@@ -109,9 +88,7 @@ readme_path = "m"
         with tempfile.TemporaryDirectory() as tmp:
             repo_root = Path(tmp)
             values_path = repo_root / PROFILE.values_path
-            readme_path = repo_root / PROFILE.readme_path
             values_path.parent.mkdir(parents=True)
-            readme_path.parent.mkdir(parents=True, exist_ok=True)
             values_path.write_text(
                 f"""
 singleuser:
@@ -124,17 +101,6 @@ singleuser:
         image: {MARIMO_PROFILE.repository}@{old_marimo}
 """
             )
-            readme_path.write_text(
-                "\n".join(
-                    [
-                        "| Profile | Test image | Prod image | Pod label |",
-                        "| --- | --- | --- | --- |",
-                        f"| `{PROFILE.display_name}` | `{PROFILE.repository}:latest` | `{PROFILE.repository}@{old_devops}` | `community-profile=opencode-devops` |",
-                        f"| `{MARIMO_PROFILE.display_name}` | `{MARIMO_PROFILE.repository}:latest` | `{MARIMO_PROFILE.repository}@{old_marimo}` | `community-profile=marimo` |",
-                    ]
-                )
-            )
-
             files = updater.build_updated_files(
                 repo_root,
                 [
@@ -145,10 +111,9 @@ singleuser:
 
         self.assertIn(f"{PROFILE.repository}@{new_devops}", files[PROFILE.values_path])
         self.assertIn(f"{MARIMO_PROFILE.repository}@{new_marimo}", files[PROFILE.values_path])
-        self.assertIn(f"{PROFILE.repository}@{new_devops}", files[PROFILE.readme_path])
-        self.assertIn(f"{MARIMO_PROFILE.repository}@{new_marimo}", files[PROFILE.readme_path])
+        self.assertEqual(set(files), {PROFILE.values_path})
         self.assertNotIn(old_devops, files[PROFILE.values_path])
-        self.assertNotIn(old_marimo, files[PROFILE.readme_path])
+        self.assertNotIn(old_marimo, files[PROFILE.values_path])
 
     def test_batch_description_lists_all_changes(self) -> None:
         old_devops = "sha256:" + "a" * 64
@@ -169,22 +134,28 @@ singleuser:
         self.assertIn(MARIMO_PROFILE.display_name, text)
         self.assertIn(new_devops, text)
         self.assertIn(new_marimo, text)
+        self.assertIn("## Reviewer Notes", text)
+        self.assertIn("julianpistorius", text)
+        self.assertIn("## LLM Agent Disclosure", text)
+        self.assertIn("LLM agent (Codex)", text)
+        self.assertIn("This MR was generated", text)
+        self.assertNotIn("This PR was generated", text)
 
-    def test_manifest_covers_readme_curated_image_rows(self) -> None:
+    def test_readme_curated_image_rows_do_not_include_digest_hashes(self) -> None:
         repo_root = Path(__file__).resolve().parents[1]
         profiles = updater.load_profiles(repo_root / "automation/community-profile-images.toml")
         managed_names = {profile.display_name for profile in profiles}
         readme = (repo_root / "projects/community/README.md").read_text()
         row_re = re.compile(
             r"^\| `(?P<name>[^`]+)` \| "
-            r"`registry\.gitlab\.com/jetstream-cloud/jetstream2/eot/hubs/(?:imgs|images)/[^`]+:latest` \| "
-            r"`registry\.gitlab\.com/jetstream-cloud/jetstream2/eot/hubs/(?:imgs|images)/[^`]+@sha256:[a-f0-9]{64}` \| "
+            r"`registry\.gitlab\.com/jetstream-cloud/jetstream2/eot/hubs/(?:imgs|images)/[^`]+:(?:latest|[^`]+)` \| "
             r"`community-profile=[^`]+` \|$",
             re.MULTILINE,
         )
         readme_names = {match.group("name") for match in row_re.finditer(readme)}
 
-        self.assertEqual(readme_names, managed_names)
+        self.assertTrue(managed_names.issubset(readme_names))
+        self.assertNotRegex(readme, r"@sha256:[a-f0-9]{64}")
 
 
 if __name__ == "__main__":

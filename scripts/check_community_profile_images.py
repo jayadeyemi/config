@@ -18,6 +18,7 @@ from typing import Any
 
 
 IMAGE_DIGEST_RE = re.compile(r"sha256:[a-f0-9]{64}")
+DEFAULT_REVIEWER_USERNAME = "julianpistorius"
 
 
 @dataclass(frozen=True)
@@ -140,19 +141,6 @@ def update_values_text(text: str, profile: Profile, new_digest: str) -> tuple[st
     return updated, current
 
 
-def update_readme_text(text: str, profile: Profile, new_digest: str) -> str:
-    new_image = f"{profile.repository}@{new_digest}"
-    row_re = re.compile(rf"^\| `{re.escape(profile.display_name)}` \| (?P<test>[^|]+) \| (?P<prod>[^|]+) \| (?P<label>[^|]+) \|$", re.MULTILINE)
-    matches = list(row_re.finditer(text))
-    if len(matches) != 1:
-        raise RuntimeError(f"expected one README table row for {profile.display_name}, found {len(matches)}")
-    match = matches[0]
-    test = match.group("test").strip()
-    label = match.group("label").strip()
-    row = f"| `{profile.display_name}` | {test} | `{new_image}` | {label} |"
-    return text[: match.start()] + row + text[match.end() :]
-
-
 def get_file_raw(api_url: str, target_project: str, file_path: str, ref: str, token: str) -> str | None:
     encoded_path = urllib.parse.quote(file_path, safe="")
     encoded_ref = urllib.parse.quote(ref, safe="")
@@ -214,6 +202,18 @@ def commit_files(
     api_request("POST", url, token=token, data=data)
 
 
+def user_id_for_username(api_url: str, username: str, token: str) -> int:
+    query = urllib.parse.urlencode({"username": username})
+    payload, _ = api_request("GET", f"{api_url}/users?{query}", token=token)
+    matches = [user for user in payload or [] if user.get("username") == username]
+    if len(matches) != 1:
+        raise RuntimeError(f"expected one GitLab user {username!r}, found {len(matches)}")
+    user_id = matches[0].get("id")
+    if not isinstance(user_id, int):
+        raise RuntimeError(f"GitLab user {username!r} returned invalid id {user_id!r}")
+    return user_id
+
+
 def render_markdown(api_url: str, target_project: str, text: str, token: str) -> None:
     payload, _ = api_request(
         "POST",
@@ -234,8 +234,10 @@ def upsert_merge_request(
     title: str,
     description: str,
     token: str,
+    reviewer_username: str = DEFAULT_REVIEWER_USERNAME,
 ) -> str:
     render_markdown(api_url, target_project, description, token)
+    reviewer_id = user_id_for_username(api_url, reviewer_username, token)
     query = urllib.parse.urlencode({"state": "opened", "source_branch": branch})
     payload, _ = api_request("GET", f"{api_url}/projects/{project_ref(target_project)}/merge_requests?{query}", token=token)
     matches = payload or []
@@ -245,7 +247,7 @@ def upsert_merge_request(
             "PUT",
             f"{api_url}/projects/{project_ref(target_project)}/merge_requests/{iid}",
             token=token,
-            data={"title": title, "description": description},
+            data={"title": title, "description": description, "reviewer_ids": [reviewer_id]},
         )
         return result["web_url"]
     result, _ = api_request(
@@ -258,6 +260,7 @@ def upsert_merge_request(
             "title": title,
             "description": description,
             "remove_source_branch": True,
+            "reviewer_ids": [reviewer_id],
         },
     )
     return result["web_url"]
@@ -296,11 +299,10 @@ def build_description(changes: list[ProfileChange]) -> str:
     )
     return f"""## Problem
 {problem_line}
-- Per-image digest MRs conflict because they edit the same production values and README table.
+- Per-image digest MRs conflict because they edit the same production values file.
 
 ## Solution
 - Update all stale production profile image digests in one batch MR.
-- Update the Community profile README table in the same MR.
 - Keep test on `:latest`.
 
 | Profile | Old prod image | New prod image |
@@ -317,6 +319,12 @@ def build_description(changes: list[ProfileChange]) -> str:
 
 ## Rollback
 - Revert this MR to restore the previous production digests.
+
+## Reviewer Notes
+- Automation assigned reviewer `julianpistorius`.
+
+## LLM Agent Disclosure
+This MR was generated and validated by an LLM agent (Codex), with user-directed oversight.
 """
 
 
@@ -349,13 +357,9 @@ def build_updated_files(repo_root: Path, changes: list[ProfileChange]) -> dict[s
     for change in changes:
         profile = change.profile
         values_path = profile.values_path
-        readme_path = profile.readme_path
         values_text = files.get(values_path)
         if values_text is None:
             values_text = (repo_root / values_path).read_text()
-        readme_text = files.get(readme_path)
-        if readme_text is None:
-            readme_text = (repo_root / readme_path).read_text()
 
         values_updated, current_digest = update_values_text(values_text, profile, change.new_digest)
         if current_digest != change.old_digest:
@@ -364,7 +368,6 @@ def build_updated_files(repo_root: Path, changes: list[ProfileChange]) -> dict[s
                 f"expected {change.old_digest}, found {current_digest}"
             )
         files[values_path] = values_updated
-        files[readme_path] = update_readme_text(readme_text, profile, change.new_digest)
     return files
 
 
