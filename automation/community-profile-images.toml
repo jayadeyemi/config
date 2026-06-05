@@ -1,5 +1,5 @@
 [[profiles]]
-key = "opencode"
+key = "prod-opencode"
 display_name = "OpenCode Environment"
 project_path = "jetstream-cloud/jetstream2/eot/hubs/imgs"
 repository = "registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode"
@@ -7,7 +7,7 @@ values_path = "projects/community/values/prod.yaml"
 readme_path = "projects/community/README.md"
 
 [[profiles]]
-key = "opencode-devops"
+key = "prod-opencode-devops"
 display_name = "DevOps Environment"
 project_path = "jetstream-cloud/jetstream2/eot/hubs/images/opencode-devops"
 repository = "registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/opencode-devops"
@@ -15,7 +15,7 @@ values_path = "projects/community/values/prod.yaml"
 readme_path = "projects/community/README.md"
 
 [[profiles]]
-key = "ai-unlocked-26"
+key = "prod-ai-unlocked-26"
 display_name = "AI-Unlocked 26 Environment"
 project_path = "jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26"
 repository = "registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26"
@@ -23,9 +23,45 @@ values_path = "projects/community/values/prod.yaml"
 readme_path = "projects/community/README.md"
 
 [[profiles]]
-key = "marimo"
+key = "prod-marimo"
 display_name = "Marimo Environment"
 project_path = "jetstream-cloud/jetstream2/eot/hubs/images/marimo"
 repository = "registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/marimo"
 values_path = "projects/community/values/prod.yaml"
 readme_path = "projects/community/README.md"
+
+[[profiles]]
+key = "test-opencode"
+display_name = "OpenCode Environment"
+project_path = "jetstream-cloud/jetstream2/eot/hubs/imgs"
+repository = "registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode"
+values_path = "projects/community/values/test.yaml"
+readme_path = "projects/community/README.md"
+env_var = "TRA230023_OPENCODE_IMAGE"
+
+[[profiles]]
+key = "test-opencode-devops"
+display_name = "DevOps Environment"
+project_path = "jetstream-cloud/jetstream2/eot/hubs/images/opencode-devops"
+repository = "registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/opencode-devops"
+values_path = "projects/community/values/test.yaml"
+readme_path = "projects/community/README.md"
+env_var = "TRA230023_OPENCODE_DEVOPS_IMAGE"
+
+[[profiles]]
+key = "test-ai-unlocked-26"
+display_name = "AI-Unlocked 26 Environment"
+project_path = "jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26"
+repository = "registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26"
+values_path = "projects/community/values/test.yaml"
+readme_path = "projects/community/README.md"
+env_var = "TRA230023_AI_UNLOCKED_IMAGE"
+
+[[profiles]]
+key = "test-marimo"
+display_name = "Marimo Environment"
+project_path = "jetstream-cloud/jetstream2/eot/hubs/images/marimo"
+repository = "registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/marimo"
+values_path = "projects/community/values/test.yaml"
+readme_path = "projects/community/README.md"
+env_var = "TRA230023_MARIMO_IMAGE"

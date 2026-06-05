@@ -304,27 +304,51 @@ package validate
 	...
 }
 
-#CommunityAiUnlockedTutorialOutpostProfile: {
-	display_name: "AI-Unlocked Tutorial: JupyterLab + OpenCode"
-	slug:         "ai-unlocked-tutorial-jupyterlab"
-	default:      true
-	description:  "Launch on the TRA230023 remote CPU backend. Choose this for JupyterLab, OpenCode, OpenStack CLI, and the AI-Unlocked tutorial tools."
+#CommunityOpenCodeOutpostProfile: {
+	display_name: "OpenCode Environment"
+	slug:         "opencode"
+	description:  "OpenCode environment on the TRA230023 remote CPU backend."
 	kubespawner_override: {
 		default_url:  "/lab/workspaces/opencode"
-		extra_labels: "community-profile": "ai-unlocked-tutorial-jupyterlab"
+		extra_labels: "community-profile": "opencode"
+		...
+	}
+	...
+}
+
+#CommunityDevOpsOutpostProfile: {
+	display_name: "DevOps Environment"
+	slug:         "opencode-devops"
+	description:  "OpenCode plus OpenStack and Kubernetes tools on the TRA230023 remote CPU backend."
+	kubespawner_override: {
+		default_url:  "/lab/workspaces/opencode"
+		extra_labels: "community-profile": "opencode-devops"
+		...
+	}
+	...
+}
+
+#CommunityAiUnlockedTutorialOutpostProfile: {
+	display_name: "AI-Unlocked 26 Environment"
+	slug:         "ai-unlocked-tutorial-jupyterlab"
+	default:      true
+	description:  "AI-Unlocked 26 tutorial environment on the TRA230023 remote CPU backend."
+	kubespawner_override: {
+		default_url:  "/lab/workspaces/opencode"
+		extra_labels: "community-profile": "ai-unlocked-26"
 		...
 	}
 	...
 }
 
 #CommunityMarimoTutorialOutpostProfile: {
-	display_name: "AI-Unlocked Tutorial: marimo Notebook"
+	display_name: "Marimo Environment"
 	slug:         "ai-unlocked-tutorial-marimo"
-	description:  "Launch on the TRA230023 remote CPU backend. Choose this for reactive marimo notebooks, app-style notebook flows, Jetstream2 LLM inference, and marimo-pair."
+	description:  "Marimo notebook environment on the TRA230023 remote CPU backend."
 	kubespawner_override: {
 		default_url:          "/marimo/"
 		server_token_scopes: ["servers!user"]
-		extra_labels: "community-profile": "ai-unlocked-tutorial-marimo"
+		extra_labels: "community-profile": "marimo"
 		...
 	}
 	...
@@ -376,6 +400,8 @@ package validate
 #CommunityTestProfileValues: #CommunityEnvValues & {
 	singleuser: profileList: [
 		#CommunityAiUnlockedTutorialOutpostProfile,
+		#CommunityOpenCodeOutpostProfile,
+		#CommunityDevOpsOutpostProfile,
 		#CommunityMarimoTutorialOutpostProfile,
 	]
 	...
