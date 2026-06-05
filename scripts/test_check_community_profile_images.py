@@ -55,6 +55,31 @@ singleuser:
         self.assertIn(f"{PROFILE.repository}@{new}", updated)
         self.assertNotIn(f"{PROFILE.repository}@{old}", updated)
 
+
+    def test_updates_env_var_image(self) -> None:
+        old = "sha256:" + "a" * 64
+        new = "sha256:" + "b" * 64
+        profile = updater.Profile(
+            key="test-opencode",
+            display_name="OpenCode Environment",
+            project_path="jetstream-cloud/jetstream2/eot/hubs/imgs",
+            repository="registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode",
+            values_path="projects/community/values/test.yaml",
+            readme_path="projects/community/README.md",
+            env_var="TRA230023_OPENCODE_IMAGE",
+        )
+        text = f"""
+hub:
+  extraEnv:
+    TRA230023_OPENCODE_IMAGE: {profile.repository}@{old}
+"""
+
+        updated, current = updater.update_values_text(text, profile, new)
+
+        self.assertEqual(current, old)
+        self.assertIn(f"TRA230023_OPENCODE_IMAGE: {profile.repository}@{new}", updated)
+        self.assertNotIn(old, updated)
+
     def test_load_profiles_rejects_duplicate_keys(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "profiles.toml"
@@ -128,8 +153,9 @@ singleuser:
             ]
         )
 
-        self.assertIn("2 production curated profiles", text)
-        self.assertIn("Per-image digest MRs conflict", text)
+        self.assertIn("2 managed curated profiles", text)
+        self.assertIn("shared profile values files", text)
+        self.assertIn("production and hub-test", text)
         self.assertIn(PROFILE.display_name, text)
         self.assertIn(MARIMO_PROFILE.display_name, text)
         self.assertIn(new_devops, text)
@@ -144,7 +170,7 @@ singleuser:
     def test_readme_curated_image_rows_do_not_include_digest_hashes(self) -> None:
         repo_root = Path(__file__).resolve().parents[1]
         profiles = updater.load_profiles(repo_root / "automation/community-profile-images.toml")
-        managed_names = {profile.display_name for profile in profiles}
+        managed_names = {profile.display_name for profile in profiles if profile.values_path.endswith("prod.yaml")}
         readme = (repo_root / "projects/community/README.md").read_text()
         row_re = re.compile(
             r"^\| `(?P<name>[^`]+)` \| "

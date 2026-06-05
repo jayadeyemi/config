@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Open config MRs when Community Hub prod profile image digests are stale."""
+"""Open config MRs when Community Hub profile image digests are stale."""
 
 from __future__ import annotations
 
@@ -29,6 +29,7 @@ class Profile:
     repository: str
     values_path: str
     readme_path: str
+    env_var: str = ""
 
 
 @dataclass(frozen=True)
@@ -127,19 +128,25 @@ def registry_tag_digest(
 
 
 def update_values_text(text: str, profile: Profile, new_digest: str) -> tuple[str, str]:
-    pattern = re.compile(
-        rf"(?P<prefix>- display_name: {re.escape(profile.display_name)}\n"
-        rf"(?:(?!\n    - display_name:).)*?\n        image: )"
-        rf"(?P<image>{re.escape(profile.repository)}@(?P<digest>sha256:[a-f0-9]{{64}}))",
-        re.DOTALL,
-    )
+    if profile.env_var:
+        pattern = re.compile(
+            rf"(?P<prefix>^[ \t]*{re.escape(profile.env_var)}:[ \t]*)"
+            rf"(?P<image>{re.escape(profile.repository)}@(?P<digest>sha256:[a-f0-9]{{64}}))",
+            re.MULTILINE,
+        )
+    else:
+        pattern = re.compile(
+            rf"(?P<prefix>- display_name: {re.escape(profile.display_name)}\n"
+            rf"(?:(?!\n    - display_name:).)*?\n        image: )"
+            rf"(?P<image>{re.escape(profile.repository)}@(?P<digest>sha256:[a-f0-9]{{64}}))",
+            re.DOTALL,
+        )
     matches = list(pattern.finditer(text))
     if len(matches) != 1:
-        raise RuntimeError(f"expected one prod image for {profile.display_name}, found {len(matches)}")
+        raise RuntimeError(f"expected one managed image for {profile.display_name} in {profile.values_path}, found {len(matches)}")
     current = matches[0].group("digest")
     updated = pattern.sub(rf"\g<prefix>{profile.repository}@{new_digest}", text)
     return updated, current
-
 
 def get_file_raw(api_url: str, target_project: str, file_path: str, ref: str, token: str) -> str | None:
     encoded_path = urllib.parse.quote(file_path, safe="")
@@ -284,7 +291,8 @@ def assert_write_allowed(dry_run: bool) -> str | None:
 
 def build_description(changes: list[ProfileChange]) -> str:
     rows = "\n".join(
-        "| `{name}` | `{old}` | `{new}` |".format(
+        "| `{key}` | `{name}` | `{old}` | `{new}` |".format(
+            key=change.profile.key,
             name=change.profile.display_name,
             old=f"{change.profile.repository}@{change.old_digest}",
             new=f"{change.profile.repository}@{change.new_digest}",
@@ -293,24 +301,24 @@ def build_description(changes: list[ProfileChange]) -> str:
     )
     profile_count = len(changes)
     problem_line = (
-        "- 1 production curated profile pins a stale image digest."
+        "- 1 managed curated profile pins a stale image digest."
         if profile_count == 1
-        else f"- {profile_count} production curated profiles pin stale image digests."
+        else f"- {profile_count} managed curated profiles pin stale image digests."
     )
     return f"""## Problem
 {problem_line}
-- Per-image digest MRs conflict because they edit the same production values file.
+- Per-image digest MRs conflict because they edit shared profile values files.
 
 ## Solution
-- Update all stale production profile image digests in one batch MR.
-- Keep test on `:latest`.
+- Update all stale managed profile image digests in one batch MR.
+- Manage both production and hub-test profile digests.
 
-| Profile | Old prod image | New prod image |
-| --- | --- | --- |
+| Profile key | Profile | Old image | New image |
+| --- | --- | --- | --- |
 {rows}
 
 ## Risk
-- Low to medium. This changes only curated production image digests, but may affect multiple profiles.
+- Low to medium. This changes curated profile image digests and hub-test profile visibility.
 - Argo CD will reconcile production after merge.
 
 ## Validation
@@ -318,7 +326,7 @@ def build_description(changes: list[ProfileChange]) -> str:
 - Config MR pipeline will run CUE and image-source validation.
 
 ## Rollback
-- Revert this MR to restore the previous production digests.
+- Revert this MR to restore the previous digests.
 
 ## Reviewer Notes
 - Automation assigned reviewer `julianpistorius`.
@@ -346,7 +354,7 @@ def collect_changes(
         print(f"current={current_digest}")
         print(f"desired={desired_digest}")
         if current_digest == desired_digest:
-            print(f"{profile.key}: prod digest is current")
+            print(f"{profile.key}: managed digest is current")
             continue
         changes.append(ProfileChange(profile=profile, old_digest=current_digest, new_digest=desired_digest))
     return changes

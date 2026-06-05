@@ -37,7 +37,7 @@ class CommunityOutpostProfileTests(unittest.TestCase):
             "exec",
         )
 
-    def test_only_two_prebuilt_tutorial_profiles_are_visible(self) -> None:
+    def test_only_curated_image_profiles_are_visible(self) -> None:
         profile_names = [
             line.split(": ", 1)[1].strip().strip('"')
             for line in self.values.splitlines()
@@ -46,8 +46,10 @@ class CommunityOutpostProfileTests(unittest.TestCase):
         self.assertEqual(
             profile_names,
             [
-                "AI-Unlocked Tutorial: JupyterLab + OpenCode",
-                "AI-Unlocked Tutorial: marimo Notebook",
+                "AI-Unlocked 26 Environment",
+                "OpenCode Environment",
+                "DevOps Environment",
+                "Marimo Environment",
             ],
         )
         self.assertNotIn("Build from Git repository", self.values)
@@ -90,6 +92,8 @@ class CommunityOutpostProfileTests(unittest.TestCase):
             "os": SimpleNamespace(
                 environ={
                     "TRA230023_AI_UNLOCKED_IMAGE": "ai-image@sha256:ai",
+                    "TRA230023_OPENCODE_IMAGE": "opencode-image@sha256:opencode",
+                    "TRA230023_OPENCODE_DEVOPS_IMAGE": "devops-image@sha256:devops",
                     "TRA230023_MARIMO_IMAGE": "marimo-image@sha256:marimo",
                 }
             )

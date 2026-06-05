@@ -257,36 +257,26 @@ Validation:
 ## Curated Profiles
 
 Production includes curated image-backed profiles in `values/prod.yaml`.
-`hub-test` currently shows only the two AI-Unlocked tutorial profiles in
-`values/test.yaml`, and both launch through the fixed `TRA230023` remote
-Outpost backend.
-
-The `hub-test` tutorial cards are:
-
-- `AI-Unlocked Tutorial: JupyterLab + OpenCode`: JupyterLab, OpenCode,
-  OpenStack CLI, and AI-Unlocked tutorial tools.
-- `AI-Unlocked Tutorial: marimo Notebook`: reactive marimo notebooks,
-  app-style notebook flows, Jetstream2 LLM inference, and `marimo-pair`.
+`hub-test` exposes the four curated image profiles in `values/test.yaml` and
+launches them through the fixed `TRA230023` remote Outpost backend.
 
 | Profile | Latest tag or hub-test remote image | Pod label |
 | --- | --- | --- |
 | `OpenCode Environment` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode:latest` | `community-profile=opencode` |
 | `DevOps Environment` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/opencode-devops:latest` | `community-profile=opencode-devops` |
-| `AI-Unlocked Tutorial: JupyterLab + OpenCode` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26:latest` | `community-profile=ai-unlocked-tutorial-jupyterlab` |
-| `AI-Unlocked Tutorial: marimo Notebook` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/marimo:latest` | `community-profile=ai-unlocked-tutorial-marimo` |
 | `AI-Unlocked 26 Environment` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26:latest` | `community-profile=ai-unlocked-26` |
 | `Marimo Environment` | `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/marimo:latest` | `community-profile=marimo` |
 
-Production image digests are pinned in `projects/community/values/prod.yaml`.
+Profile image digests are pinned in `projects/community/values/prod.yaml` and
+`projects/community/values/test.yaml`.
 
-The `hub-test` tutorial profiles use digest-pinned remote images because the
-Outpost allow-list is security-sensitive. Production curated profiles also stay
-digest-pinned.
+`hub-test` uses digest-pinned remote images because the Outpost allow-list is
+security-sensitive. Production curated profiles also stay digest-pinned.
 
 ## Profile Image Automation
 
 The `check_community_profile_images` CI job detects curated profile image
-changes and opens or updates one config MR for all stale production digests.
+changes and opens or updates one config MR for all stale managed digests.
 
 Run it from a scheduled or manual pipeline on `main` with
 `CHECK_COMMUNITY_PROFILE_IMAGES=true`. Write mode requires the protected CI
@@ -294,8 +284,9 @@ variable `HUBS_AUTOMATION_TOKEN` with API access to the config project and read
 access to the image registries.
 
 The job reads `automation/community-profile-images.toml`, resolves each managed
-image `latest` tag to a digest, compares it with the production pin in
-`values/prod.yaml`, and updates only `values/prod.yaml` in the batch MR.
+image `latest` tag to a digest, compares it with the configured pins in
+`values/prod.yaml` and `values/test.yaml`, and updates stale pins in one batch
+MR.
 
 The OpenCode-derived profiles use:
 
@@ -314,9 +305,10 @@ The Marimo profile uses:
 
 Each curated profile uses:
 
-- Scheduling: `user-cpu` node group
+- Scheduling: `user-cpu` node group in production, or the `TRA230023` remote
+  Outpost backend on `hub-test`
 - Resources: `1` guaranteed CPU, `2` CPU limit, `4G` guaranteed memory, `8G`
-  memory limit
+  memory limit in production
 
 `values/test.yaml` and `values/prod.yaml` define the full
 `singleuser.profileList` because Helm replaces arrays. Keep the intended
@@ -339,22 +331,17 @@ Existing user pods keep their old hostname until users restart their server.
 repo2docker build and launch the image. Users do not need to copy a BinderHub
 output image reference.
 
-The current hub-test tutorial profiles launch remote notebooks through the
+The current hub-test curated profiles launch remote notebooks through the
 TRA230023 Outpost. Local hub-test singleuser egress policy applies only to
 local profiles if they are reintroduced later.
 
 Smoke test after a live `hub-test` upgrade:
 
-- verify the profile selector shows only the two tutorial cards on desktop and
-  mobile widths;
-- select `AI-Unlocked Tutorial: JupyterLab + OpenCode`;
-- verify no local user pod is created and the remote pod uses the AI-Unlocked
-  image;
-- verify the spawned server opens `/lab/workspaces/opencode`;
-- select `AI-Unlocked Tutorial: marimo Notebook`;
-- verify no local user pod is created and the remote pod uses the Marimo image;
-- verify the spawned server opens `/marimo/`;
-- verify `~/.agents/skills/marimo-pair/SKILL.md` exists;
+- verify the profile selector shows `AI-Unlocked 26 Environment`, `OpenCode Environment`, `DevOps Environment`, and `Marimo Environment`;
+- select each profile and verify no local user pod is created;
+- verify the remote pod uses the configured digest-pinned image;
+- verify OpenCode-derived profiles open `/lab/workspaces/opencode` and expose OpenCode;
+- verify the Marimo profile opens `/marimo/` and `~/.agents/skills/marimo-pair/SKILL.md` exists;
 - verify no `imgs` repository is auto-cloned into the user home;
 - verify the user pod image matches the configured image reference;
 - verify `hostname` inside the user pod returns `js2-<sanitized-username>`;
@@ -379,7 +366,7 @@ GitLab repo spec `gl/jetstream-cloud/jetstream2/eot/hubs/imgs/main`, which uses
 a Quay-based Dockerfile under `binder/`. Override it with `--binder-provider`
 and `--binder-spec`.
 
-The test hub tutorial profiles are backed by the `TRA230023` Outpost. Validate them with `--remote-kubeconfig /home/exouser/.config/kube/tra230023-jhub-backend-01.kubeconfig --remote-namespace outpost`. The check verifies no local user pod is created, each remote pod uses the expected pinned image, and a command executes in each remote notebook.
+The test hub curated profiles are backed by the `TRA230023` Outpost. Validate them with `--remote-kubeconfig /home/exouser/.config/kube/tra230023-jhub-backend-01.kubeconfig --remote-namespace outpost`. The check verifies no local user pod is created, each remote pod uses the expected pinned image, and a command executes in each remote notebook.
 
 Historical OpenCode evidence on 2026-05-06:
 

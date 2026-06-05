@@ -23,7 +23,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 try:
@@ -40,8 +40,16 @@ DEFAULT_BINDER_PROVIDER = "gl"
 DEFAULT_BINDER_SPEC = "jetstream-cloud/jetstream2/eot/hubs/imgs/main"
 DEFAULT_BINDER_IMAGE_PREFIX = "registry-community-build.registry-community-build.svc.cluster.local/community/build-"
 DEFAULT_REMOTE_OUTPOST_NAMESPACE = "outpost"
-DEFAULT_TRA230023_AI_UNLOCKED_IMAGE = "registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26@sha256:912e4f340a353746472fb989ddc3bf1ae3d19f03e2d38495a853891bfaf9f423"
-DEFAULT_TRA230023_MARIMO_IMAGE = "registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/marimo@sha256:3fb143f7b7db749b3bde795d2bfb0b87c67f1e73ea8033fff117c81d4cafa84e"
+DEFAULT_TRA230023_OPENCODE_IMAGE = "registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode@sha256:75d50d40947027039eacfc3de036d6a297aa8ac26b47b3dac54e58f5034b1c09"
+DEFAULT_TRA230023_OPENCODE_DEVOPS_IMAGE = "registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/opencode-devops@sha256:5ae9e3c2479ed1fe177880d6499380a93df56e1f24cbd1f3c8625b2e8534566d"
+DEFAULT_TRA230023_AI_UNLOCKED_IMAGE = "registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26@sha256:4393900a987b8d4d539070fbd79fcc5551d90c3c79eef29731c5b3641fbdd720"
+DEFAULT_TRA230023_MARIMO_IMAGE = "registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/marimo@sha256:e83e46dce01fd723c618091d2bfc3e55b482fd17daebea061e89d8753b4094cd"
+REMOTE_PROFILE_IMAGES = {
+    "opencode": DEFAULT_TRA230023_OPENCODE_IMAGE,
+    "opencode-devops": DEFAULT_TRA230023_OPENCODE_DEVOPS_IMAGE,
+    "ai-unlocked-tutorial-jupyterlab": DEFAULT_TRA230023_AI_UNLOCKED_IMAGE,
+    "ai-unlocked-tutorial-marimo": DEFAULT_TRA230023_MARIMO_IMAGE,
+}
 
 
 @dataclass(frozen=True)
@@ -112,6 +120,16 @@ done
 """,
     ),
     ProfileCheck(
+        "Marimo Environment",
+        "marimo",
+        expected_label="marimo",
+        command=r"""
+set -euo pipefail
+command -v marimo
+test -f "${HOME}/.agents/skills/marimo-pair/SKILL.md"
+""",
+    ),
+    ProfileCheck(
         "Use existing image",
         "custom-image",
         unlisted_image=DEFAULT_CUSTOM_IMAGE,
@@ -122,31 +140,14 @@ done
         binder_build=True,
         command="test -f /usr/local/share/community-binderhub-smoke.txt",
     ),
-    ProfileCheck(
-        "AI-Unlocked Tutorial: JupyterLab + OpenCode",
-        "ai-unlocked-tutorial-jupyterlab",
-        remote_outpost=True,
-        expected_label="ai-unlocked-tutorial-jupyterlab",
-        expected_image=DEFAULT_TRA230023_AI_UNLOCKED_IMAGE,
-        command=r"""
-set -euo pipefail
-command -v opencode
-command -v openstack
-""",
-    ),
-    ProfileCheck(
-        "AI-Unlocked Tutorial: marimo Notebook",
-        "ai-unlocked-tutorial-marimo",
-        remote_outpost=True,
-        expected_label="ai-unlocked-tutorial-marimo",
-        expected_image=DEFAULT_TRA230023_MARIMO_IMAGE,
-        command=r"""
-set -euo pipefail
-command -v marimo
-test -f "${HOME}/.agents/skills/marimo-pair/SKILL.md"
-""",
-    ),
 ]
+
+
+def live_check_for_profile(check: ProfileCheck, profile: dict[str, Any]) -> ProfileCheck:
+    image = REMOTE_PROFILE_IMAGES.get(profile.get("slug", ""))
+    if not image:
+        return check
+    return replace(check, remote_outpost=True, expected_image=image)
 
 
 class CommandError(RuntimeError):
@@ -605,6 +606,7 @@ def run_load_profile(
     check = next((item for item in PROFILE_CHECKS if item.display_name == profile_name), None)
     if check is None:
         raise RuntimeError(f"unknown load profile: {profile_name}")
+    check = live_check_for_profile(check, profiles[profile_name])
     if not check.remote_outpost:
         raise RuntimeError("load testing currently supports only remote Outpost profiles")
     if not remote_kubeconfig:
@@ -715,8 +717,8 @@ def main() -> int:
     parser.add_argument(
         "--load-profile",
         choices=[check.display_name for check in PROFILE_CHECKS],
-        default="AI-Unlocked Tutorial: JupyterLab + OpenCode",
-        help="Profile display name to load test. Defaults to the remote AI-Unlocked tutorial profile.",
+        default="AI-Unlocked 26 Environment",
+        help="Profile display name to load test. Defaults to the remote AI-Unlocked profile when used on hub-test.",
     )
     parser.add_argument(
         "--profiles",
@@ -759,7 +761,11 @@ def main() -> int:
         )
         return 0
 
-    checks = [check for check in PROFILE_CHECKS if check.display_name in requested]
+    checks = [
+        live_check_for_profile(check, profiles[check.display_name])
+        for check in PROFILE_CHECKS
+        if check.display_name in requested
+    ]
     print(f"hub={args.hub_url} namespace={args.namespace} profiles={len(checks)} timeout={args.timeout}s")
     for check in checks:
         run_profile(
