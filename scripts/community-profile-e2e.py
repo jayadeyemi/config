@@ -41,8 +41,8 @@ DEFAULT_BINDER_SPEC = "jetstream-cloud/jetstream2/eot/hubs/imgs/main"
 DEFAULT_BINDER_IMAGE_PREFIX = "registry-community-build.registry-community-build.svc.cluster.local/community/build-"
 DEFAULT_REMOTE_OUTPOST_NAMESPACE = "outpost"
 DEFAULT_TRA230023_OPENCODE_IMAGE = "registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode@sha256:75d50d40947027039eacfc3de036d6a297aa8ac26b47b3dac54e58f5034b1c09"
-DEFAULT_TRA230023_OPENCODE_DEVOPS_IMAGE = "registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/opencode-devops@sha256:d1dd206e10dc3495db43a6cf2ca80a36969855ba8437753b69fcf15824d5a9b0"
-DEFAULT_TRA230023_AI_UNLOCKED_IMAGE = "registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26@sha256:fd78368893b1920e53554c0dde3b4bc64da76989ea0c3ef29c30b78f2dae04f2"
+DEFAULT_TRA230023_OPENCODE_DEVOPS_IMAGE = "registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/opencode-devops@sha256:17626522809cf4166dc3ff0d5ed932fe1e6f7a5a880e12fc149d71bd4cff4cc7"
+DEFAULT_TRA230023_AI_UNLOCKED_IMAGE = "registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26@sha256:313fc5d787216a5ff20b62f292a2d037953f7483f5ac6d496bda6b9f6b04efa9"
 DEFAULT_TRA230023_MARIMO_IMAGE = "registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/marimo@sha256:e83e46dce01fd723c618091d2bfc3e55b482fd17daebea061e89d8753b4094cd"
 REMOTE_PROFILE_IMAGES = {
     "opencode": DEFAULT_TRA230023_OPENCODE_IMAGE,

@@ -17,14 +17,7 @@ remote notebooks through it.
 - Active remote notebook cap: `70`
 - Live validation: Outpost release revision `3`; Hub test release revision `48`; remote profile e2e is required after each allow-list update. Current hub-test config exposes OpenCode, DevOps, AI-Unlocked 26, and Marimo profiles through this Outpost.
 
-Allowed image overrides are limited to immutable images approved for
-Outpost smoke and tutorial validation:
-
-- `quay.io/jupyter/minimal-notebook:python-3.13.12`
-- `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode@sha256:75d50d40947027039eacfc3de036d6a297aa8ac26b47b3dac54e58f5034b1c09`
-- `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/opencode-devops@sha256:5ae9e3c2479ed1fe177880d6499380a93df56e1f24cbd1f3c8625b2e8534566d`
-- `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26@sha256:4393900a987b8d4d539070fbd79fcc5551d90c3c79eef29731c5b3641fbdd720`
-- `registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/marimo@sha256:e83e46dce01fd723c618091d2bfc3e55b482fd17daebea061e89d8753b4094cd`
+Allowed image overrides are limited to immutable images approved for Outpost smoke and tutorial validation. The authoritative digest-pinned allow list is `ALLOWED_NOTEBOOK_IMAGES` in `values.yaml`.
 
 ## Apply
 
