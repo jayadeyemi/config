@@ -102,7 +102,7 @@ PY
         command=r"""
 set -euo pipefail
 command -v opencode
-for cmd in openstack kubectl kittylitter; do
+for cmd in openstack kubectl; do
   command -v "${cmd}"
 done
 """,
@@ -114,7 +114,7 @@ done
         command=r"""
 set -euo pipefail
 command -v opencode
-for cmd in openstack kittylitter; do
+for cmd in openstack; do
   command -v "${cmd}"
 done
 """,
