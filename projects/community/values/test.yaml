@@ -341,10 +341,10 @@ hub:
     TRA230023_OUTPOST_NODE: 149.165.174.55
     TRA230023_OUTPOST_SSH_PORT: "30022"
     TRA230023_HUB_PUBLIC_API_URL: https://hub-test.jetstream-cloud.org/hub/api
-    TRA230023_OPENCODE_IMAGE: registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode@sha256:7591b3d19f5ff541c3c2315af94ac262ad466962a4392363943f9c74fa451d3b
-    TRA230023_OPENCODE_DEVOPS_IMAGE: registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/opencode-devops@sha256:4dfc20e466235a35c01f0ef22799b96f53feccc1313ab9d13280ee0c8a7687a3
-    TRA230023_AI_UNLOCKED_IMAGE: registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26@sha256:59203ca2a6340763144b4488d2ebd6dad0b28b793ae2c7cc781267badfd3d209
-    TRA230023_MARIMO_IMAGE: registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/marimo@sha256:a33a03e25c113ec9d9f9318c2f6ce89084f134fc123354830544290af5fa3761
+    TRA230023_OPENCODE_IMAGE: registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode@sha256:66b49eec94d08c4d5a129dd4a93abe9cd0f5d6a65ad23ead3d27e57d38c6ade3
+    TRA230023_OPENCODE_DEVOPS_IMAGE: registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/opencode-devops@sha256:e783182655469ceda7b4aea8c01acb213eef2106dd07b1b9e4b4c8a74bb0384b
+    TRA230023_AI_UNLOCKED_IMAGE: registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26@sha256:b970f1830290ebce833e7c85dcf7538a13e72557e0bde2239dcb79bc6ff843c0
+    TRA230023_MARIMO_IMAGE: registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/marimo@sha256:69604bb25ac8793092bede172e9765b3d7a672c8a6d352200718ed7c20adda23
     TRA230023_OUTPOST_USERNAME:
       valueFrom:
         secretKeyRef:
