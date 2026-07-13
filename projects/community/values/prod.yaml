@@ -77,7 +77,7 @@ singleuser:
     - display_name: OpenCode Environment
       description: OpenCode for Jetstream2 models. Uses 1-2 CPU, 4-8G memory, and the user-cpu node group.
       kubespawner_override:
-        image: registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode@sha256:d670bab7b573dffbf99dc84d395687c9a850aadafd34915547697a4a141634dc
+        image: registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode@sha256:b299933ba9dd8fc00124cd2eb1c7f2642960099e354133e993b2d52217738e1a
         image_pull_policy: IfNotPresent
         default_url: /lab/workspaces/opencode
         cpu_guarantee: 1
@@ -99,7 +99,7 @@ singleuser:
     - display_name: DevOps Environment
       description: OpenCode plus OpenStack and Kubernetes support tools. Uses 1-2 CPU, 4-8G memory, and the user-cpu node group.
       kubespawner_override:
-        image: registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/opencode-devops@sha256:974c57523f067ad93e53f5e62eb35af313c787d1e5d14d7880349f8f860585b8
+        image: registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/opencode-devops@sha256:87e51a22981862e423f292497681b61fdfdacd452dd15f2a9f24077081f96558
         image_pull_policy: IfNotPresent
         default_url: /lab/workspaces/opencode
         cpu_guarantee: 1
@@ -121,7 +121,7 @@ singleuser:
     - display_name: AI-Unlocked 26 Environment
       description: OpenCode environment for the AI-Unlocked 26 tutorial workflow. Uses 1-2 CPU, 4-8G memory, and the user-cpu node group.
       kubespawner_override:
-        image: registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26@sha256:5b8d4884863baebf95740fae2e6443b3eee7c057f2c839fb0fa619d2347fa57f
+        image: registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26@sha256:067250d06bd75b4f7d7eb168dcd47d780c62b04e7f54f39f2aa9c939f8979dff
         image_pull_policy: IfNotPresent
         default_url: /lab/workspaces/opencode
         cpu_guarantee: 1
@@ -143,7 +143,7 @@ singleuser:
     - display_name: Marimo Environment
       description: Marimo notebook environment with Jetstream2 LLM inference and marimo-pair. Uses 1-2 CPU, 4-8G memory, and the user-cpu node group.
       kubespawner_override:
-        image: registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/marimo@sha256:1bea6107a77f7f3eb51faf76de94d366de3d96dff7a1117e49adfb2773032d95
+        image: registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/marimo@sha256:55bbc79ac529c2dc7d1de5d5c2895fadf0374652eb9f0cedbdbecfb03aac072f
         image_pull_policy: IfNotPresent
         default_url: /marimo/
         server_token_scopes:
