@@ -28,7 +28,7 @@ extraEnvVars:
   - name: DEFAULT_NOTEBOOK_IMAGE
     value: "quay.io/jupyter/minimal-notebook:python-3.13.12"
   - name: ALLOWED_NOTEBOOK_IMAGES
-    value: "quay.io/jupyter/minimal-notebook:python-3.13.12,registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode@sha256:75d50d40947027039eacfc3de036d6a297aa8ac26b47b3dac54e58f5034b1c09,registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/opencode-devops@sha256:17626522809cf4166dc3ff0d5ed932fe1e6f7a5a880e12fc149d71bd4cff4cc7,registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26@sha256:313fc5d787216a5ff20b62f292a2d037953f7483f5ac6d496bda6b9f6b04efa9,registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/marimo@sha256:e83e46dce01fd723c618091d2bfc3e55b482fd17daebea061e89d8753b4094cd"
+    value: "quay.io/jupyter/minimal-notebook:python-3.13.12,registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/imgs/opencode@sha256:b299933ba9dd8fc00124cd2eb1c7f2642960099e354133e993b2d52217738e1a,registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/opencode-devops@sha256:eb35685e9ded7bdf5c95289816ce47269350f462388b9d694d76ab8cc35652c7,registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/ai-unlocked-26@sha256:067250d06bd75b4f7d7eb168dcd47d780c62b04e7f54f39f2aa9c939f8979dff,registry.gitlab.com/jetstream-cloud/jetstream2/eot/hubs/images/marimo@sha256:55bbc79ac529c2dc7d1de5d5c2895fadf0374652eb9f0cedbdbecfb03aac072f"
 
 flavors:
   flavors:
