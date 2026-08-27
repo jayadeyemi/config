@@ -1,5 +1,23 @@
 # Hubs Config Repo Notes
 
+## CSOC fork adaptation
+
+This fork is an upstream reference and application-configuration source. Keep
+the GitLab `origin` remote and GitHub fork remote; never rewrite upstream
+history. Adapt applications on CSOC feature branches with the upstream commit
+recorded in the change.
+
+- Extract application configuration from provider lifecycle assumptions and
+  package it for direct deployment into a spoke Kubernetes cluster.
+- Start with a minimal dev overlay, pinned images/charts, one replica where
+  safe, small requests/limits, and a dedicated Cinder StorageClass/PVC only
+  when the application requires persistence.
+- Do not read, copy, commit, print, or mount material under `secrets/` during
+  adaptation. Replace secret dependencies with documented external secret
+  contracts and test fixtures containing no credentials.
+- Preserve data migrations, upgrade ordering, backward-compatible values, and
+  rollback instructions. Never use a Helm/Kustomize change to delete a PVC.
+
 ## Scope
 - Repo: `config`
 - Project: `nairr250532` main hub first, staging later.
