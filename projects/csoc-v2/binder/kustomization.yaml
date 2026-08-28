@@ -1,0 +1,8 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources: [workloads.yaml]
+images:
+  - {name: binder-image, newName: registry.invalid/csoc/binder-image-must-be-overridden, digest: sha256:0000000000000000000000000000000000000000000000000000000000000000}
+  - {name: builder-image, newName: registry.invalid/csoc/builder-image-must-be-overridden, digest: sha256:0000000000000000000000000000000000000000000000000000000000000000}
+# Privileged build workloads are admitted only through BinderBuildInstance with
+# privilegedApproved=true and a dedicated build-pool taint/toleration.

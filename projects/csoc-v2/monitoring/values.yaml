@@ -1,0 +1,12 @@
+grafana: {enabled: false}
+alertmanager: {enabled: false}
+prometheus:
+  prometheusSpec:
+    nodeSelector: {csoc.js2.org/pool-class: system}
+    tolerations: [{key: csoc.js2.org/pool-class, operator: Equal, value: system, effect: NoSchedule}]
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: cinder-retain
+          accessModes: [ReadWriteOnce]
+          resources: {requests: {storage: 20Gi}}

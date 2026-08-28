@@ -4,6 +4,19 @@
 - Repo: `config`
 - Project: `nairr250532` main hub first, staging later.
 
+## CSOC v2 boundary
+- `projects/csoc-v2/` contains only manifests rendered by central CSOC Argo
+  into registered spoke clusters; it must not define management-cluster
+  CAPI/CAPO/ORC or KRO objects.
+- Pin every v2 Application to a 40-character config commit. Foundation addons,
+  StorageClasses, PVCs, monitoring, and applications belong in the spoke.
+- Do not add a v2 `ClusterResourceSet`, `HelmChartProxy`, or spoke-local Argo
+  ownership path.
+- JupyterHub must remain namespace-scoped: use `singleuser.extraTolerations`
+  and disable the user scheduler, placeholders, and image pre-pullers.
+- Initial monitoring renders CRDs with Grafana and Alertmanager disabled;
+  registry cache is render-only, and optional integrations fail closed.
+
 ## Canonical Docs
 - Runbook: `docs/runbook.md` (section `12) NAIRR250532 Main Hub (OpenTofu + ArgoCD)`).
 - Plan tracker: `docs/nairr250532-plan.md`.

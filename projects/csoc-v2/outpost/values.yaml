@@ -1,0 +1,5 @@
+nodeSelector: {csoc.js2.org/pool-class: cpu}
+tolerations: [{key: csoc.js2.org/pool-class, operator: Equal, value: cpu, effect: NoSchedule}]
+service: {type: LoadBalancer, annotations: {loadbalancer.openstack.org/internal: "false"}}
+# The EndpointBinding supplies the exact /32 and TLS contract. Notebook images
+# are supplied only as digest-pinned allowlisted profiles.

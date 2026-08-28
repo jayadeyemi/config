@@ -24,6 +24,7 @@ check '#CommunityAccessValues' projects/community/values/test-access.yaml
 check '#CommunityAccessValues' projects/community/values/prod-access.yaml
 check '#MonitoringValues' projects/community/values/monitoring.yaml
 check '#RegistryCacheValues' projects/community/values/registry-cache.yaml
+check '#V2RegistryCacheValues' projects/csoc-v2/registry-cache/values.yaml
 
 check '#Nairr250532BaseValues' projects/nairr250532/values/base.yaml
 check '#Nairr250532ProdValues' projects/nairr250532/values/prod.yaml

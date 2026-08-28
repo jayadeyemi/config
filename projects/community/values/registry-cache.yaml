@@ -24,6 +24,7 @@ service:
   annotations: {}
 
 storage:
+  type: s3
   deleteEnabled: "true"
   redirectDisable: "true"
   s3:
@@ -63,3 +64,8 @@ resources:
 
 nodeSelector:
   capi.stackhpc.com/node-group: default-worker
+
+tolerations: []
+
+persistence:
+  existingClaim: ""
