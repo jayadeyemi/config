@@ -1,0 +1,26 @@
+hub:
+  nodeSelector: {csoc.js2.org/pool-class: system}
+  tolerations: [{key: csoc.js2.org/pool-class, operator: Equal, value: system, effect: NoSchedule}]
+  db:
+    type: sqlite-pvc
+    pvc:
+      storageClassName: cinder-retain
+      storage: 1Gi
+      annotations: {argocd.argoproj.io/sync-options: Prune=false}
+proxy:
+  service: {type: ClusterIP}
+singleuser:
+  nodeSelector: {csoc.js2.org/pool-class: cpu}
+  extraTolerations: [{key: csoc.js2.org/pool-class, operator: Equal, value: cpu, effect: NoSchedule}]
+  storage:
+    type: dynamic
+    capacity: 10Gi
+    dynamic: {storageClass: cinder-retain}
+scheduling:
+  userScheduler: {enabled: false}
+  userPlaceholder: {enabled: false, replicas: 0}
+prePuller:
+  hook: {enabled: false}
+  continuous: {enabled: false}
+# Authentication, endpoint, image profiles, and encrypted values are supplied
+# by reviewed binding-specific overlays; dummy auth is never a production default.

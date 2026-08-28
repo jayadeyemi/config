@@ -30,11 +30,12 @@ spec:
             - name: REGISTRY_PROXY_TTL
               value: {{ $.Values.proxy.ttl | quote }}
             - name: REGISTRY_STORAGE
-              value: s3
+              value: {{ $.Values.storage.type | quote }}
             - name: REGISTRY_STORAGE_DELETE_ENABLED
               value: {{ $.Values.storage.deleteEnabled | quote }}
             - name: REGISTRY_STORAGE_REDIRECT_DISABLE
               value: {{ $.Values.storage.redirectDisable | quote }}
+            {{- if eq $.Values.storage.type "s3" }}
             - name: REGISTRY_STORAGE_S3_ACCESSKEY
               valueFrom:
                 secretKeyRef:
@@ -61,6 +62,12 @@ spec:
               value: {{ $.Values.storage.s3.v4Auth | quote }}
             - name: REGISTRY_STORAGE_S3_CHUNKSIZE
               value: {{ $.Values.storage.s3.chunkSize | quote }}
+            {{- else if eq $.Values.storage.type "filesystem" }}
+            - name: REGISTRY_STORAGE_FILESYSTEM_ROOTDIRECTORY
+              value: /var/lib/registry
+            {{- else }}
+            {{- fail "storage.type must be s3 or filesystem" }}
+            {{- end }}
             - name: REGISTRY_HTTP_ADDR
               value: ":5000"
             {{- if $.Values.debug.enabled }}
@@ -107,21 +114,38 @@ spec:
             periodSeconds: 20
           resources:
 {{ toYaml $.Values.resources | indent 12 }}
-          {{- if $.Values.tls.enabled }}
+          {{- if or $.Values.tls.enabled (eq $.Values.storage.type "filesystem") }}
           volumeMounts:
+            {{- if eq $.Values.storage.type "filesystem" }}
+            - name: registry-storage
+              mountPath: /var/lib/registry
+            {{- end }}
+            {{- if $.Values.tls.enabled }}
             - name: tls
               mountPath: /certs
               readOnly: true
+            {{- end }}
           {{- end }}
       {{- if $.Values.nodeSelector }}
       nodeSelector:
 {{ toYaml $.Values.nodeSelector | indent 8 }}
       {{- end }}
-      {{- if $.Values.tls.enabled }}
+      {{- if $.Values.tolerations }}
+      tolerations:
+{{ toYaml $.Values.tolerations | indent 8 }}
+      {{- end }}
+      {{- if or $.Values.tls.enabled (eq $.Values.storage.type "filesystem") }}
       volumes:
+        {{- if eq $.Values.storage.type "filesystem" }}
+        - name: registry-storage
+          persistentVolumeClaim:
+            claimName: {{ $.Values.persistence.existingClaim | quote }}
+        {{- end }}
+        {{- if $.Values.tls.enabled }}
         - name: tls
           secret:
             secretName: {{ $.Values.tls.existingSecret.name | quote }}
+        {{- end }}
       {{- end }}
 ---
 {{- end }}

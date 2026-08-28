@@ -1,0 +1,38 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: csoc-management-connectivity
+  namespace: kube-system
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: Force=true,Replace=true
+  labels:
+    csoc.js2.org/credential-purpose: cluster-api-autoscaler-probe
+spec:
+  backoffLimit: 8
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        csoc.js2.org/credential-purpose: cluster-api-autoscaler-probe
+    spec:
+      restartPolicy: OnFailure
+      nodeSelector: {csoc.js2.org/pool-class: system}
+      tolerations:
+        - {key: csoc.js2.org/pool-class, operator: Equal, value: system, effect: NoSchedule}
+      containers:
+        - name: connectivity
+          image: alpine/k8s:1.34.9@sha256:72c921a10c53ab749674e828ad12b776d006481c852bba7dd89e149ceed666f3
+          command: [kubectl]
+          args: [--kubeconfig=/etc/csoc/value, get, machinedeployments.cluster.x-k8s.io]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 1000
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: management-kubeconfig, mountPath: /etc/csoc, readOnly: true}
+      volumes:
+        - name: management-kubeconfig
+          secret: {secretName: csoc-cluster-api-management-kubeconfig}

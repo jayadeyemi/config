@@ -484,19 +484,25 @@ package validate
 		...
 	}
 	storage: {
-		s3: {
-			regionEndpoint: #HttpsURL
-			bucket:         #NonEmpty
-			rootDirectoryBase: #NonEmpty
-			existingSecret: {
-				name:      #NonEmpty
-				accessKey: #NonEmpty
-				secretKey: #NonEmpty
+		type: "s3" | "filesystem"
+		if type == "s3" {
+			s3: {
+				regionEndpoint: #HttpsURL
+				bucket:         #NonEmpty
+				rootDirectoryBase: #NonEmpty
+				existingSecret: {
+					name:      #NonEmpty
+					accessKey: #NonEmpty
+					secretKey: #NonEmpty
+					...
+				}
 				...
 			}
-			...
 		}
 		...
+	}
+	if storage.type == "filesystem" {
+		persistence: existingClaim: #NonEmpty
 	}
 	http: existingSecret: {
 		name:      #NonEmpty
@@ -504,6 +510,19 @@ package validate
 		...
 	}
 	nodeSelector?: [string]: string
+	...
+}
+
+#V2RegistryCacheValues: #RegistryCacheValues & {
+	storage: type: "filesystem"
+	nodeSelector: "csoc.js2.org/pool-class": "system"
+	tolerations: [...{
+		key: "csoc.js2.org/pool-class"
+		operator: "Equal"
+		value: "system"
+		effect: "NoSchedule"
+		...
+	}]
 	...
 }
 

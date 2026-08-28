@@ -1,0 +1,47 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: binder-build}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: binder-build}
+rules:
+  - {apiGroups: [""], resources: [pods, pods/log], verbs: [get, list, watch, create, delete]}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: binder-build}
+subjects: [{kind: ServiceAccount, name: binder-build}]
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: binder-build}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: binder-build}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app.kubernetes.io/name: binder-build}}
+  template:
+    metadata: {labels: {app.kubernetes.io/name: binder-build}}
+    spec:
+      serviceAccountName: binder-build
+      nodeSelector: {csoc.js2.org/pool-class: build}
+      tolerations: [{key: csoc.js2.org/pool-class, operator: Equal, value: build, effect: NoSchedule}]
+      containers:
+        - name: binder
+          image: binder-image
+          env:
+            - {name: BUILDER_IMAGE, value: builder-image}
+            - {name: REGISTRY_STORAGE_SECRET, value: binder-registry}
+          ports: [{name: http, containerPort: 8585}]
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {cpu: 1, memory: 1Gi}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: binder-build}
+spec:
+  type: ClusterIP
+  selector: {app.kubernetes.io/name: binder-build}
+  ports: [{name: http, port: 80, targetPort: http}]
